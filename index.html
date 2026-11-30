@@ -10002,6 +10002,154 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .ga-r4x{ color:var(--ink-soft); font-size:12.5px; }
   .ga-r4s{ text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
   @media (min-width:960px) and (max-width:1179px){ .ga-r4{ grid-template-columns:104px minmax(40px,1fr) 76px 92px 36px; gap:4px 8px; } }
+  /* Record by opponent rating (2026-11-29): the Opponents card's "By their rating" view, one chart per rating pool (.rb). One 100% column
+     per band: won on top, drawn, lost at the bottom (chess.com's order), the score above it, the band and its games under it, one 50% guide
+     behind the group; your band on a panel with a tag; lighter under 20 games, pale under 5, an empty track without games. The colors are
+     the theme's own (win, loss, soft ink), a step softer or deeper so won, drawn and lost stay apart for color-blind readers in all 20
+     looks (design/winner/palette.py checks them); text never wears them. Columns keep 38-72px (29 on a narrow card) and scroll sideways
+     in their own box past that, the margin's words staying put */
+  /* (the same won / drawn / lost on Your record at the top of Analytics, .ga-rec, 2026-11-30) */
+  .rb, .ga-rec{ --rb-wmix:80%; --rb-lmix-n:85%; --rb-r:6px; --rb-pr:12px;
+    --rb-win:color-mix(in srgb, var(--gho-win, var(--good)) var(--rb-wmix), var(--surface));
+    --rb-loss:color-mix(in srgb, var(--bad) 80%, var(--ink));
+    --rb-draw:color-mix(in srgb, var(--ink-soft) 40%, var(--surface));
+    --rb-guide:color-mix(in srgb, var(--ink-soft) 32%, transparent); }
+  .rb{ display:flex; flex-direction:column; gap:10px; min-width:0; container:rb / inline-size; }
+  :root[data-skin="hustler"] .rb, :root[data-skin="hustler"] .ga-rec{ --rb-wmix:90%; }      /* its gray card: won kept at 3:1 */
+  :root[data-skin="bauhaus"] .rb, :root[data-skin="bauhaus"] .ga-rec{ --rb-lmix-n:100%; --rb-r:0px; --rb-pr:0px; }      /* at night its red as is; square, as every Bauhaus part */
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]) .rb, :root:not([data-theme="light"]) .ga-rec{ --rb-win:color-mix(in srgb, var(--gho-win, var(--good)) 90%, var(--ink)); --rb-loss:color-mix(in srgb, var(--bad) var(--rb-lmix-n), var(--surface)); }
+  }
+  :root[data-theme="dark"] .rb, :root[data-skin="outerspace"] .rb, :root[data-theme="dark"] .ga-rec, :root[data-skin="outerspace"] .ga-rec{ --rb-win:color-mix(in srgb, var(--gho-win, var(--good)) 90%, var(--ink)); --rb-loss:color-mix(in srgb, var(--bad) var(--rb-lmix-n), var(--surface)); }
+  .rb + .rb{ margin-top:8px; padding-top:16px; border-top:1px solid var(--line); }
+  .rb-say{ margin:0; font-size:13.5px; font-weight:600; line-height:1.45; color:var(--ink); }
+  .rb-k{ margin:0; font-size:12.5px; line-height:1.4; color:var(--ink-soft); }
+  .rb-k b{ color:var(--ink); font-weight:700; }
+  .rb-chart{ --plot:180px; display:grid; grid-template-columns:34px minmax(0,1fr); align-items:stretch; }
+  .rb-gut, .rb-col{ display:grid; grid-template-rows:24px 20px var(--plot) 22px 16px; padding:2px 0 6px; box-sizing:border-box; }
+  .rb-gut{ font:600 10px/1 "JetBrains Mono",monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); }
+  .rb-gp{ grid-row:2; align-self:end; padding-bottom:5px; display:none; }
+  .rb-g50{ grid-row:3; align-self:center; }
+  .rb-gvs{ grid-row:4; align-self:end; }
+  .rb-gn{ grid-row:5; align-self:end; }
+  .rb-sc{ min-width:0; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain; scrollbar-width:none; }
+  .rb-sc::-webkit-scrollbar{ display:none; }
+  .rb-sc.is-more-r{ -webkit-mask-image:linear-gradient(to right, #000 calc(100% - 22px), transparent); mask-image:linear-gradient(to right, #000 calc(100% - 22px), transparent); }
+  .rb-sc.is-more-l{ -webkit-mask-image:linear-gradient(to left, #000 calc(100% - 22px), transparent); mask-image:linear-gradient(to left, #000 calc(100% - 22px), transparent); }
+  .rb-sc.is-more-l.is-more-r{ -webkit-mask-image:linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent); mask-image:linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent); }
+  .rb-cols{ position:relative; display:grid; grid-template-columns:repeat(var(--n), minmax(38px, 72px)); width:fit-content; margin:0 auto; }
+  .rb-guide{ position:absolute; left:0; right:0; top:calc(2px + 24px + 20px + var(--plot) / 2); height:1px; background:var(--rb-guide); pointer-events:none; }
+  .rb-col{ position:relative; grid-template-columns:minmax(0,1fr); justify-items:center; min-width:0; margin:0; border:0; border-radius:var(--rb-pr); background:none; color:var(--ink);
+    font:inherit; text-align:center; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  div.rb-col{ cursor:default; }
+  .rb-tag{ position:absolute; top:3px; left:50%; transform:translateX(-50%); z-index:1; padding:3px 5px; font:700 10.5px/1 "JetBrains Mono",monospace; white-space:nowrap;
+    color:var(--ink); background:var(--surface); border:1px solid var(--ink); border-radius:4px; }
+  .rb-col.is-first .rb-tag{ left:2px; transform:none; }
+  .rb-col.is-last .rb-tag{ left:auto; right:2px; transform:none; }
+  .rb-col.is-first.is-last .rb-tag{ left:50%; right:auto; transform:translateX(-50%); }
+  .rb-pct{ grid-row:2; align-self:end; padding-bottom:5px; font-size:12.5px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; color:var(--ink); }
+  .rb-col.is-you .rb-pct{ font-size:13.5px; }
+  .rb-bar{ grid-row:3; width:clamp(10px, 34%, 18px); height:100%; display:flex; flex-direction:column; gap:2px; border-radius:var(--rb-r); overflow:hidden; }
+  .rb-bar i{ display:block; flex:1 1 0; min-height:3px; }
+  .rb-w{ background:var(--rb-win); }
+  .rb-d{ background:var(--rb-draw); }
+  .rb-l{ background:var(--rb-loss); }
+  .rb-col.is-none .rb-bar{ background:color-mix(in srgb, var(--ink-soft) 14%, transparent); }
+  .rb-col.is-light .rb-bar{ opacity:.55; }
+  .rb-col.is-light .rb-pct{ color:var(--ink-soft); font-weight:600; }
+  .rb-col.is-thin .rb-bar{ opacity:.3; }
+  .rb-lab{ grid-row:4; align-self:end; font-size:12px; font-weight:600; line-height:1; white-space:nowrap; }
+  .rb-n{ grid-row:5; align-self:end; font:500 11px/1 "JetBrains Mono",monospace; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+  .rb-col.is-you{ background:var(--surface-2); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--line) 80%, transparent); }
+  .rb-col.is-you .rb-lab{ font-weight:800; }
+  .rb-col.is-you :is(.rb-pct, .rb-n){ color:var(--ink); }      /* on the panel the soft ink is under 4.5:1 in four looks (Game Boy, Hustler, Outer Space) */
+  .rb-col.is-on:not(.is-you){ background:color-mix(in srgb, var(--ink) 5%, transparent); }
+  @media (hover:hover){
+    button.rb-col:hover:not(.is-you){ background:color-mix(in srgb, var(--ink) 5%, transparent); }
+    button.rb-col:hover .rb-lab{ text-decoration:underline; text-underline-offset:3px; }
+  }
+  .rb-col:focus{ outline:none; }
+  .rb-col:focus-visible{ outline:2px solid var(--focus); outline-offset:-2px; }
+  .rb-leg{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin:0; padding:0; list-style:none; font-size:12.5px; line-height:1.4; color:var(--ink-soft); }
+  .rb-leg li{ display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+  .rb-sw{ display:inline-block; flex:none; width:10px; height:10px; border-radius:3px; }
+  .rb-sw.is-w{ background:var(--rb-win); }
+  .rb-sw.is-d{ background:var(--rb-draw); }
+  .rb-sw.is-l{ background:var(--rb-loss); }
+  .rb-mini{ display:inline-flex; flex-direction:column; gap:1px; width:6px; height:13px; border-radius:2px; overflow:hidden; opacity:.55; }
+  .rb-mini i{ flex:1 1 0; }
+  .rb-read{ display:flex; flex-direction:column; gap:2px; padding-top:10px; border-top:1px solid var(--line); font-size:13.5px; line-height:1.45; color:var(--ink); }
+  .rb-read p{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; margin:0; }
+  .rb-rb{ font-weight:800; }
+  .rb-ry{ font-weight:600; }
+  .rb-rw{ color:var(--ink-soft); }
+  .rb-rc{ white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .rb-rc .rb-sw{ margin-right:5px; }
+  .rb-rs{ font-weight:800; font-variant-numeric:tabular-nums; }
+  .rb-read .ga-b{ color:var(--ink); }
+  :root[data-skin="bauhaus"] :is(.rb-sw, .rb-mini, .rb-tag){ border-radius:0; }
+  /* a narrow card (a phone): a shorter plot, slimmer slots, the "%" once in the margin, "300" for "300s" */
+  @container rb (max-width:440px){
+    .rb-chart{ --plot:150px; grid-template-columns:30px minmax(0,1fr); column-gap:4px; }      /* a scrolled chart's edge clear of "games" */
+    .rb-gut{ font:500 10px/1 "Libre Franklin",system-ui,sans-serif; letter-spacing:0; text-transform:none; }
+    .rb-gp{ display:block; }
+    .rb-s, .rb-pc{ display:none; }
+    .rb-cols{ grid-template-columns:repeat(var(--n), minmax(33px, 72px)); }      /* "1100" and "1200+" 5px apart or more; ten bands scroll at 390 (opened on your band) */
+    .rb-pct, .rb-col.is-you .rb-pct{ font-size:11.5px; }
+    .rb-lab{ font-size:10.5px; letter-spacing:-.02em; }
+    .rb-col.is-you .rb-lab{ font-weight:600; }      /* 4-digit neighbors in 33px slots: the panel and the tag mark your band */
+    .rb-col.is-last .rb-lab{ letter-spacing:-.03em; }
+    .rb-plus{ font-size:.8em; }
+    .rb-n{ font-size:10.5px; }
+    .rb-tag{ font-size:10px; padding:3px 4px; }
+    .rb-bar{ border-radius:min(var(--rb-r), 5px); }
+    .rb-col{ border-radius:min(var(--rb-pr), 9px); }
+  }
+  /* Your record (2026-11-30): the top of Analytics, above the Window and Speed chips. One big won-drawn-lost (each number opens those
+     games), a word and the chart's swatch under each, one thin bar of the same three colors under the record, the score and your
+     rating's change beside it, and one line saying from when it counts. Its own chips (24 hours, the default, 3, 7, 14 days) sit in
+     the card's head. The one hero figure of the tab: bigger than the cards' 44px numbers, in the page's own sans */
+  .ct-card.ga-rec{ gap:12px; padding:14px 18px 14px; }
+  .ga-rech{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; }
+  .ga-rech .ct-k{ margin:0; }
+  .ga-recb{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:16px 44px; min-width:0; }
+  .ga-recn{ display:inline-grid; grid-template-columns:repeat(5, auto); grid-template-rows:auto auto auto; column-gap:6px; row-gap:7px; justify-items:center; align-items:end; }
+  .ga-recv{ grid-row:1; font:inherit; font-size:64px; font-weight:800; line-height:.9; letter-spacing:-.03em; color:var(--ink); background:none; border:0; padding:0 4px; margin:0;
+    cursor:pointer; text-decoration:none; border-radius:6px; -webkit-tap-highlight-color:transparent; }
+  span.ga-recv{ cursor:default; color:color-mix(in srgb, var(--ink-soft) 70%, transparent); }      /* a 0: nothing to open */
+  .ga-recd{ grid-row:1; font-size:40px; font-weight:300; line-height:1.3; color:var(--ink-soft); }
+  .ga-recl{ grid-row:2; display:inline-flex; align-items:center; gap:5px; font-size:12.5px; line-height:1.2; color:var(--ink-soft); white-space:nowrap; }
+  .ga-recn .gho-bar{ grid-row:3; grid-column:1 / -1; justify-self:stretch; height:8px; gap:2px; border-radius:min(var(--rb-r), 4px); overflow:hidden; margin-top:3px; }
+  .ga-rec .gho-seg-w{ background:var(--rb-win); }
+  .ga-rec .gho-seg-d{ background:var(--rb-draw); }
+  .ga-rec .gho-seg-l{ background:var(--rb-loss); }
+  .ga-recs{ display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding-bottom:1px; }
+  .ga-recs .ga-recsv{ font:inherit; font-size:30px; font-weight:700; line-height:1; letter-spacing:-.01em; color:var(--ink); background:none; border:0; padding:0; margin:0; text-decoration:none; border-radius:4px; }
+  button.ga-recsv{ cursor:pointer; }
+  .ga-recs .ga-recsl{ font-size:12.5px; line-height:1.3; color:var(--ink-soft); white-space:nowrap; }
+  .ga-recf{ margin:0; font-size:12.5px; line-height:1.5; color:var(--ink-soft); }
+  .ga-recf .ga-b{ color:var(--ink); font-weight:600; }
+  .ga-rece{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
+  .ga-rece .ga-receh{ margin:0; font-size:19px; font-weight:700; line-height:1.3; color:var(--ink); }
+  .ga-rec .ct-vs{ margin:0; }
+  @media (hover:hover){
+    button.ga-recv:hover, button.ga-recsv:hover{ text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:6px; }
+  }
+  .ga-recv:focus, .ga-recsv:focus{ outline:none; }
+  .ga-recv:focus-visible, .ga-recsv:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  :root[data-skin="bauhaus"] :is(.ga-recn .gho-bar, .ga-recv, .ga-recsv){ border-radius:0; }
+  @media (pointer:coarse){ .ga-recs .ga-recsv, .ga-recnx{ min-height:44px; } .ga-recs .ga-recsv{ display:inline-flex; align-items:center; } }      /* 44px to a finger (the score's box too: the two stay on one line) */
+  /* a phone: the record on its own row, the score and the rating side by side under it, what doesn't change it on a line of its own */
+  @media (max-width:640px){
+    .ct-card.ga-rec{ padding:12px 14px; }
+    .ga-recb{ gap:14px 28px; }
+    .ga-recn{ flex:0 0 100%; justify-content:start; }
+    .ga-recv{ font-size:56px; }
+    .ga-recd{ font-size:34px; }
+    .ga-recs .ga-recsv{ font-size:26px; }
+    .ga-recf2{ display:block; margin-top:4px; }
+  }
+  #ga-opp .ga-opsm{ margin:0; }
   .ga-endr{ display:grid; grid-template-columns:64px minmax(0,1fr); align-items:center; gap:4px 12px; }
   .ga-endh{ font-weight:700; font-size:13.5px; }
   .ga-endc{ grid-column:2; margin:0; font-size:13.5px; line-height:1.6; }
@@ -10056,7 +10204,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   #ga-pc .ga-cov{ margin:4px 0 0; }
   /* the card's two views (Accuracy | How often) at the head's right, under the title when they don't fit; How often's cells have a third line */
   .ga-pchd{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 16px; }
-  @media (min-width:641px){ .ga-q.is-folded .ga-pcsw{ display:none; } }      /* a phone's cards start folded: the buttons say there are two views */
+  @media (min-width:641px){ .ga-q.is-folded :is(.ga-pcsw, .ga-opsw){ display:none; } }      /* a phone's cards start folded: the buttons say there are two views */
   .ga-pfb{ min-height:64px; }
   .ga-pfb.is-sum{ cursor:default; }
   .ga-pfb.is-sum .ga-pcv{ text-decoration:none; }
@@ -11310,6 +11458,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
          winning more with White? down a lot on my time?"): a short list of questions, each with a number, one sentence and
          the games behind them. The Window row is the Filters' own Date; the cards are built in the script (gaRender). -->
     <section class="ct ga" id="ga" role="tabpanel" aria-labelledby="gh-site-all" hidden>
+      <section class="ct-card ga-rec" id="ga-rec" aria-labelledby="ga-rec-k" hidden></section>
       <div class="ct-card ga-rows" id="ga-rows" hidden>
         <div class="ga-row"><span class="ga-rl" aria-hidden="true">Window</span><div class="toggle-row ghv-chips ga-chips" id="ga-win" role="group" aria-label="Window" title="[ and ] change the window"></div></div>
         <div class="ga-row"><span class="ga-rl" aria-hidden="true">Speed</span><div class="toggle-row ghv-chips ga-chips" id="ga-speed" role="group" aria-label="Speed"></div></div>
@@ -15995,6 +16144,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   const initialHash = decodeURIComponent(location.hash.slice(1));
 
   function showView(name){
+    // Game History opened on Analytics: Your record on 24 hours (gaRecReset; nothing while the page is still starting)
+    if(name==='history' && currentView!=='history') try{ if(GH_UI.view==='analytics') gaRecReset(); }catch(e){}
+    if(name!=='history' && currentView==='history') try{ GA_REC.keep = false; }catch(e){}        // (Game History left: opened afresh)
     if(currentView==='history' && name!=='history' && typeof ojLeave==='function') ojLeave(name);
     if(currentView==='history' && name!=='history' && typeof ghClampClose==='function') ghClampClose(false);    // a CLAMP letter's box stays with its list
     if(currentView !== name && currentView.indexOf('play')===0){
@@ -34376,6 +34528,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(GH_UI.view==='analytics') GA.y = window.scrollY;      // back to Analytics: where you were on it
     if(GH_UI.view==='puzzles') GZ.y = window.scrollY;        // and to Puzzles
     if(v==='analytics') gaUndrill();                          // back from a drill-down: its filters as they were
+    if(v==='analytics') gaRecReset();                         // Your record: 24 hours each time Analytics opens
+    else if(v!=='games') GA_REC.keep = false;                 // ... a drill-down's Games list left for another tab: opened afresh later
     if(GH_UI.view==='groups') ghgLeave();
     if(v==='games' && GH_UI.view==='openings') GHO_Y = window.scrollY;
     if(GH_UI.view==='clamp') CT.y = window.scrollY;          // back to CLAMP: where you were on it
@@ -37239,6 +37393,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const asub = want==='analytics' && p && v==='analytics' ? (p.get('sub')==='blunders' ? 'blunders' : 'overview') : (GH_UI.asub==='blunders' ? 'blunders' : 'overview');
     const changed = want!==GH_UI.view || grp!==(GH_UI.group || '') || gzk!==GH_UI.gzk || subSet || asub!==(GH_UI.asub==='blunders' ? 'blunders' : 'overview');
     if(GH_UI.view==='groups' && (want!=='groups' || grp!==GH_UI.group)) ghgLeave();
+    if(want==='analytics' && GH_UI.view!=='analytics') gaRecReset();      // a link that opens Analytics: Your record on 24 hours
     GH_UI.view = want;
     GH_UI.group = want==='groups' ? grp : '';
     GH_UI.gzk = gzk;
@@ -42236,7 +42391,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const A = '(?:all|how:(?:left|agree|rep|stale|insuf|tvi|fifty|cheat|other)|ph:[ome]|cs:[omen]|clkg|clk:(?:tt|b20|b30|b40|e20|a20|lta)'
         +'|clk:(?:[me]25[abc]|[nq][yo]\\d{1,3}|s[yo][ome]\\d{1,4})'
         +'|why:(?:all|a|cg|nl|no|sl|3|o[tqu]|[ncosterdxz]|h[ocpgtbuwx])|whyo:(?:all|a|cg|3|[ncosterdxz]|h[ocpgtbuwx])|clk:(?:[ul]3[yn]|lt[ws])'
-        +'|opp:(?:all|hi|ev|lo)|dow:[0-6]|tod:[nmae]|eng:[yn]|(?:acc|blu):[ome1-5a]:[rl]|cca|nomark|pf:[pnbrqk][aome]:[hl](?:100|[1-9]?\\d))';
+        +'|rec:(?:1|3|7|14)|opp:(?:all|hi|ev|lo|[bua]\\d{1,2})|dow:[0-6]|tod:[nmae]|eng:[yn]|(?:acc|blu):[ome1-5a]:[rl]|cca|nomark|pf:[pnbrqk][aome]:[hl](?:100|[1-9]?\\d))';
       gaValid.re = new RegExp('^(?:'+P+'|(?:'+P+'\\+)?'+A+')$');
     }
     return gaValid.re.test(s) || /^acc:[ome1-5]:[rl]b$/.test(s);          // (..b: the games that hold your number and your opponents', gaPoAcc)
@@ -42246,6 +42401,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const out = {};
     if(!o || typeof o!=='object') return out;
     if(o['ga-pcf']===1) out['ga-pcf'] = 1;                              // ... and Accuracy by piece's other view, How often (gaPfOn)
+    if(o['ga-opr']===0 || o['ga-opr']===1) out['ga-opr'] = o['ga-opr'];  // ... and the Opponents card's view: 1 By their rating, 0 By the gap (gaOprOn)
     ['ga-col', 'ga-clk', 'ga-ou', 'ga-pc', 'ga-mate', 'ga-marks', 'ga-opp', 'ga-end', 'ga-why', 'ga-acc', 'ga-cas', 'ga-blu', 'ga-cal'].forEach(k=>{ if(o[k]===0 || o[k]===1) out[k] = o[k]; });
     return out;
   }
@@ -42417,10 +42573,15 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(x==null) return false;
       return v[0]==='b' ? x <= -0.1 : v[0]==='a' ? x >= 0.1 : x > -0.1 && x < 0.1;
     }
+    if(t==='rec') return gaRecMatch(g, v);          // Your record: started in its window (gaRecMatch)
     if(t==='opp'){
       const o = gaOpp(g, u);
       if(!o.ok) return false;
-      return v==='all' || (v==='hi' ? o.gap >= 100 : v==='lo' ? o.gap <= -100 : o.gap > -100 && o.gap < 100);
+      // By their rating: b<k> the opponent's rating before the game in k*100 .. k*100+99, u<k> under k*100, a<k> k*100 and up
+      if(v==='all') return true;
+      const c = v.charAt(0);
+      if(/^[bua]\d+$/.test(v)){ const k = Number(v.slice(1)), b = Math.floor(o.opp/100); return c==='b' ? b===k : c==='u' ? b < k : b >= k; }
+      return (v==='hi' ? o.gap >= 100 : v==='lo' ? o.gap <= -100 : o.gap > -100 && o.gap < 100);
     }
     if(t==='dow' || t==='tod'){
       if(gaCorr(g)) return false;
@@ -42482,12 +42643,14 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       'how:insuf':'Drawn: insufficient material', 'how:tvi':'Drawn: time vs insufficient material', 'how:fifty':'Drawn by the 50-move rule',
       'how:cheat':'Cheat detected', 'how:other':'Other endings', 'ph:o':'Ended in the opening', 'ph:m':'Ended in the middlegame', 'ph:e':'Ended in the endgame',
       'cs:o':'Castled in the opening', 'cs:m':'Castled in the middlegame', 'cs:e':'Castled in the endgame', 'cs:n':'Never castled',
-      'eng:y':'With engine scores', 'eng:n':'No engine scores', cca:'With chess.com\u2019s accuracy', nomark:'No marks of yours' };
+      'eng:y':'With engine scores', 'eng:n':'No engine scores', cca:'With chess.com\u2019s accuracy', nomark:'No marks of yours',
+      'rec:1':'Your record, last 24 hours', 'rec:3':'Your record, last 3 days', 'rec:7':'Your record, last 7 days', 'rec:14':'Your record, last 14 days' };
     let t = W[a];
     if(t==null) t = gaWyLabel(a);
     if(t==null){
-      const m = /^dow:(\d)$/.exec(a), e = /^(acc|blu):(.):([rl])$/.exec(a);
+      const m = /^dow:(\d)$/.exec(a), e = /^(acc|blu):(.):([rl])$/.exec(a), ob = /^opp:([bua])(\d+)$/.exec(a);
       if(m) t = 'Started on '+D[Number(m[1])];
+      else if(ob) t = gaOprLabel(ob[1], Number(ob[2]));
       else if(a.indexOf('pf:')===0) t = gaPfLabel(a.slice(3));
       else if(a.indexOf('clk:')===0) t = gaGoLabel(a.slice(4));
       else if(e){
@@ -42514,6 +42677,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   function gaApply(patch, fid){
     GA.back = { y:window.scrollY, fid:fid || '' };
+    GA_REC.keep = true;               // Your record: its window kept for the way back (gaRecReset)
     GA.y = null;
     const p = Object.assign({ result:'', ck:'', variant:'', ga:'all' }, patch);
     if(p.ga && gaParse(p.ga).prev && patch.date==null) p.date = '';          // the window before: the Date off
@@ -42956,7 +43120,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function gaRender(base){
     const sec = document.getElementById('ga'), t0 = performance.now();
     gaMmLoad();
-    if(GA_JOB && GA.model && !ghUserGo && !GA.emp){ gaCountLine(); GA.ms = performance.now() - t0; return; }
+    if(GA_JOB && GA.model && !ghUserGo && !GA.emp){ gaCountLine(); gaRecDraw(base, null); GA.ms = performance.now() - t0; return; }
     const pk = GA_JOB || !GA.pm ? '' : gaPreKey(base);
     const md = pk && pk===GA.pk && GA.pm ? GA.pm : gaModel(base);       // GA.pm: the model last computed (GA.model: the one drawn)
     GA.pk = pk; GA.pm = md;
@@ -42964,6 +43128,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const cnt = document.getElementById('gh-count'), ct = md.countText;
     if(cnt.textContent!==ct) cnt.textContent = ct;
     const em = gaEmpty(md);
+    gaRecDraw(base, em);
     gaDrawChips(md, !em || em.chips);
     const sigB = gaSigB(md)+'|'+(em ? em.t : ''), sig = sigB+'|'+gaMmStamp(md);
     if(sig!==GA.sig || !GA.model){
@@ -43043,6 +43208,149 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const kids = Array.from(sr.children);
     if(!kids.some(b=> b.getAttribute('aria-pressed')==='true') && kids[0]) kids[0].tabIndex = 0;
     kids.forEach(b=>{ const t = b.getAttribute('aria-pressed')==='true' ? 0 : -1; if(b.tabIndex!==t) b.tabIndex = t; });
+  }
+  /* ---- Your record (2026-11-30, the user: "a simple big number that tells me my record in the last 24 hours, 3 days, and the last
+     7 days ... and then 14 days the most. And then I want it to default to the last 24 hours. That way, when I play a spate of games
+     and I go to analytics, I have automatically right there what my record is for the night"): the top of the tab, above the Window
+     and Speed chips. Its own windows count back from now (the hour, gaNow, as every window of the tab) by when a game started, over
+     every game of the site tab against people, standard chess (gaInBase): the Filters, the Window and the Speed don't change it, and
+     the card says so. 24 hours each time Analytics opens (gaRecReset); back from a drill-down (a number of the tab, then its Games
+     list and nothing else of Game History: GA_REC.keep), the window you had.
+     A number opens its games: ga 'rec:<days>' with every Filter off (gaApply's way back puts them on again) ---- */
+  var GA_REC_WINS = [['1', '24 hours', 'the last 24 hours', 1], ['3', '3 days', 'the last 3 days', 3], ['7', '7 days', 'the last 7 days', 7], ['14', '14 days', 'the last 14 days', 14]];
+  var GA_REC = { v:'1', sig:'', keep:false };
+  function gaRecWin(v){ return GA_REC_WINS.find(w=> w[0]===v) || GA_REC_WINS[0]; }
+  function gaRecReset(){ if(GA_REC.keep){ GA_REC.keep = false; return; } GA_REC.v = '1'; GA_REC.sig = ''; }
+  function gaRecMatch(g, v){ return (Number(g.createdAt) || 0) >= gaNow() - gaRecWin(v)[3]*864e5; }
+  // every window's tally; for the one shown, your rating in each site and speed you played rated (before the first game, after
+  // the last; most games first, then the one played last; two at most)
+  function gaRecModel(base, v){
+    const u = ghMe(), now = gaNow(), W = GA_REC_WINS.map(w=> ({ v:w[0], from:now - w[3]*864e5, t:gaT() })), cur = W.find(x=> x.v===v) || W[0];
+    const R = new Map(), first = W[W.length - 1].from;
+    base.forEach(g=>{
+      if(!gaInBase(g)) return;
+      const at = Number(g.createdAt) || 0;
+      if(at < first) return;
+      const e = gaEntry(g, u, at);
+      W.forEach(x=>{ if(at >= x.from) gaAdd(x.t, e.res); });
+      if(at >= cur.from && g.rated){ const k = e.site+'|'+e.speed; if(!R.has(k)) R.set(k, []); R.get(k).push(e); }
+    });
+    const rt = Array.from(R.values()).map(L=>{
+      L.sort((a, b)=> a.at - b.at);
+      const a = L[0], b = L[L.length - 1], P0 = ghPlayers(a.g, u), P1 = ghPlayers(b.g, u), start = P0.mine.rating==null ? NaN : Number(P0.mine.rating);
+      let end = null;
+      if(b.site==='cc'){ const x = b.g.ccAfter && b.g.ccAfter[b.color]; if(typeof x==='number') end = x; }
+      else if(typeof P1.mine.ratingDiff==='number' && P1.mine.rating!=null && isFinite(Number(P1.mine.rating))) end = Number(P1.mine.rating) + P1.mine.ratingDiff;
+      return { site:a.site, speed:a.speed, n:L.length, start, end, last:b.at };
+    }).filter(r=> isFinite(r.start) && r.end!=null).sort((a, b)=> b.n - a.n || b.last - a.last).slice(0, 2);
+    return { v:cur.v, now, W, cur, rt, part:gaPartialAt(gaLoaded(), cur.from) };
+  }
+  // from when it counts: "9:00 AM yesterday", else "Thu, Nov 26, 9:00 AM" (this device's time)
+  function gaRecSince(from, now){
+    const d = new Date(from), y = new Date(now);
+    y.setDate(y.getDate() - 1);
+    let tm = '';
+    try{ tm = d.toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' }); }catch(e){ tm = d.getHours()+':00'; }
+    if(d.toDateString()===y.toDateString()) return tm+' yesterday';
+    let dy = '';
+    try{ dy = d.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' }); }catch(e){ dy = ctDay(from); }
+    return dy+', '+tm;
+  }
+  function gaRecWords(K){ return K.W.map(x=> x.v+':'+x.t.W+'-'+x.t.D+'-'+x.t.L).join(' '); }
+  function gaRecDraw(base, em){
+    const c = document.getElementById('ga-rec');
+    if(!c) return;
+    const show = !em || !!em.chips;            // hidden while the tab has nothing to count (no account, loading, no games against people)
+    if(c.hidden!==!show) c.hidden = !show;
+    if(!show){ GA_REC.sig = ''; return; }
+    const K = gaRecModel(base, GA_REC.v), t = K.cur.t, w = gaRecWin(K.v), words = 'in '+w[2];
+    const sig = [GH_UI.site, K.v, K.now, gaRecWords(K), JSON.stringify(K.rt), K.part ? 1 : 0].join('|');
+    if(sig===GA_REC.sig && c.firstChild) return;
+    GA_REC.sig = sig;
+    const fa = document.activeElement, fid = fa && c.contains(fa) && fa.dataset ? fa.dataset.fid || '' : '', frag = document.createDocumentFragment();
+    // the head: the name and its own chips (one Tab stop; Left / Right move and press, as the Window chips)
+    const hd = ghEl('div', 'ga-rech'), k = ghEl('h3', 'ct-k', 'Your record');
+    k.id = 'ga-rec-k';
+    hd.appendChild(k);
+    const row = ghEl('div', 'toggle-row ghv-chips ga-chips ga-recw');
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', 'Your record: how far back');
+    GA_REC_WINS.forEach(([val, chip])=>{
+      const on = val===K.v, b = gaBtn('toggle'+(on ? ' active' : ''), chip, 'recw', 'recw|'+val), n = K.W.find(x=> x.v===val).t.n;
+      b.dataset.val = val;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.setAttribute('aria-label', 'Last '+chip+': '+ghoN(n, 'game'));
+      b.tabIndex = on ? 0 : -1;
+      row.appendChild(b);
+    });
+    hd.appendChild(row);
+    frag.appendChild(hd);
+    if(!t.n){
+      // nothing in this window: said, and the shortest longer one that has games one tap away
+      const e = ghEl('div', 'ga-rece'), nx = K.W.slice(K.W.indexOf(K.cur) + 1).find(x=> x.t.n);
+      e.appendChild(ghEl('p', 'ga-receh', 'No games in '+w[2]+'.'+(!nx && K.cur!==K.W[K.W.length - 1] ? ' None in the last 14 days either.' : '')));
+      if(nx){ const b = gaBtn('btn btn-ghost ga-recnx', 'Show the last '+gaRecWin(nx.v)[1]+': '+ghoN(nx.t.n, 'game'), 'recw', 'recnx'); b.dataset.val = nx.v; e.appendChild(b); }
+      frag.appendChild(e);
+    } else {
+      const patch = (x)=> Object.assign({}, GH_F_DEFAULT, { ga:'rec:'+K.v }, x || {}), body = ghEl('div', 'ga-recb'), n = ghEl('div', 'ga-recn');
+      n.setAttribute('role', 'group');
+      n.setAttribute('aria-label', 'Your record in '+w[2]+': '+t.W+' won, '+t.D+' drawn, '+t.L+' lost');
+      [['W', 'win', 'won', 'w', 'you won'], ['D', 'draw', 'drawn', 'd', 'you drew'], ['L', 'loss', 'lost', 'l', 'you lost']].forEach(([key, r, lab, sw, ow], i)=>{
+        const v = t[key];
+        if(i){ const d = ghEl('span', 'ga-recd', '\u2013'); d.setAttribute('aria-hidden', 'true'); d.style.gridColumn = String(2*i); n.appendChild(d); }
+        let b;
+        if(v){ b = gaBtn('ga-recv', String(v), 'go', 'rec|'+r); b.dataset.q = JSON.stringify(patch({ result:r })); b.setAttribute('aria-label', gaOpenLab(v, ow, words)); }
+        else { b = ghEl('span', 'ga-recv', '0'); b.setAttribute('aria-label', 'None '+lab); }
+        b.dataset.k = r;
+        b.style.gridColumn = String(2*i + 1);
+        n.appendChild(b);
+        const l = ghEl('span', 'ga-recl');
+        l.style.gridColumn = String(2*i + 1);
+        l.setAttribute('aria-hidden', 'true');
+        l.appendChild(ghEl('span', 'rb-sw is-'+sw));
+        l.appendChild(document.createTextNode(lab));
+        n.appendChild(l);
+      });
+      n.appendChild(gaBar(t, patch(), 'Won, drawn and lost in '+w[2]+': '+t.W+', '+t.D+', '+t.L, 'rec|bar'));
+      body.appendChild(n);
+      const stat = (val, lab, q, fid, al)=>{
+        const s = ghEl('div', 'ga-recs');
+        let b;
+        if(q){ b = gaBtn('ga-recsv', val, 'go', fid); b.dataset.q = JSON.stringify(q); b.setAttribute('aria-label', al); }
+        else b = ghEl('span', 'ga-recsv', val);
+        s.appendChild(b);
+        s.appendChild(ghEl('span', 'ga-recsl', lab));
+        body.appendChild(s);
+        return s;
+      };
+      stat(Math.round(gaSc(t)*100)+'%', 'score', null).dataset.k = 'score';
+      K.rt.forEach(r=>{
+        const pw = (r.site==='cc' ? 'chess.com' : 'Lichess')+' '+gaSpeedW(r.speed).toLowerCase(), d = r.end - r.start;
+        const q = patch(Object.assign({ speed:r.speed, rated:'rated' }, GH_UI.site==='all' ? { site:r.site==='cc' ? 'chesscom' : 'lichess' } : {}));
+        stat(gaSign(d), pw+' '+r.start+' \u2192 '+r.end, q, 'rec|rt|'+r.site+'|'+r.speed, gaOpenLab(r.n, 'rated, '+pw, words)+': your rating '+r.start+' to '+r.end).dataset.k = 'rt|'+r.site+'|'+r.speed;
+      });
+      frag.appendChild(body);
+      // from when it counts, and what doesn't change it
+      const f = ghEl('p', 'ga-recf');
+      f.appendChild(gaGo(ghoN(t.n, 'game'), patch(), 'rec|all', gaOpenLab(t.n, 'against people', words)));
+      f.appendChild(document.createTextNode(' against people since '+gaRecSince(K.cur.from, K.now)+'. '));
+      f.appendChild(ghEl('span', 'ga-recf2', 'The Filters, Window and Speed don\u2019t change this record.'));
+      frag.appendChild(f);
+    }
+    if(K.part) frag.appendChild(ghEl('p', 'ct-vs ga-part', 'Partly loaded: games not loaded yet are left out.'));
+    frag.appendChild(ghEl('p', 'ct-src ga-src', 'Your record: every game on this tab against people (no bots, no Lichess AI), standard chess, that started in '+w[2]
+      +', counted back from the start of this hour. Its chips are its own: the Filters, the Window and the Speed don\u2019t change it. Score: wins plus half the draws. Rating: yours before the first rated game of that stretch and after the last, each site and speed on its own.'));
+    c.textContent = '';
+    c.appendChild(frag);
+    if(fid){
+      const el = Array.from(c.querySelectorAll('[data-fid]')).find(x=> x.dataset.fid===fid) || (/^rec(w|nx)/.test(fid) ? c.querySelector('.ga-recw .toggle[aria-pressed="true"]') : null);
+      if(el && el!==document.activeElement) try{ el.focus({ preventScroll:true }); }catch(e){}
+    }
+  }
+  function gaRecSet(v){
+    if(!GA_REC_WINS.some(w=> w[0]===v) || v===GA_REC.v) return;
+    GA_REC.v = v;
+    gaRecDraw(ghBaseList(), null);
   }
   // folds: your own choice (GH_UI.gaf, kept), else the width's default; What stands out and Results never fold; a What
   // stands out link unfolds its card for the visit (GA.unf)
@@ -43234,6 +43542,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const a = t.dataset.act;
       if(a==='win'){ if((GH_FILTERS.date || '')!==t.dataset.val) ghSetFilters({ date:t.dataset.val }); }
       else if(a==='go'){ let p = null; try{ p = JSON.parse(t.dataset.q); }catch(err){ p = null; } if(p && typeof p==='object') gaApply(p, t.dataset.fid || ''); }
+      else if(a==='recw'){ const nx = t.dataset.fid==='recnx'; gaRecSet(t.dataset.val); if(nx){ const f = document.querySelector('#ga-rec .ga-recw .toggle[aria-pressed="true"]'); if(f) try{ f.focus({ preventScroll:true }); }catch(err){} } }
       else if(a==='fold') gaFoldToggle(t.dataset.card);
       else if(a==='out') gaOutGo(t.dataset.card);
       else if(a==='both') ghSetFilters({ color:'' });
@@ -43247,7 +43556,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     });
     // the chip rows: Left / Right (Home / End on a Mac) move and press, as the site tabs
     sec.addEventListener('keydown', (e)=>{
-      const row = e.target.closest && e.target.closest('#ga-win, #ga-speed, .ga-pcsw, .ga-gosw, .ga-bfsw');
+      const row = e.target.closest && e.target.closest('#ga-win, #ga-speed, .ga-recw, .ga-pcsw, .ga-gosw, .ga-bfsw, .ga-opsw');
       if(!row || e.altKey || e.ctrlKey || e.metaKey) return;
       const tabs = Array.from(row.querySelectorAll('.toggle')), i = tabs.indexOf(document.activeElement);
       if(i < 0) return;
@@ -45713,19 +46022,26 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // rating before the game (chess.com's estimated back from yours), provisional opponents left out ----
   var GA_BANDS = [['hi', 'players 100+ above you', '100+ above you'], ['ev', 'players within 100 of you', 'Within 100'], ['lo', 'players 100+ below you', '100+ below you']];
   function gaModelOpp(md){
-    const u = md.u, B = { hi:gaTx(), ev:gaTx(), lo:gaTx() }, all = gaTx(), K = md.opp = { prov:0, none:0, all, B, flip:0, ncc:0 };
+    const u = md.u, B = { hi:gaTx(), ev:gaTx(), lo:gaTx() }, all = gaTx(), K = md.opp = { prov:0, none:0, all, B, flip:0, ncc:0 }, PL = new Map();
     md.W.forEach(e=>{
       const o = gaOpp(e.g, u);
       if(!o.ok){ if(o.why==='prov') K.prov++; else K.none++; return; }
       const x = 1 / (1 + Math.pow(10, (o.opp - o.me) / 400)), k = o.gap >= 100 ? 'hi' : o.gap <= -100 ? 'lo' : 'ev';
       gaAdd(all, e.res); all.x += x;
       gaAdd(B[k], e.res); B[k].x += x;
+      // By their rating: the same games by rating pool (site + speed, never added together) and 100-point band of their rating
+      const pk = e.site+'|'+e.speed, bk = Math.floor(o.opp/100);
+      let pl = PL.get(pk), b;
+      if(!pl) PL.set(pk, pl = { key:pk, site:e.site, speed:e.speed, t:gaT(), B:new Map(), end:null, rows:null });
+      if(!(b = pl.B.get(bk))) pl.B.set(bk, b = { t:gaT(), me:[] });
+      gaAdd(pl.t, e.res); gaAdd(b.t, e.res); b.me.push(o.me);
       if(e.g.site==='cc'){                        // the band chess.com's after-game rating would give (the estimate's effect)
         K.ncc++;
         const raw = Number(ghPlayers(e.g, u).opp.rating) - o.me, k0 = raw >= 100 ? 'hi' : raw <= -100 ? 'lo' : 'ev';
         if(k0!==k) K.flip++;
       }
     });
+    K.pools = gaOprPools(md, PL);
     // O1: the band whose points vs ratings differ most from your other bands' (k 2.5)
     const C = [], vs = (r)=> r < 0 ? (-r)+' point'+(r===-1 ? '' : 's')+' under' : r+' point'+(r===1 ? '' : 's')+' over';
     GA_BANDS.forEach(([k, w], i)=>{
@@ -45744,6 +46060,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   function gaDrawOpp(md, frag){
     const K = md.opp, all = K.all, c = gaCard('ga-opp', 'Who do I drop points against?', ''), top = ghEl('div', 'ga-num'), wds = 'in '+gaWinWords(md.v);
+    gaOppHead(c);
     c.appendChild(top);
     if(all.n >= GHO_MIN){
       const d = (all.W + all.D/2) - all.x;
@@ -45751,7 +46068,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       top.appendChild(ghEl('span', 'ct-what', 'points vs ratings'));
       top.appendChild(ghEl('span', 'ct-vs', gaPts(all.W + all.D/2)+' points from '+ghoN(all.n, 'game')+' \u00b7 expected '+(Math.round(all.x*10)/10).toFixed(1)));
     }
-    gaSay(c, md.say['ga-opp']);
+    // By their rating: the charts' sentences are the card's (the gap rows' sentence is about rows that view doesn't show)
+    if(!gaOprOn()) gaSay(c, md.say['ga-opp']);
     const x = gaX(c);
     if(K.prov || K.none){
       const p = ghEl('p', 'ct-vs ga-cov'), bits = [];
@@ -45762,6 +46080,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       p.appendChild(document.createTextNode(' of '+ghoN(md.W.length, 'game')+': '+bits.join(' and ')+' left out.'));
       x.appendChild(p);
     }
+    if(gaOprOn()){ gaDrawOpr(md, x, wds); frag.appendChild(c); return; }
     if(all.n){
       const box = ghEl('div', 'ga-rows4');
       GA_BANDS.forEach(([k, w, lab])=>{
@@ -45773,6 +46092,322 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     gaSrc(x, 'Expected = 1 / (1 + 10^(gap / 400)) per game, each on its own site. chess.com opponents: their rating before the game, estimated.');
     frag.appendChild(c);
   }
+
+  // ---- By their rating (2026-11-29, the user: "head to head record vs ratings in Analytics (vs 300's, vs 400, vs 500, vs 1000, vs
+  // 1100)", drawn the way chess.com's old Insights did, "a vertical bar ... green ... won ... gray ... drew ... red ... lost", made calmer:
+  // design/WINNER.md, Style A "Slim columns"): the Opponents card's second view. Your record against each 100-point band of the
+  // opponent's rating before the game (gaOpp, so the counts are the gap rows' games), one chart per rating pool: the game's site and
+  // speed (chess.com rapid and blitz are different scales, and chess.com's and Lichess's too), never added together, most games first;
+  // only the pools with a band of 5+ games get a chart (the rest are one "Not shown" line), the legend under the first chart.
+  // One 100% column per band, low to high: won on top, drawn, lost at the bottom; the score above it (from 5 games), the band and its
+  // games under it; lighter under 20 games, pale under 5; the outer bands of under 5 games each merged into "<N" / "N+" (two or more,
+  // never your band); a band without games between two that have some drawn empty. Your band (your rating after your last rated game
+  // of the pool in the window) on a panel with a "You N" tag, shown even without games. Under it a readout: the band you point at, tap
+  // or reach with the keys (your band at first), its won / drawn / lost and Open N games as buttons. Every band opens its games: ga
+  // 'opp:b<k>' | 'opp:u<k>' | 'opp:a<k>' with the pool's speed (and site on the All tab). The view is kept with the folds
+  // (GH_UI.gaf['ga-opr'], 0 By the gap). ----
+  var GA_OPR_SRC = 'Points vs ratings = your points minus what the ratings expected: 1 / (1 + 10^(gap / 400)) per game, gap = their rating minus yours, each on its own site. '
+    +'Opponent\u2019s rating before the game, in 100-point bands, on the game\u2019s own site and speed: each rating pool on its own, never added together. '
+    +'chess.com\u2019s is worked back from its after-game rating and your change in that game. Score = wins + half the draws, shown from 5 games; '
+    +'under 20 games a band is drawn lighter, since a few results swing it a lot. "You were ~N" = your average rating in those games. '
+    +'Games against people, standard chess. Two or more thin bands at either end are merged.';
+  var GA_RB_FULL = 20;              // under 20 games a band is drawn lighter (its score swings about 50/sqrt(n) points: 11 at 20 games)
+  var GA_RB = new WeakMap();        // a chart's block -> { p (the pool), pw (its words), site (the patch's site), wds }
+  var GA_RB_RO = null;              // the charts' ResizeObserver: a chart wider than its card opens on its band, the edge with more faded
+  var GA_RB_PT = null;              // the last press on a column: { el, type, at, sel: chosen before it (a browser that focuses on a tap chooses it first) }
+  function gaOprOn(){ return !(GH_UI.gaf && GH_UI.gaf['ga-opr']===0); }
+  // the pools, most games first: each with your rating after its last rated game in the window, and its columns
+  function gaOprPools(md, PL){
+    const last = new Map();
+    md.W.forEach(e=>{
+      if(!e.g.rated) return;
+      const k = e.site+'|'+e.speed, x = last.get(k);
+      if(!PL.has(k) || !isFinite(Number(ghPlayers(e.g, md.u).mine.rating)) || ghPlayers(e.g, md.u).mine.rating==null) return;
+      if(!x || e.at >= x.at) last.set(k, e);
+    });
+    const out = Array.from(PL.values());
+    out.forEach(p=>{
+      const e = last.get(p.key);
+      if(e){
+        const P = ghPlayers(e.g, md.u);
+        let r = null;
+        if(e.site==='cc'){ const a = e.g.ccAfter && e.g.ccAfter[e.color]; if(typeof a==='number') r = a; }
+        else if(typeof P.mine.ratingDiff==='number' && isFinite(Number(P.mine.rating))) r = Number(P.mine.rating) + P.mine.ratingDiff;
+        if(r!=null) p.end = { r, prov:e.site!=='cc' && !!P.mine.provisional };
+      }
+      p.rows = gaOprRows(p);
+    });
+    const so = (s)=> GH_SPEED_ORDER.indexOf(s);
+    return out.sort((a, b)=> (b.t.n - a.t.n) || (so(b.speed) - so(a.speed)) || ((a.site==='cc' ? 0 : 1) - (b.site==='cc' ? 0 : 1)));
+  }
+  // a pool's columns, low to high: the bands with games and your band; the outer bands of under 5 games each merged when there are two
+  // or more of them (never your band, and only when some band has 5 games: else every band stays as it is), a merged tail reaching to
+  // its neighbor; then a band without games between two columns drawn empty (gap). me: your average rating in the band's games
+  function gaOprRows(p){
+    const yk = p.end ? Math.floor(p.end.r/100) : null;
+    let L = Array.from(p.B.entries()).sort((a, b)=> a[0] - b[0]).map(([k, b])=> ({ kind:'b', k0:k, k1:k, t:b.t, me:b.me }));
+    if(yk!=null && !L.some(r=> r.k0===yk)){ L.push({ kind:'b', k0:yk, k1:yk, t:gaT(), me:[] }); L.sort((a, b)=> a.k0 - b.k0); }
+    const merge = (S, kind, k0, k1)=>{ const t = gaT(); let me = []; S.forEach(r=>{ t.n += r.t.n; t.W += r.t.W; t.D += r.t.D; t.L += r.t.L; me = me.concat(r.me); }); return { kind, k0, k1, t, me }; };
+    if(L.some(r=> r.t.n >= GHO_MIN)){
+      let j = L.length;
+      while(j > 0 && L[j - 1].t.n < GHO_MIN && L[j - 1].k0!==yk) j--;
+      if(L.length - j >= 2) L = L.slice(0, j).concat([merge(L.slice(j), 'a', L[j - 1].k1 + 1, L[L.length - 1].k1)]);
+      let i = 0;
+      while(i < L.length && L[i].t.n < GHO_MIN && L[i].k0!==yk) i++;
+      if(i >= 2) L = [merge(L.slice(0, i), 'u', L[0].k0, L[i].k0 - 1)].concat(L.slice(i));
+    }
+    const out = [];
+    L.forEach(r=>{
+      const q = out[out.length - 1];
+      if(q) for(let k = q.k1 + 1; k < r.k0; k++) out.push({ kind:'b', k0:k, k1:k, t:gaT(), me:[], gap:true });
+      out.push(r);
+    });
+    return out.map(r=>{
+      const m = gaMean(r.me);
+      return { key:r.kind==='b' ? 'b'+r.k0 : r.kind==='u' ? 'u'+(r.k1 + 1) : 'a'+r.k0, kind:r.kind, k0:r.k0, k1:r.k1, t:r.t, gap:!!r.gap,
+        you:yk!=null && r.kind==='b' && r.k0===yk, me:m==null ? null : Math.round(m) };
+    });
+  }
+  // a band's words: its column's label ("300s", "<500", "1200+"), its name ("the 300s", "under 500", "1200 and up"), the games' words
+  function gaOprName(r){ return r.kind==='u' || (r.kind==='b' && !r.k0) ? 'under '+(r.k1 + 1)*100 : r.kind==='a' ? r.k0*100+' and up' : 'the '+r.k0*100+'s'; }
+  function gaOprWho(r){ return r.kind==='b' && r.k0 ? r.k0*100+'-'+(r.k0*100 + 99) : gaOprName(r); }
+  // the chip's words for a band key (gaLabel)
+  function gaOprLabel(c, k){
+    if(c==='u' || (c==='b' && k===0)) return 'Opponents rated under '+(c==='b' ? 100 : k*100);
+    return c==='a' ? 'Opponents rated '+k*100+' and up' : 'Opponents rated '+k*100+'-'+(k*100 + 99);
+  }
+  function gaOprPoolW(p){ return (p.site==='cc' ? 'chess.com' : 'Lichess')+' '+gaSpeedW(p.speed).toLowerCase(); }
+  // the chart's answer in one sentence, from the bands of 20+ games only: you outscore (54%+), break even (47-53%) or drop points
+  // (46% or less) against them, the bands next to each other in one group ("from the 500s to the 900s"); none from fewer than two
+  // such bands. "From the 1000s up" only when every band above the last is thin and those bands, added together (5 games at least),
+  // land in the last group's kind too: else the group ends at its last band of 20+ (chess.com blitz, 2026-11-30: "break even from the
+  // 200s up" over a 400s of 1-0-6 and a 500+ of 1-0-3 was not true)
+  function gaOprSay(rows){
+    const Q = rows.filter(r=> r.kind==='b' && r.k0 && r.t.n >= GA_RB_FULL);
+    if(Q.length < 2) return '';
+    const kind = (t)=>{ const s = Math.round(gaSc(t)*100); return s >= 54 ? 'o' : s <= 46 ? 'd' : 'e'; };
+    const G = [], nm = (r)=> 'the '+r.k0*100+'s', top = Q[Q.length - 1], above = rows.filter(r=> r.k0 > top.k1 && r.t.n), ab = gaT();
+    above.forEach(r=>{ ab.n += r.t.n; ab.W += r.t.W; ab.D += r.t.D; ab.L += r.t.L; });
+    Q.forEach(r=>{ const c = kind(r.t), g = G[G.length - 1]; if(g && g.c===c) g.R.push(r); else G.push({ c, R:[r] }); });
+    const upOk = above.length > 0 && above.every(r=> r.t.n < GA_RB_FULL) && ab.n >= GHO_MIN && kind(ab)===G[G.length - 1].c;
+    const parts = G.map((g, i)=>{
+      const a = g.R[0], b = g.R[g.R.length - 1], up = i===G.length - 1 && upOk;
+      const w = up ? 'from '+nm(a)+' up' : g.R.length===1 ? nm(a) : g.R.length===2 ? nm(a)+' and '+nm(b) : 'from '+nm(a)+' to '+nm(b);
+      return g.c==='o' ? 'outscore '+w : (g.c==='e' ? 'break even ' : 'drop points ')+(up || g.R.length > 2 ? w : 'against '+w);
+    });
+    return 'You '+(parts.length < 3 ? parts.join(' and ') : parts.slice(0, -1).join(', ')+', and '+parts[parts.length - 1])+'.';
+  }
+  // the card's head: its title and the two views, "By the gap | By their rating" (one Tab stop, Left and Right; kept with the folds)
+  function gaOppHead(c){
+    const hd = ghEl('div', 'ga-pchd'), sw = ghEl('div', 'toggle-row ghv-chips ga-chips ga-opsw'), cur = gaOprOn() ? 'r' : 'g';
+    sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Show');
+    [['g', 'By the gap'], ['r', 'By their rating']].forEach(([v, w])=>{
+      const b = gaBtn('toggle'+(v===cur ? ' active' : ''), w, 'opview', 'opview|'+v);
+      b.dataset.val = v;
+      b.setAttribute('aria-pressed', v===cur ? 'true' : 'false');
+      b.tabIndex = v===cur ? 0 : -1;
+      sw.appendChild(b);
+    });
+    c.insertBefore(hd, c.firstChild);
+    hd.appendChild(c.querySelector('.ga-qh'));
+    hd.appendChild(sw);
+    return c;
+  }
+  function gaDrawOpr(md, x, wds){
+    // a chart only for a pool with a band of 5+ games (a score to read): the others go in the "Not shown" line, their games a tap
+    // away (2026-11-30: the All tab drew six charts, three of them all pale with no score at all); none: the biggest pool alone
+    const K = md.opp, P = K.pools || [], big = P.filter(p=> p.rows.some(r=> !r.gap && r.t.n >= GHO_MIN)), S = big.length ? big : P.slice(0, 1);
+    if(!GA_RB_RO && window.ResizeObserver) GA_RB_RO = new ResizeObserver((E)=> E.forEach(y=> gaRbFit(y.target, true)));
+    if(GA_RB_RO) GA_RB_RO.disconnect();
+    // the band to start on: the one whose games you are coming back from, or the one under the keys when the card is drawn again;
+    // else your band (a chip changed: back to your band)
+    const fa = document.activeElement, ff = fa && fa.closest && fa.closest('#ga-opp') && fa.dataset ? fa.dataset.fid || '' : '';
+    const from = String((GA.back && GA.back.fid) || ff).split('|');
+    S.forEach((p, i)=> x.appendChild(gaRbBlock(p, from[0]==='opr' && from[1]+'|'+from[2]===p.key ? from[3] : '', wds, i===0)));
+    // the pools too small for a chart of their own: their games still open
+    const sm = P.filter(p=> S.indexOf(p) < 0);
+    if(sm.length){
+      const NF = GHO_NUM || (GHO_NUM = new Intl.NumberFormat('en-US')), q = ghEl('p', 'ct-vs ga-opsm');
+      q.appendChild(document.createTextNode('Not shown: '+ghoN(sm.reduce((a, y)=> a + y.t.n, 0), 'game')+' in smaller rating pools ('));
+      sm.forEach((y, i)=>{
+        const sw = (y.site==='cc' ? 'chess.com' : 'Lichess'), patch = Object.assign({ ga:'opp:all', speed:y.speed }, GH_UI.site==='all' ? { site:y.site==='cc' ? 'chesscom' : 'lichess' } : {});
+        q.appendChild(document.createTextNode((i ? ', ' : '')+gaSpeedW(y.speed)+' on '+sw+': '));
+        const b = gaGo(NF.format(y.t.n), patch, 'opsm|'+y.key+'|n', gaOpenLab(y.t.n, 'against opponents with both ratings, '+gaOprPoolW(y), wds));
+        b.dataset.n = String(y.t.n);
+        q.appendChild(b);
+      });
+      q.appendChild(document.createTextNode(').'));
+      x.appendChild(q);
+    }
+    gaSrc(x, GA_OPR_SRC);
+  }
+  // one pool's block: its sentence, its line (pool, you, games), the chart, the legend (under the first chart only), the readout
+  function gaRbBlock(p, k0, wds, first){
+    const NF = GHO_NUM || (GHO_NUM = new Intl.NumberFormat('en-US')), pw = gaOprPoolW(p), R = p.rows;
+    const blk = ghEl('div', 'rb'), D = { p, pw, site:GH_UI.site==='all' ? { site:p.site==='cc' ? 'chesscom' : 'lichess' } : {}, wds };
+    blk.dataset.pool = p.key;
+    GA_RB.set(blk, D);
+    const say = gaOprSay(R);
+    if(say) blk.appendChild(ghEl('p', 'rb-say', say));
+    const k = ghEl('p', 'rb-k');
+    k.appendChild(ghEl('b', '', pw));
+    k.appendChild(document.createTextNode((p.end ? ' \u00b7 You '+p.end.r+(p.end.prov ? ' (provisional)' : '') : '')+' \u00b7 '+ghoN(p.t.n, 'game')));
+    blk.appendChild(k);
+    // your band at first (else, without a rating of yours, the band with the most games)
+    const sel = R.find(r=> r.key===k0 && !r.gap) || R.find(r=> r.you) || R.reduce((a, r)=> r.t.n > a.t.n ? r : a, R[0]);
+    const ch = ghEl('div', 'rb-chart'), gut = ghEl('div', 'rb-gut'), sc = ghEl('div', 'rb-sc'), cols = ghEl('div', 'rb-cols');
+    gut.setAttribute('aria-hidden', 'true');
+    [['rb-gp', '%'], ['rb-g50', '50%'], ['rb-gvs', 'vs'], ['rb-gn', 'games']].forEach(([c, t])=> gut.appendChild(ghEl('span', c, t)));
+    cols.setAttribute('role', 'group');
+    cols.setAttribute('aria-label', 'Your record by opponent rating, '+pw+'. Arrow keys move between bands, Enter opens a band\u2019s games.');
+    cols.style.setProperty('--n', String(R.length));
+    cols.appendChild(ghEl('div', 'rb-guide'));
+    R.forEach((r, i)=>{
+      const t = r.t, c = ghEl(r.gap ? 'div' : 'button', 'rb-col'+(!t.n ? ' is-none' : t.n < GHO_MIN ? ' is-thin' : t.n < GA_RB_FULL ? ' is-light' : '')
+        +(r.you ? ' is-you' : '')+(r===sel ? ' is-sel' : '')+(i===0 ? ' is-first' : '')+(i===R.length - 1 ? ' is-last' : ''));
+      c.dataset.k = r.key;
+      if(r.gap){ c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'vs '+gaOprName(r)+': no games'); }
+      else {
+        c.type = 'button';
+        c.tabIndex = r===sel ? 0 : -1;
+        c.dataset.act = 'rbcol';
+        c.dataset.fid = 'opr|'+p.key+'|'+r.key;
+        c.dataset.q = JSON.stringify(Object.assign({ ga:'opp:'+r.key, speed:p.speed }, D.site));
+        c.dataset.n = String(t.n);
+        const sc5 = t.n >= GHO_MIN ? ', score '+Math.round(gaSc(t)*100)+' percent' : '';
+        c.setAttribute('aria-label', 'vs '+gaOprName(r)+(r.kind==='b' && r.k0 ? ', '+r.k0*100+' to '+(r.k0*100 + 99) : '')+': '
+          +(t.n ? t.W+' won, '+t.D+' drawn, '+t.L+' lost'+sc5+', '+ghoN(t.n, 'game')+(t.n < GHO_MIN ? ', too few to score' : '')+'.' : 'no games yet.')
+          +(r.you ? ' Your band, you '+p.end.r+'.' : ''));
+      }
+      if(r.you) c.appendChild(ghEl('span', 'rb-tag', 'You '+p.end.r));
+      const pc = ghEl('span', 'rb-pct');
+      if(t.n >= GHO_MIN){ pc.textContent = String(Math.round(gaSc(t)*100)); pc.appendChild(ghEl('span', 'rb-pc', '%')); }
+      c.appendChild(pc);
+      const bar = ghEl('span', 'rb-bar');
+      [['w', t.W], ['d', t.D], ['l', t.L]].forEach(([y, v])=>{ if(v){ const s = ghEl('i', 'rb-'+y); s.style.flexGrow = String(v); bar.appendChild(s); } });
+      c.appendChild(bar);
+      const lab = ghEl('span', 'rb-lab');
+      if(r.kind==='a'){ lab.textContent = String(r.k0*100); lab.appendChild(ghEl('span', 'rb-plus', '+')); }
+      else if(r.kind==='u' || !r.k0) lab.textContent = '<'+(r.k1 + 1)*100;
+      else { lab.textContent = String(r.k0*100); lab.appendChild(ghEl('span', 'rb-s', 's')); }
+      c.appendChild(lab);
+      c.appendChild(ghEl('span', 'rb-n', NF.format(t.n)));
+      cols.appendChild(c);
+    });
+    sc.appendChild(cols);
+    ch.appendChild(gut);
+    ch.appendChild(sc);
+    blk.appendChild(ch);
+    if(first){
+      const leg = ghEl('ul', 'rb-leg'), li = (y, w)=>{ const e = ghEl('li'); if(y) e.appendChild(y); e.appendChild(document.createTextNode(w)); leg.appendChild(e); };
+      [['w', 'Won'], ['d', 'Drawn'], ['l', 'Lost']].forEach(([y, w])=> li(ghEl('span', 'rb-sw is-'+y), w));
+      const mini = ghEl('span', 'rb-mini');
+      ['w', 'd', 'l'].forEach(y=> mini.appendChild(ghEl('i', 'rb-'+y)));
+      li(mini, 'Faded: under 20 games');
+      li(null, '% = your score, a draw counts half');
+      blk.appendChild(leg);
+    }
+    const rd = ghEl('div', 'rb-read');
+    rd.setAttribute('aria-live', 'polite');
+    blk.appendChild(rd);
+    gaRbShow(blk, sel ? sel.key : '');
+    // pointer: the band under it in the readout until the pointer leaves the block (so its numbers can be reached); a touch's tap
+    // goes through the click (GA_ACTS.rbcol). Keys: Left / Right / Home / End move (one Tab stop), Enter or Space opens
+    cols.addEventListener('pointerdown', (e)=>{ const c = e.target.closest && e.target.closest('.rb-col'); GA_RB_PT = { el:c, type:e.pointerType, at:Date.now(), sel:!!c && c.classList.contains('is-sel') }; });
+    cols.addEventListener('pointerover', (e)=>{ if(e.pointerType==='touch') return; const c = e.target.closest && e.target.closest('button.rb-col'); if(c) gaRbShow(blk, c.dataset.k); });
+    blk.addEventListener('pointerleave', (e)=>{ if(e.pointerType!=='touch') gaRbRest(blk); });
+    cols.addEventListener('focusin', (e)=>{ const c = e.target.closest && e.target.closest('button.rb-col'); if(c) gaRbSel(blk, c); });
+    cols.addEventListener('keydown', (e)=>{
+      if(e.metaKey || e.ctrlKey || e.altKey) return;
+      const c = e.target.closest && e.target.closest('button.rb-col');
+      if(!c) return;
+      const all = Array.from(cols.querySelectorAll('button.rb-col')), i = all.indexOf(c);
+      const j = e.key==='ArrowRight' ? Math.min(all.length - 1, i + 1) : e.key==='ArrowLeft' ? Math.max(0, i - 1) : e.key==='Home' ? 0 : e.key==='End' ? all.length - 1 : -1;
+      if(j < 0) return;
+      e.preventDefault();
+      if(j!==i) all[j].focus();
+    });
+    sc.addEventListener('scroll', ()=> gaRbFit(sc), { passive:true });
+    if(GA_RB_RO) GA_RB_RO.observe(sc);
+    return blk;
+  }
+  // the readout: band k of the block (its column tinted)
+  function gaRbShow(blk, k){
+    const D = GA_RB.get(blk), rd = blk.querySelector('.rb-read');
+    if(!D || !rd || rd.dataset.k===k) return;
+    rd.dataset.k = k;
+    rd.textContent = '';
+    blk.querySelectorAll('.rb-col').forEach(c=> c.classList.toggle('is-on', c.dataset.k===k));
+    const r = D.p.rows.find(y=> y.key===k);
+    if(!r) return;
+    const t = r.t, l1 = ghEl('p', 'rb-r1'), patch = Object.assign({ ga:'opp:'+r.key, speed:D.p.speed }, D.site), fid = 'opr|'+D.p.key+'|'+r.key;
+    const nm = ghEl('b', 'rb-rb', 'vs '+gaOprName(r)+(r.kind==='b' && r.k0 ? ' ('+gaOprWho(r)+')' : ''));
+    if(r.you) nm.appendChild(ghEl('span', 'rb-ry', ' \u00b7 your band'));
+    if(!t.n) nm.appendChild(ghEl('span', 'rb-ry', ' \u00b7 no games yet'));
+    l1.appendChild(nm);
+    rd.appendChild(l1);
+    if(!t.n) return;
+    if(r.me!=null) l1.appendChild(ghEl('span', 'rb-rw', 'you were ~'+r.me+' in these games'));
+    const l2 = ghEl('p', 'rb-r2'), who = 'against opponents rated '+gaOprWho(r)+', '+D.pw+', '+D.wds;
+    [['W', 'win', 'won', 'w', 'you won'], ['D', 'draw', 'drawn', 'd', 'you drew'], ['L', 'loss', 'lost', 'l', 'you lost']].forEach(([y, res, w, sw, aw])=>{
+      const s = ghEl('span', 'rb-rc');
+      s.appendChild(ghEl('span', 'rb-sw is-'+sw));
+      s.appendChild(t[y] ? gaGo(t[y]+' '+w, Object.assign({}, patch, { result:res }), fid+'|'+res, gaOpenLab(t[y], aw, who)) : ghEl('span', 'rb-z', '0 '+w));
+      l2.appendChild(s);
+    });
+    l2.appendChild(ghEl('b', 'rb-rs', t.n >= GHO_MIN ? Math.round(gaSc(t)*100)+'%' : 'too few to score'));
+    l2.appendChild(gaGo('Open '+ghoN(t.n, 'game'), patch, fid+'|n', gaOpenLab(t.n, who), 'rb-ro'));
+    rd.appendChild(l2);
+  }
+  // the readout back on the chosen band (the pointer left); a band chosen (a tap, the keys): the chart's one Tab stop and the readout
+  function gaRbRest(blk){ const s = blk.querySelector('.rb-col.is-sel'); if(s) gaRbShow(blk, s.dataset.k); }
+  function gaRbSel(blk, c){
+    blk.querySelectorAll('button.rb-col').forEach(b=>{ const on = b===c; b.classList.toggle('is-sel', on); if(b.tabIndex!==(on ? 0 : -1)) b.tabIndex = on ? 0 : -1; });
+    gaRbShow(blk, c.dataset.k);
+  }
+  // a chart wider than its card scrolls sideways in its own box: it opens centered on the chosen band (and brings it back into view when
+  // the box changes size: a turned iPad, the Info box), the edge with more faded. sized: the box's size changed (its ResizeObserver)
+  function gaRbFit(sc, sized){
+    const w = sc.clientWidth, m = sc.scrollWidth - w;
+    if(sized && w && String(w)!==sc.dataset.w){
+      const first = !sc.dataset.w, s = sc.querySelector('.rb-col.is-sel');
+      sc.dataset.w = String(w);
+      if(s && m > 1 && (first || s.offsetLeft < sc.scrollLeft || s.offsetLeft + s.offsetWidth > sc.scrollLeft + w)) sc.scrollLeft = Math.max(0, s.offsetLeft + s.offsetWidth/2 - w/2);
+    }
+    sc.classList.toggle('is-more-l', sc.scrollLeft > 1);
+    sc.classList.toggle('is-more-r', m > 1 && sc.scrollLeft < m - 1);
+  }
+  // a column pressed: by mouse, pen or the keys its games open; a touch's first tap shows the band (the readout, the tint) and a
+  // second tap on it opens them. A band without games only shows
+  GA_ACTS.rbcol = (c)=>{
+    const blk = c.closest('.rb'), pt = GA_RB_PT, touch = !!pt && pt.type==='touch' && pt.el===c && Date.now() - pt.at < 2000;
+    GA_RB_PT = null;
+    if(!blk) return;
+    if((touch && !pt.sel) || !Number(c.dataset.n)){
+      try{ c.focus({ preventScroll:true }); }catch(e){}
+      gaRbSel(blk, c);
+      return;
+    }
+    let p = null;
+    try{ p = JSON.parse(c.dataset.q); }catch(e){ p = null; }
+    if(p && typeof p==='object') gaApply(p, c.dataset.fid || '');
+  };
+  // the other view drawn in place (the buttons stay under your finger); a view chosen on a folded card opens it for the visit
+  GA_ACTS.opview = (b)=>{
+    const v = b.dataset.val==='g' ? 0 : 1;
+    if((gaOprOn() ? 1 : 0)===v || !GA.model) return;
+    const top = b.getBoundingClientRect().top;
+    GH_UI.gaf = Object.assign({}, GH_UI.gaf || {}, { 'ga-opr':v });
+    ghSaveFilters();
+    if(gaFolded('ga-opp')) GA.unf = Object.assign({}, GA.unf || {}, { 'ga-opp':true });
+    gaDrawOne(GA.model, 'ga-opp');
+    const el = document.querySelector('#ga-opp .ga-opsw [data-val="'+(v ? 'r' : 'g')+'"]');
+    if(!el) return;
+    try{ el.focus({ preventScroll:true }); }catch(e){}
+    const keep = ()=>{ const dy = el.isConnected ? el.getBoundingClientRect().top - top : 0; if(Math.abs(dy) > 1) window.scrollBy(0, dy); };
+    keep();
+    requestAnimationFrame(keep);
+  };
 
   // ---- How do my games end? (6.8): every ending kind (Lichess draws split by replaying them), the phase games end in ----
   var GA_ENDO = ['mate', 'resign', 'time', 'left'];
