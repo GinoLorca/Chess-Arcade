@@ -4819,6 +4819,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   .history-opp{ font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .history-opp-rating{ font-size:12px; color:var(--ink-soft); flex:0 0 auto; }
+  /* your rating after the game, in the opponent's rating's style: a line of its own under the opponent's name on wide screens (one
+     place to look for it on every row); on phones it follows Rated in the time control */
+  .history-my-rating{ font-size:12px; color:var(--ink-soft); min-width:0; }
+  .history-my-rating > .gh-mr-d{ white-space:nowrap; }
+  .history-tc .history-my-rating{ display:block; font-size:11px; }       /* its phone copy, after Rated */
+  .history-row .gh-myr-narrow{ display:none; }                            /* wide screens: the line under the opponent's name */
   .history-line2{
     font-size:12px; color:var(--ink-soft); overflow:hidden; text-overflow:ellipsis;
     white-space:nowrap;
@@ -5670,6 +5676,15 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     .gh-open-eco{ flex:0 0 auto; }
     .gh-when{ display:flex; grid-column:2 / span 2; grid-row:3; align-items:baseline; gap:8px; flex-wrap:wrap; }
     .history-tc{ display:flex; align-items:baseline; gap:6px; text-align:left; }
+    .history-tc .history-my-rating::before{ content:"\00b7"; margin-right:6px; }      /* phones: after Rated */
+    .history-row .gh-myr-wide{ display:none; }                            /* phones: no extra line per row */
+    .history-row .history-tc .gh-myr-narrow{ display:block; }
+    .history-tc{ flex:0 1 auto; min-width:0; flex-wrap:wrap; }              /* never past the row's edge: "you ..." wraps instead */
+    .history-tc .gh-myr-narrow{ white-space:nowrap; }
+    @media (max-width:360px){                                               /* the smallest phones: a line of its own, no dot */
+      .history-tc .history-my-rating::before{ content:none; }
+      .history-tc .gh-myr-narrow{ flex-basis:100%; }
+    }
     .gh-filter-toggle{ display:inline-flex; }
     .gh-list{ padding:2px 12px; }
     .gh-count-hint{ display:block; }
@@ -31228,6 +31243,81 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function ghOppName(p){
     return (p && p.user && p.user.name) || (p && p.aiLevel!=null ? 'Lichess AI level '+p.aiLevel : 'Anonymous');
   }
+  // A rating after the game, for a row (2026-11-30, the user: "you see the opponent's rating after the game, but you don't see my
+  // own rating after the game"): both numbers on a row mean the same thing. chess.com sends ratings after the game (the opponent's
+  // as it comes, yours kept in ccAfter); Lichess sends them before the game with the change (ratingDiff): the opponent's after = the
+  // two added, yours from ghLiChain. A casual game changes nothing. d, the change: Lichess's own; chess.com's only where
+  // ccDeriveRatings could trust it (ccMyDiff). prov: Lichess calls the rating provisional.
+  // { r, d, prov } (d null when not known), or null when the rating after the game isn't known (never a guess). A summary row (a noted
+  // game not loaded, a game Repertoire Lab hands over from a PGN, Play Online's game just ended) keeps one number a side and not which:
+  // null (ghMyRatingEl shows Repertoire Lab's own as its PGN has it). me: your color when p is your side, else ''
+  function ghAfter(g, p, me){
+    if(!g || !p || g._summary) return null;
+    if(g.site==='cc'){
+      const r = me ? (g.ccAfter ? g.ccAfter[me] : null) : p.rating;
+      if(typeof r!=='number' || !isFinite(r)) return null;
+      return { r, d:me && g.rated && typeof g.ccMyDiff==='number' ? g.ccMyDiff : null, prov:false };
+    }
+    if(me){ const m = ghLiChain(); if(m.has(g.id)) return m.get(g.id); }
+    return ghLiOwn(g, p, !!me);
+  }
+  function ghRatingNum(v){ return typeof v==='number' ? v : v!=null && v!=='' ? Number(v) : NaN; }
+  // a Lichess game's numbers on their own: rated, the rating + its change (none without one); casual, the rating as it stands, but
+  // never yours while Lichess calls it provisional (with no rated game of the kind before it, that is Lichess's 1500 for a kind not
+  // played yet: ghLiChain shows one it can tell from the game before)
+  function ghLiOwn(g, p, mine){
+    const s = ghRatingNum(p.rating), d = typeof p.ratingDiff==='number' && isFinite(p.ratingDiff) ? p.ratingDiff : null, prov = !!p.provisional;
+    if(!isFinite(s)) return null;
+    if(!g.rated) return mine && prov ? null : { r:s, d:null, prov };
+    return d==null ? null : { r:s + d, d, prov };
+  }
+  // Your Lichess ratings after the game, game by game (2026-11-30, from the review): Lichess keeps your rating at a game's start and
+  // adds the game's change to your rating as it stands when the game ENDS. So the games of a kind (perf), in the order they ended
+  // (lastMoveAt), each one's start checked against the rated one before it: its rating after (rating + change): the start is right,
+  // rating + change; its START: the two were played at the same time (the user's 2024-05-16: three blitz games all started at 1255),
+  // each change went on top of the rating left by whichever ended first, and the export doesn't say which did (they ended by a claim
+  // after the last move), so none of the run shows one (only their sum is known: the next game starts at 1255 - 162 - 32 - 50 = 1011);
+  // anything else (points given back in between, a game not here): none. The first rated game of a kind here: rating + change. A
+  // casual game: the rating, when its start is the rated one before it's rating after, or with none before it when not provisional.
+  // id -> { r, d, prov } or null; worked out again when the list changes. A game not in the list (a noted one fetched alone): ghLiOwn.
+  var GH_LICH = null;
+  function ghLiChain(){
+    const L = GH_STATE.games, u = ghMe();
+    if(GH_LICH && GH_LICH.L===L && GH_LICH.n===L.length && GH_LICH.u===u) return GH_LICH.m;
+    const m = new Map(), last = new Map();          // per kind, its last rated game: { id, s (its start), a (the rating after it) }
+    const t = (g)=> Number(g.lastMoveAt) || Number(g.createdAt) || 0;
+    L.filter(g=> g && g.players && !g._summary && g.site!=='cc').sort((a, b)=> (t(a) - t(b)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).forEach(g=>{
+      const p = ghPlayers(g, u).mine, s = ghRatingNum(p.rating), d = typeof p.ratingDiff==='number' && isFinite(p.ratingDiff) ? p.ratingDiff : null;
+      const k = g.perf || g.speed || '', q = last.get(k), prov = !!p.provisional;
+      if(!isFinite(s)){ m.set(g.id, null); return; }
+      if(!g.rated){ m.set(g.id, (q ? s===q.a : !prov) ? { r:s, d:null, prov } : null); return; }
+      if(d==null){ m.set(g.id, null); return; }
+      let a = s + d, ok = !q || s===q.a;
+      if(!ok && s===q.s){ a = q.a + d; m.set(q.id, null); }       // at the same time as the one before: the change went on top of its
+      m.set(g.id, ok ? { r:a, d, prov } : null);
+      last.set(k, { id:g.id, s, a });
+    });
+    GH_LICH = { L, n:L.length, u, m };
+    return m;
+  }
+  function ghDiffText(d){ return d > 0 ? '+'+d : d < 0 ? '\u2212'+(-d) : '\u00b10'; }
+  // Where "you 1102 (+8)" goes: a line of its own under the opponent's name on wide screens (one place to look on every row);
+  // on phones after Rated in the time control (no extra line per row). Chosen 2026-11-30 from the pictures (A / B / C).
+  // "you 1102 (+8)": the number in the opponent's rating's style; its words for a pointer and a screen reader
+  function ghMyRatingEl(g, P){
+    const a = ghAfter(g, P.mine, P.me);
+    // a game Repertoire Lab hands over from its own PGN ('r_' and six characters): yours as its Elo tag has it, like the opponent's
+    const pgn = !a && !!g && g._summary && /^r_[0-9a-z]{6}$/.test(String(g.id || '')) && isFinite(ghRatingNum(P.mine.rating)) ? ghRatingNum(P.mine.rating) : null;
+    if(!a && pgn==null) return null;
+    const s = ghEl('span', 'history-my-rating', 'you\u00a0'+(a ? a.r : pgn));     // "you 1102" stays together; the change may go under it on a narrow phone
+    if(!a){ s.title = 'Your rating in this game\'s PGN: '+pgn; return s; }
+    if(a.d!=null){ s.appendChild(document.createTextNode(' ')); s.appendChild(ghEl('span', 'gh-mr-d', '('+ghDiffText(a.d)+')')); }
+    const site = g.site==='cc' ? 'chess.com' : 'Lichess';
+    const kind = String((g.site==='cc' ? g.ccKey : g.perf) || g.speed || '').replace(/-live$/, '').replace(/-daily$/, ' daily');
+    s.title = 'Your '+(a.prov ? 'provisional ' : '')+site+(kind ? ' '+kind : '')+' rating after this game: '+a.r
+      +(a.d!=null ? ' ('+ghDiffText(a.d)+(g.site==='cc' ? ' since your previous rated '+(kind ? kind+' ' : '')+'game' : '')+')' : g.rated ? '' : ' (a casual game: no change)');
+    return s;
+  }
   // Who you played, by name (2026-11-09, the user: "names identified to openings ... so we can attribute certain
   // openings and certain patterns to certain people"): a game's opponent ('' when the game doesn't say), and the
   // opponents of a list of games ("Samuel Htun", "Samuel Htun ×2 and Leo Park", "Ann Lee, Bo Kim and 3 more").
@@ -31729,8 +31819,15 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const title = P.opp.user && P.opp.user.title;
     if(title) l1.appendChild(ghEl('span', 'history-opp-title', String(title)));
     l1.appendChild(ghEl('span', 'history-opp', ghOppName(P.opp)));
-    if(P.opp.rating!=null) l1.appendChild(ghEl('span', 'history-opp-rating', '('+P.opp.rating+')'));
+    // the opponent's rating after the game, like yours (the number as it came only where that isn't known: a summary row)
+    const oa = ghAfter(g, P.opp, ''), my = ghMyRatingEl(g, P);
+    if(oa || P.opp.rating!=null){
+      const or = ghEl('span', 'history-opp-rating', '('+(oa ? oa.r : P.opp.rating)+')');
+      if(oa) or.title = 'Their rating after this game';
+      l1.appendChild(or);
+    }
     main.appendChild(l1);
+    if(my){ my.classList.add('gh-myr-wide'); main.appendChild(my); }
     const bits = [];
     const vn = ghVariation(g);
     if(vn) bits.push(vn);
@@ -31784,6 +31881,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const tc = ghEl('div', 'history-tc');
     tc.appendChild(ghEl('div', 'history-tc-label', ghTcLabel(g)));
     tc.appendChild(ghEl('div', 'history-tc-tag', g.rated ? 'Rated' : 'Casual'));
+    if(my){ const n = my.cloneNode(true); n.classList.replace('gh-myr-wide', 'gh-myr-narrow'); tc.appendChild(n); }
     when.appendChild(tc);
     const dt = ghEl('div', 'history-date', g.createdAt ? ghFormatDate(g.createdAt) : '');
     if(GH_MARKS){
@@ -52929,18 +53027,57 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   // A.8: chess.com reports ratings after the game. Your side reads like Lichess: the rating
   // before the game (after your previous rated game of the same ccKey) and the change
-  function ccDeriveRatings(games){
-    const by = new Map();
+  // ccMyDiff (2026-11-30, a row's "you 1102 (+8)"): that change only where it can be trusted: every archive month from the previous
+  // game's to this one's is here whole (none missing or gone, no game of it dropped), it agrees with the result (a loss that went
+  // up has a fair-play refund in it, 4 in the user's 2,295), and its size fits the game: a refund between two games only ADDS points,
+  // so a loss that shrank (-1 where about -7 was due) or a win that swelled (+15 where about +9) has one in it too. Due: K x (S - E),
+  // S the result (1, 0.5, 0), E from yours before and theirs after (Elo's 400), K the median |change| / |S - E| of the 20 nearest decisive
+  // games of the kind with |S - E| >= 0.1 (fewer than 8: none is set); left out when the change is above what was due by more than
+  // max(4.5, 45% of it) (on the user's games 22 more: 8 with a refund, 8 first games of a kind or after a 4-month break, whose changes
+  // are big, and the 6 daily ones, too few to tell). A change smaller than due (a bigger loss, a smaller win) can't hide a refund and
+  // stays. ymOf: each game's month (ccRebuild); without it, none is set
+  function ccDeriveRatings(games, ymOf){
+    const by = new Map(), byYm = new Map(), pool = new Map();
+    const arch = ymOf && Array.isArray(CC.archives) ? CC.archives.slice().sort() : null;
+    const whole = (ym)=>{ const m = ym ? CC.months.get(ym) : null; return !!m && !m.gone && !m.skip && Array.isArray(m.g) && Array.isArray(m.c) && m.g.length===m.c.length; };
+    const solid = (a, b)=>{
+      if(!a || !b) return false;
+      if(a===b) return whole(a);
+      const i = arch ? arch.indexOf(a) : -1, j = arch ? arch.indexOf(b) : -1;
+      if(i < 0 || j < i) return false;
+      for(let k = i; k <= j; k++) if(!whole(arch[k])) return false;
+      return true;
+    };
     games.slice().sort((a, b)=> (a.lastMoveAt - b.lastMoveAt) || (a.id < b.id ? -1 : 1)).forEach(g=>{
+      delete g.ccMyDiff;
       const mine = g.players && g.players[g._me];
       if(!mine || !g.ccAfter) return;
       const after = g.ccAfter[g._me];
       if(!g.rated){ mine.rating = after; delete mine.ratingDiff; return; }
-      const prev = by.get(g.ccKey);
-      if(prev!=null && typeof after==='number'){ mine.rating = prev; mine.ratingDiff = after - prev; }
+      const prev = by.get(g.ccKey), ym = ymOf ? ymOf.get(g.id) : '';
+      if(prev!=null && typeof after==='number'){
+        mine.rating = prev; mine.ratingDiff = after - prev;
+        const d = after - prev, res = !g.winner ? 0 : g.winner===g._me ? 1 : -1, o = g.ccAfter[g._me==='white' ? 'black' : 'white'];
+        const x = typeof prev==='number' && solid(byYm.get(g.ccKey), ym) && typeof o==='number' && isFinite(o)
+          ? (res > 0 ? 1 : res < 0 ? 0 : 0.5) - 1 / (1 + Math.pow(10, (o - prev) / 400)) : null;
+        if(!pool.has(g.ccKey)) pool.set(g.ccKey, []);
+        pool.get(g.ccKey).push({ g, d, x, ok:x!=null && (res===0 || (res > 0 ? d > 0 : d < 0)), ref:x!=null && res!==0 && Math.abs(x) >= 0.1 });
+      }
       else { mine.rating = after; delete mine.ratingDiff; }
-      by.set(g.ccKey, after);
+      by.set(g.ccKey, after); byYm.set(g.ccKey, ym);
     });
+    pool.forEach(L=> L.forEach((e, i)=>{
+      if(!e.ok) return;
+      const K = [];
+      for(let a = i - 1, b = i + 1; K.length < 20 && (a >= 0 || b < L.length); ){
+        const y = b >= L.length || (a >= 0 && i - a <= b - i) ? L[a--] : L[b++];
+        if(y.ref) K.push(Math.abs(y.d) / Math.abs(y.x));
+      }
+      if(K.length < 8) return;
+      K.sort((p, q)=> p - q);
+      const h = K.length >> 1, want = (K.length % 2 ? K[h] : (K[h - 1] + K[h]) / 2) * e.x;
+      if(e.d - want <= Math.max(4.5, 0.45 * Math.abs(want))) e.g.ccMyDiff = e.d;
+    }));
     return games;
   }
   // the compact copy kept in IndexedDB (A.4): normalization runs on load, so a later CA fixes old data
@@ -52994,11 +53131,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   // every month's games -> CC.games (newest first), ratings re-derived, your display spelling
   function ccRebuild(){
-    const by = new Map();
-    Array.from(CC.months.keys()).sort().forEach(ym=>{ CC.months.get(ym).g.forEach(g=> by.set(g.id, g)); });
+    const by = new Map(), ymOf = new Map();
+    Array.from(CC.months.keys()).sort().forEach(ym=>{ CC.months.get(ym).g.forEach(g=>{ by.set(g.id, g); ymOf.set(g.id, ym); }); });
     const list = Array.from(by.values()), nm = ccName();
     list.forEach(g=>{ const p = g.players[g._me]; if(p && p.user) p.user.name = nm; });
-    ccDeriveRatings(list);
+    ccDeriveRatings(list, ymOf);
     list.sort((a, b)=> (b.createdAt - a.createdAt) || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
     CC.games = list; CC.byId = by;
     let n = 0;
@@ -54823,9 +54960,14 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const t = p.user && p.user.title ? String(p.user.title) : '';
       $('title').textContent = t; $('title').hidden = !t;
       $('name').textContent = ghOppName(p);
-      $('rating').textContent = p.rating!=null && p.rating!=='' ? String(p.rating)+(p.provisional ? '?' : '') : '';
+      // your chess.com side: the change since your previous rated game of the kind only where ccDeriveRatings trusts it (ccMyDiff, as
+      // the row); where it doesn't (a refund or a missing month in between), the rating before it isn't known either: your rating after
+      const ccMine = ccIsId(String(S.game.id || '')) && (white ? 'white' : 'black')===S.game._me && S.game.rated && p.ratingDiff!=null && typeof S.game.ccMyDiff!=='number';
+      const ccA = ccMine && S.game.ccAfter ? S.game.ccAfter[S.game._me] : null;
+      $('rating').textContent = ccMine ? (typeof ccA==='number' ? String(ccA) : '') : p.rating!=null && p.rating!=='' ? String(p.rating)+(p.provisional ? '?' : '') : '';
+      if(ccMine && typeof ccA==='number') $('rating').title = 'Your rating after this game'; else $('rating').removeAttribute('title');
       const d = Number(p.ratingDiff), rd = $('rdiff');
-      if(p.ratingDiff!=null && Number.isFinite(d)){
+      if(p.ratingDiff!=null && Number.isFinite(d) && !ccMine){
         rd.textContent = d>0 ? '+'+d : (d<0 ? '\u2212'+Math.abs(d) : '\u00b10');
         rd.className = 'hv-rdiff '+(d>0 ? 'up' : (d<0 ? 'down' : 'even'));
         rd.title = ccIsId(String(S.game.id || '')) && (white ? 'white' : 'black')===S.game._me
