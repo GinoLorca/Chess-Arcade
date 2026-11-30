@@ -5600,6 +5600,14 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .gcp-mv{ font:600 12.5px/1.2 "JetBrains Mono",monospace; white-space:nowrap; }
   .gcp-sq{ white-space:normal; }        /* a mark's squares after its move (q): up to four, wrapping under it */
   .gcp-mv:has(.gcp-sq){ max-width:150px; }
+  .gcp-mech{ grid-column:1 / -1; font:500 11.5px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink-soft); }      /* (2026-11-30) how it happened: a line of its own under the move and its note */
+  /* (2026-11-30) the note on a line of its own under the move, the box's width (356px: beside a move with its squares it was left a
+     few letters wide), then the mechanism */
+  .gcp-row:not(.gcp-blr){ grid-template-columns:minmax(0,1fr) auto auto; row-gap:6px; }
+  .gcp-row:not(.gcp-blr) > .gcp-note, .gcp-row:not(.gcp-blr) > .gcp-noteed{ grid-column:1 / -1; grid-row:2; }
+  .gcp-row:not(.gcp-blr) > .gcp-note{ justify-self:start; max-width:calc(100% + 8px); }
+  .gcp-row > .gcp-mech{ margin-top:-2px; }
+  .gcp-ckl{ display:block; margin:8px 0 2px; font-size:12.5px; }
   .gcp-note{
     min-width:0; margin:-3px -4px; padding:3px 4px; border:0; border-radius:4px; background:none; cursor:text;
     font:inherit; font-size:12.5px; line-height:1.3; text-align:left; color:var(--ink-soft); overflow-wrap:anywhere;
@@ -5912,6 +5920,83 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .ct-lcell b{ text-align:right; font:700 12.5px/1 "JetBrains Mono",monospace; font-variant-numeric:tabular-nums; }
   .ct-lcell .ct-tr i{ background:var(--cw); }
   .ct-lcell .ct-tr i.is-t{ background:none; box-shadow:inset 0 0 0 1.5px var(--cw); }      /* theirs: an outline, as their letters are rings */
+  /* the card's data (ck*, 2026-11-30): Made / Passed up under a side's count, the mechanisms card (a letter's view), the letters on the
+     same move (the Overview). Every number is a button that opens its moments */
+  .ct-dkind{ font-size:12.5px; line-height:1.5; color:var(--ink-soft); }
+  .ck-n{ font:700 12.5px/1.2 "JetBrains Mono",monospace; font-variant-numeric:tabular-nums; color:var(--ink); background:none; border:0; padding:1px 3px; border-radius:4px; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
+  .ck-n:focus-visible, .ck-sb:focus-visible, .ck-mxc:focus-visible, .ck-tr:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  @media (hover:hover){ .ck-n:hover{ background:color-mix(in srgb, var(--ink) 8%, transparent); } }
+  .ck-z{ font:400 12.5px/1.2 "JetBrains Mono",monospace; color:var(--ink-soft); padding:1px 3px; }
+  .ct-dpass{ font-size:13px; font-weight:600; line-height:1.35; }
+  .ck-mech, .ck-mx{ display:flex; flex-direction:column; gap:8px; min-width:0; padding-top:12px; border-top:1px solid var(--line); }
+  .ck-mhead{ display:flex; align-items:center; gap:12px; min-width:0; }
+  .ck-mhead .clamp-d.ck-md{ flex:0 0 auto; width:34px; height:34px; font-size:16px; border-width:3px; }
+  .ck-mt{ margin:0; font-size:15px; font-weight:800; line-height:1.3; }
+  .ck-msub{ margin:0; }
+  .ck-sw{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
+  .ck-seg{ display:inline-flex; border:1px solid var(--line); border-radius:999px; overflow:hidden; background:var(--surface); }
+  .ck-sb{ font:inherit; font-size:12.5px; line-height:1.2; padding:6px 14px; border:0; background:none; color:var(--ink-soft); cursor:pointer; white-space:nowrap; }
+  .ck-sb + .ck-sb{ border-left:1px solid var(--line); }
+  .ck-sb[aria-pressed="true"]{ background:var(--ink); color:var(--surface); font-weight:600; }
+  .ck-sb:focus-visible{ outline-offset:-3px; }
+  .ck-mscroll{ min-width:0; overflow-x:auto; }
+  .ck-mtab{ width:100%; border-collapse:collapse; font-size:12.5px; table-layout:fixed; }
+  .ck-mtab th, .ck-mtab td{ padding:5px 6px; text-align:center; vertical-align:middle; border-bottom:1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+  .ck-mtab thead th{ font-weight:600; color:var(--ink-soft); vertical-align:bottom; width:6.5em; }
+  .ck-mtab thead th.ck-c0{ width:auto; }
+  .ck-mtab thead th.ck-ct, .ck-mtab td.ck-ct{ width:9em; }
+  .ck-mtab th.ck-c0{ text-align:left; font-weight:600; color:var(--ink); overflow-wrap:anywhere; }
+  .ck-mtab thead th.ck-c0{ color:var(--ink-soft); }
+  .ck-th{ display:block; font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+  .ck-tg{ display:block; font-size:11px; font-weight:400; }
+  .ck-trend{ display:inline-block; font:700 11.5px/1.2 "JetBrains Mono",monospace; padding:2px 6px; border-radius:6px; white-space:nowrap; background:var(--surface-2); color:color-mix(in srgb, var(--ink-soft) 45%, var(--ink)); }
+  .ck-trend.is-up{ background:var(--bad-soft); color:color-mix(in srgb, var(--bad) 60%, var(--ink)); }
+  .ck-trend.is-down{ background:var(--good-soft); color:color-mix(in srgb, var(--good) 60%, var(--ink)); }
+  .ck-trend.is-none{ font-weight:500; font-family:inherit; white-space:normal; }
+  .ck-unseen, .ck-cant, .ck-nl{ margin:0; }
+  .ck-rate{ display:block; margin-top:1px; font-size:10.5px; line-height:1.2; font-weight:400; color:var(--ink-soft); font-variant-numeric:tabular-nums; }      /* slips a game, under a count (the trend's unit) */
+  .ck-fac{ margin:0; font-size:12.5px; line-height:1.6; color:var(--ink); }
+  .ck-fk{ font-weight:700; }
+  .ck-mxg{ display:grid; grid-template-columns:28px repeat(4, 46px); gap:4px; align-items:center; justify-items:center; }
+  .ck-mxl{ display:flex; align-items:center; justify-content:center; min-height:24px; }
+  .ck-mxc{ box-sizing:border-box; width:46px; height:38px; display:flex; align-items:center; justify-content:center; font:700 13px/1 "JetBrains Mono",monospace; font-variant-numeric:tabular-nums; border:1px solid var(--line); border-radius:6px; color:var(--ink); background:var(--surface); }
+  button.ck-mxc{ cursor:pointer; }
+  .ck-mxc.is-0{ border-style:dashed; color:var(--ink-soft); font-weight:400; }
+  .ck-mxc.is-1{ background:color-mix(in srgb, var(--ink) 8%, var(--surface)); }
+  .ck-mxc.is-2{ background:color-mix(in srgb, var(--ink) 18%, var(--surface)); }
+  .ck-mxc.is-3{ background:color-mix(in srgb, var(--ink) 30%, var(--surface)); }
+  .ck-mxc.is-4{ background:color-mix(in srgb, var(--ink) 78%, var(--surface)); color:var(--surface); border-color:var(--ink); }
+  @media (hover:hover){ button.ck-mxc:hover{ outline:2px solid color-mix(in srgb, var(--ink) 40%, transparent); outline-offset:1px; } }
+  .ck-train{ display:flex; flex-direction:column; gap:2px; align-items:flex-start; }
+  .ck-tr{ font:inherit; font-size:12.5px; line-height:1.4; color:var(--ink); background:none; border:0; padding:3px 0; text-align:left; cursor:pointer; }
+  .ck-tr b{ font-family:"JetBrains Mono",monospace; }
+  @media (hover:hover){ .ck-tr:hover{ text-decoration:underline; text-underline-offset:2px; } }
+  .ck-mm{ font-size:11.5px; line-height:1.3; font-weight:600; color:var(--ink); }
+  :root[data-skin="bauhaus"] .ck-seg, :root[data-skin="bauhaus"] .ck-mxc{ border-radius:0; }
+  @media (pointer:coarse){
+    .ck-mtab .ck-n{ display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:0 4px; }
+    /* a number inside a sentence keeps the sentence's lines: 44px to a finger round it, the way the card's other links do */
+    .ct-dkind .ck-n, .ck-fac .ck-n, .ck-cant .ck-n{ position:relative; display:inline-block; min-width:28px; text-align:center; }
+    .ct-dkind .ck-n::after, .ck-fac .ck-n::after, .ck-cant .ck-n::after{ content:''; position:absolute; inset:-14px -8px; }
+    .ck-sb{ min-height:44px; }
+    .ck-mxc{ width:46px; height:46px; }
+    .ck-tr{ min-height:44px; }
+  }
+  @media (max-width:520px){
+    .ck-sw{ flex-direction:column; align-items:stretch; }
+    .ck-seg{ display:flex; }
+    .ck-sb{ flex:1 1 0; padding:7px 8px; }
+    .ck-mtab{ font-size:12px; }
+    .ck-mtab th, .ck-mtab td{ padding:5px 3px; }
+    .ck-mtab thead th{ width:3.6em; }
+    .ck-mtab thead th.ck-ct, .ck-mtab td.ck-ct{ width:5.5em; }
+    .ck-rate{ font-size:9.5px; }
+    .ck-th{ font-size:9.5px; letter-spacing:.03em; }
+    .ck-tg{ font-size:10px; }
+    .ck-trend{ white-space:normal; }
+    .ck-mxg{ grid-template-columns:24px repeat(4, 44px); }
+    .ck-mxc{ width:44px; height:44px; }
+  }
   @media (max-width:520px){
     .ct-fn{ display:none; }
     .ct-fchip.is-l{ padding:4px; }
@@ -8121,6 +8206,15 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .hv-sq-ckd::before{ content:''; position:absolute; inset:-3px; border-radius:50%; }
   @media (pointer:coarse){ .hv-sq-ckd::before{ inset:-7px; } }
   .hv-sq-ckd.is-lc{ outline:2px solid var(--ink); outline-offset:1.5px; }
+  /* (2026-11-30) the piece a letter is about vs a square in its line: the piece keeps the full disc and is ringed in the letter's
+     color (white keylines on both sides: it reads on light and dark squares); a square in the line (empty, the attacker, a path)
+     gets a smaller disc and no ring. A finger's reach stays 44px round the small one */
+  .hv-sq-ckd.is-line{ width:calc(var(--sq) * .24); height:calc(var(--sq) * .24); font-size:calc(var(--sq) * .135); }
+  .hv-sq-ck.is-many .hv-sq-ckd.is-line{ width:calc(var(--sq) * .2); height:calc(var(--sq) * .2); font-size:calc(var(--sq) * .115); }
+  @media (pointer:coarse){ .hv-sq-ckd.is-line::before{ inset:calc(var(--sq) * .12 - 22px); } }
+  .hv-sq-ckr{ position:absolute; inset:6%; z-index:5; border-radius:50%; pointer-events:none; border:2.5px solid var(--cw);
+    box-shadow:0 0 0 1px rgba(255,255,255,.92), 0 0 0 2px rgba(18,18,22,.78), inset 0 0 0 1px rgba(255,255,255,.92); }      /* white, then a dark hairline: one of the three holds on any square */
+  :root[data-skin="glass"] .board .hv-sq-ckr{ box-shadow:0 0 0 1px rgba(255,255,255,.92), 0 0 0 2px var(--sg-lead), inset 0 0 0 1px rgba(255,255,255,.92); }
   .hv-lc-q{ position:absolute; inset:0; z-index:2; pointer-events:none; background:color-mix(in srgb, var(--lc) 20%, transparent);
     box-shadow:inset 0 0 0 calc(var(--sq) * .06) color-mix(in srgb, var(--lc) 75%, transparent); }
   .hv-lc{
@@ -8152,6 +8246,14 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .hv-lc .hv-com-mv{ color:var(--ink); font-weight:600; text-decoration-color:var(--brass-text); }
   .hv-lc-sq{ font-size:12px; line-height:1.4; color:var(--ink-soft); }
   .hv-lc-out{ font-size:12px; line-height:1.4; font-weight:600; color:var(--ink); }
+  .hv-lc-mech{ font-size:12px; line-height:1.4; color:var(--ink); }
+  .hv-lc-ls{ display:none; }
+  .hv-lc.is-sm .hv-lc-mk, .hv-lc.is-sm .hv-lc-lw{ display:none; }
+  .hv-lc.is-sm .hv-lc-ls{ display:inline; }
+  .hv-lc.is-sm.is-multi .hv-lc-mech{ display:none; }
+  .hv-lc-ckl{ display:inline; font:inherit; font-size:12px; color:var(--ink); background:none; border:0; padding:0; text-align:left; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+  .hv-lc-ckl:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  @media (pointer:coarse){ .hv-lc-ckl{ position:relative; } .hv-lc-ckl::after{ content:''; position:absolute; inset:-14px -4px; } }
   .hv-lc.is-sm{ gap:5px; padding:4px 9px 8px; }
   .hv-lc.is-sm .hv-lc-l{ gap:1px; } .hv-lc.is-sm .hv-lc-l + .hv-lc-l{ padding-top:6px; }
   .hv-lc.is-sm .hv-lc-note{ font-size:13px; line-height:1.38; } .hv-lc.is-sm :is(.hv-lc-sq, .hv-lc-out, .hv-lc-who){ line-height:1.3; }
@@ -33244,7 +33346,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // the box's moves for its letter (drawn again after each change; what's typed below stays)
   function ghClampList(B){
     if(B.ch===BL_CH){ blList(B); return; }
-    const k = gnClampOf(B.gid).filter(x=> x[1]===B.ch), n = k.length, an = typeof GN==='object' && GN ? GN.notes['an-'+B.gid] : null, q = gnClampSqOf(B.gid);
+    const K0 = CLAMP_BY[B.ch], k = gnClampOf(B.gid).filter(x=> x[1]===B.ch), n = k.length, an = typeof GN==='object' && GN ? GN.notes['an-'+B.gid] : null, q = gnClampSqOf(B.gid);
     B.t = gnNoteText('an-'+B.gid);
     B.wt = an && an.conflict ? an.conflict.text : '';
     B.sub.textContent = n ? n+' move'+(n===1 ? '' : 's')+' in this game' : 'No moves marked yet';
@@ -33286,9 +33388,20 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       // its squares after it ("24...Be5 \u00b7 h2"), on a line of their own when they don't fit beside it
       const mv = ghEl('span', 'gcp-mv', label), sqt = gnClampSqText(q, p, B.ch);
       if(sqt) mv.appendChild(ghEl('span', 'gcp-sq', sqt));
+      // (2026-11-30) how it happened, read here, never saved
+      let kd = null;
+      try{ kd = ckRead(B.g, 'mine', p, B.ch, x[2] || '', q.filter(y=> y[0]===p && y[1]===B.ch).map(y=> y[2])); }catch(e){ kd = null; }
       row.append(mv, ghClampNoteBtn(B, p, x[2] || '', label), go, rm);
+      if(kd && kd.kind) row.appendChild(ghEl('span', 'gcp-mech', ckMechName(B.ch, kd.mech)+', '+ckKindWord(kd.kind).toLowerCase()));
       B.list.appendChild(row);
     });
+    if(n && !hrRl()){
+      const a = ghEl('button', 'btn-link gcp-ckl', 'All your '+K0.what+' in CLAMP');
+      a.type = 'button';
+      a.setAttribute('aria-label', 'All your '+K0.what+' in the CLAMP tab, by how they happened');
+      a.addEventListener('click', ()=>{ ghClampClose(false); ghoSetView('clamp'); if(CT.side!=='mine') ctSide('mine'); ctFlt({ v:B.ch }); const h = document.getElementById('ck-mech-h'); if(h){ h.tabIndex = -1; try{ h.focus(); }catch(e){} h.scrollIntoView({ block:'center' }); } });
+      B.list.appendChild(a);
+    }
   }
   // the ?? badge's box: your blunders in the game, in game order: the move, its CLAMP letters, the phase (the position before
   // it, as the review's phase card divides the game), whose badge, Go to move (as a letter's)
@@ -41768,7 +41881,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     const std = ghIsStd(g) && !noStart, at = {};
     K.forEach(x=>{ const p = x[0]; if(p >= 1 && p <= moves.length) at[p] = [states[p-1], moves[p-1]]; });
-    r = { key, toks, can:moves.length, off:st0.turn==='b' ? 1 : 0, std, d: std && moves.length ? hpfDivide(states) : null, at };
+    r = { key, toks, can:moves.length, off:st0.turn==='b' ? 1 : 0, std, d: std && moves.length ? hpfDivide(states) : null, at, states, moves, mvs:mv };          // (states, moves: ckGame goes on from them)
     C.set(id, r);
     return r;
   }
@@ -42087,14 +42200,16 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // reads it; else the review's scores (Lichess's winning chances, hpfWinPct, from their side): what your move gave them, punished
   // when their reply kept half of it or more, missed when less; under 5 points, the game ended on your move, or a mark on one of
   // their moves: not said. P: the plies of your marked moves. Kept per game while its record, reviews and moves are the same
-  var CT_TO = new Map();
-  function ctTheyOut(g, P){
-    const id = String(g.id), b = gnBadgesOf(id), mv = String(g.moves || '').trim(), me = ghMyColor(g, ghMe()), key = P.join(',');
-    const bf = !ghIsStd(g) && (/ b /.test(String(g.initialFen || '')) || !!g._bf);
+  // a game's saved review as the CLAMP tab reads it (2026-11-30: ctTheyOut's reading, shared with the passed-up outcome, ckFixOf):
+  // { n plies, x the review (null: none), score(i) after ply i, badge(r) on ply r as the board shows it (your own badge first) },
+  // kept per game while its record's badges, its reviews (this device's, the archive's) and its moves are the same
+  var CT_RV = new Map();
+  function ctRevOf(g){
+    const id = String(g.id), b = gnBadgesOf(id), mv = String(g.moves || '').trim();
     let mem = null, loc = null, arc = null;
     try{ ojRevs(); mem = HR_MEM.get(id) || null; loc = OJ_RS.loc[id] || null; arc = (hrsOn() && HRS_ID.get(id)) || null; }catch(e){ mem = loc = arc = null; }
-    const was = CT_TO.get(id);
-    if(was && was.b===b && was.mem===mem && was.loc===loc && was.arc===arc && was.me===me && was.bf===bf && was.mv===mv && was.key===key) return was.v;
+    const was = CT_RV.get(id);
+    if(was && was.b===b && was.mem===mem && was.loc===loc && was.arc===arc && was.mv===mv) return was.v;
     const sg = mv ? hraSigOf(g) : null, n = sg ? sg.n : 0;
     let x = null;
     try{ x = n && (mem || loc || arc) ? hrFind(id, n, sg.h, loc) : null; }catch(e){ x = null; }
@@ -42106,6 +42221,18 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const c = ids[r-1];
       return x.R ? c || null : HR_BY_CODE[c] ? HR_BY_CODE[c].id : null;
     };
+    const v = { n, x, score, badge };
+    if(CT_RV.size > 3000) CT_RV.clear();
+    CT_RV.set(id, { b, mem, loc, arc, mv, v });
+    return v;
+  }
+  var CT_TO = new Map();
+  function ctTheyOut(g, P){
+    const id = String(g.id), mv = String(g.moves || '').trim(), me = ghMyColor(g, ghMe()), key = P.join(',');
+    const bf = !ghIsStd(g) && (/ b /.test(String(g.initialFen || '')) || !!g._bf);
+    const R = ctRevOf(g), was = CT_TO.get(id);
+    if(was && was.R===R && was.me===me && was.bf===bf && was.mv===mv && was.key===key) return was.v;
+    const n = R.n, x = R.x, score = R.score, badge = R.badge;
     const mine = (p)=> ((p + (bf ? 1 : 0)) % 2===1)===(me==='white'), opp = me==='white' ? 'b' : 'w', v = {};
     P.forEach(p=>{
       const r = p + (mine(p) ? 1 : 2);
@@ -42120,8 +42247,919 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       v[p] = gift < CT_GIFT ? 'n' : kept >= gift*CT_KEPT ? 'p' : 'm';
     });
     if(CT_TO.size > 3000) CT_TO.clear();
-    CT_TO.set(id, { b, mem, loc, arc, me, bf, mv, key, v });
+    CT_TO.set(id, { R, me, bf, mv, key, v });
     return v;
+  }
+  // A passed-up chance after the other side's reply (ctTheyOut's rule turned round, so both sides read the same way): the badge on
+  // the reply first (Miss, Mistake or Blunder = left it; Brilliant, Great, Best or Excellent = fixed it in time), else the review's
+  // scores from the mover's side: the chance was worth 5+ points and half of it or more came back after the reply = left it, else
+  // fixed it. 'left' | 'fixed' | 'n' (not said: a smaller chance, the game ended on the move) | 'x' (no review). bf: the plies' offset
+  // of a game whose first move is Black's
+  function ckFixOf(g, p, bf){
+    const R = ctRevOf(g), r = p + 1;
+    if(!R.n || r > R.n) return 'n';
+    const bd = R.badge(r);
+    if(CT_MISS.indexOf(bd) >= 0) return 'left';
+    if(CT_PUN.indexOf(bd) >= 0) return 'fixed';
+    if(!R.x) return 'x';
+    const s0 = R.score(p - 1), s1 = s0 ? R.score(p) : null, s2 = s1 ? R.score(r) : null;
+    if(!s0 || !s1 || !s2) return 'n';
+    const X = (p + (bf ? 1 : 0)) % 2===1 ? 'w' : 'b', w1 = hpfWinPct(s1, X), gap = hpfWinPct(s0, X) - w1;
+    if(gap < CT_GIFT) return 'n';
+    return hpfWinPct(s2, X) - w1 >= gap*CT_KEPT ? 'left' : 'fixed';
+  }
+  /* ---- CLAMP data (ck*, 2026-11-30; the user: "clicking loose pieces would reveal not only I have an issue with loose pieces
+     but when do I have a loose piece, what is the loose piece ... and all that for the rest of the other letters"). How each
+     letter happened, read here from what the records already hold and never written: Made (the move left something the other
+     side could use) or Passed up (it skipped a chance of its own), its mechanism, the piece in trouble and the squares in the
+     line. From the letter's note (its words and the moves it names, played on the game's boards) and from the board itself; a
+     letter marked by hand (no note), from the board alone. The rules: ~/clampdata-work/SPEC.md, a python-chess prototype first
+     (proto/classify.py), the same tests written again here on the app's boards (attackersOf, bfSeeSq / bfSeeMove, bfHitVal).
+     Board squares: rank*8 + file, as python-chess numbers them. ---- */
+  const CK_V = { p:1, n:3, b:3, r:5, q:9, k:100 };
+  const CK_PN = { p:'pawn', n:'knight', b:'bishop', r:'rook', q:'queen', k:'king' };
+  const CK_DIRS = { r:[[0, 1], [0, -1], [1, 0], [-1, 0]], b:[[1, 1], [1, -1], [-1, 1], [-1, -1]] };          // (file, rank) steps, python-chess's order
+  CK_DIRS.q = CK_DIRS.r.concat(CK_DIRS.b);
+  const CK_NONE = { wK:false, wQ:false, bK:false, bQ:false };
+  // the mechanisms, each letter's in the order its card lists them (the rules that decide are the ckMech* functions': the first that
+  // fits wins, then Other; Can't tell: not even Made or Passed up known)
+  const CK_MECH = {
+    C:[['mate', 'Mating attack'], ['wins', 'Check that wins material'], ['trade', 'Check that forces a trade'], ['drive', 'Check that drives the king'], ['tempo', 'Check that gains time'], ['spent', 'Wasted check']],
+    L:[['hanging', 'Directly hanging piece'], ['later', 'Piece won a move later'], ['moved', 'Guard moved away'], ['removal', 'Removal of the defender'], ['overload', 'Overloaded defender'], ['double', 'Double attack'], ['exchange', 'Exchange miscalculation']],
+    A:[['pin', 'Pin'], ['skewer', 'Skewer'], ['disc', 'Discovered attack'], ['line', 'Opened line / x-ray']],
+    M:[['trapped', 'Trapped piece'], ['shut', 'Shut in'], ['king', 'King short of squares'], ['short', 'Short of squares']],
+    P:[['run', 'Passed pawn pushed'], ['promo', 'Promotion'], ['lost', 'Passed pawn lost'], ['created', 'Passed pawn created'], ['block', 'Blockade']],
+  };
+  const CK_MADE_ONLY = { spent:1, moved:1, exchange:1 };
+  function ckMechName(ch, m){ if(m==='other') return 'Other'; if(m==='cant') return 'Can\u2019t tell'; const x = (CK_MECH[ch] || []).find(y=> y[0]===m); return x ? x[1] : ''; }
+  function ckSq(i){ return 'abcdefgh'[i & 7] + ((i >> 3) + 1); }
+  function ckSame(a, b){ return !!a && !!b && a.from===b.from && a.to===b.to && (a.promotion || null)===(b.promotion || null); }
+  function ckPcEq(a, b){ return !!a && !!b && a.type===b.type && a.color===b.color; }
+  function ckIsCap(st, m){ return !!st.board[m.to] || !!m.isEP; }
+  function ckRay(sq, d){ const o = []; let f = (sq & 7) + d[0], r = (sq >> 3) + d[1]; while(f >= 0 && f < 8 && r >= 0 && r < 8){ o.push(r*8 + f); f += d[0]; r += d[1]; } return o; }
+  function ckGives(st, m){ return pzIsInCheck(pzApplyMoveRaw(st, m), opp(st.turn)); }
+  function ckMat(B, c){ let t = 0; for(let i = 0; i < 64; i++){ const p = B[i]; if(p && p.color===c && p.type!=='k') t += CK_V[p.type]; } return t; }
+  // python-chess's legal moves in its own order (its first one is what "the first move that does it" means): in check the king's
+  // moves first; else every piece's (not pawns') by square from the highest, then castling, pawn captures, pushes, double pushes, en passant
+  const CK_PRO = { q:0, r:1, b:2, n:3 };
+  function ckLegal(st){
+    const L = pzAllLegalMoves(st), chk = pzIsInCheck(st, st.turn);
+    const grp = (m)=> m.isCastle ? 2 : m.piece!=='p' ? (chk && m.piece==='k' ? 0 : 1) : m.isEP ? 6 : (m.from & 7)!==(m.to & 7) ? 3 : m.doubleStep ? 5 : 4;
+    const key = (m)=>{ const g = grp(m); return [g, g===0 || g===4 || g===5 ? 0 : -m.from, g===2 ? 0 : -m.to, CK_PRO[m.promotion] || 0]; };
+    return L.map(m=> [key(m), m]).sort((a, b)=>{ for(let i = 0; i < 4; i++) if(a[0][i]!==b[0][i]) return a[0][i] - b[0][i]; return 0; }).map(x=> x[1]);
+  }
+  // python-chess's pin: the line through c's king and the slider of the other side that pins the piece on sq to it (null: not pinned)
+  function ckPin(B, c, sq){
+    const k = findKing(B, c);
+    if(k < 0 || k===sq) return null;
+    for(const [ts, dirs] of [['rq', CK_DIRS.r], ['bq', CK_DIRS.b]]) for(const d of dirs){
+      const ray = ckRay(k, d);
+      if(ray.indexOf(sq) < 0) continue;
+      const occ = ray.filter(s=> B[s]);
+      if(occ[0]!==sq || occ.length < 2) return null;
+      const s2 = B[occ[1]];
+      return s2.color!==c && ts.indexOf(s2.type) >= 0 ? { k, d } : null;
+    }
+    return null;
+  }
+  function ckOnLine(pin, s){ if(s===pin.k) return true; const d = pin.d; return ckRay(pin.k, d).indexOf(s) >= 0 || ckRay(pin.k, [-d[0], -d[1]]).indexOf(s) >= 0; }
+  // the guards that can really take back: a pinned guard off its line can't, nor the king when a second attacker hits the square
+  function ckRealDef(B, sq){
+    const p = B[sq];
+    if(!p) return [];
+    const nAtt = attackersOf(B, sq, opp(p.color)).length, out = [];
+    attackersOf(B, sq, p.color).forEach(d=>{
+      if(B[d].type==='k'){ if(nAtt <= 1) out.push(d); return; }
+      const pin = ckPin(B, p.color, d);
+      if(pin && !ckOnLine(pin, sq)) return;
+      out.push(d);
+    });
+    return out;
+  }
+  // loose: attacked, and no real guard or a cheaper attacker
+  function ckLoose(B, sq){
+    const p = B[sq];
+    if(!p || p.type==='k') return false;
+    const att = attackersOf(B, sq, opp(p.color));
+    if(!att.length) return false;
+    if(!ckRealDef(B, sq).length) return true;
+    return Math.min(...att.map(a=> CK_V[B[a].type])) < CK_V[p.type];
+  }
+  function ckSeeSide(st, sq, side){ return bfSeeSq({ board:st.board, turn:side, castling:st.castling, epSquare:null }, sq); }
+  // each slider's ray, its first two pieces: pin (their king behind), relative pin (worth more behind), skewer (worth more in
+  // front, or their king), x-ray (its own piece in front): [kind, slider, front, back], by square from the highest
+  function ckAligns(B, color){
+    const out = [];
+    for(let sq = 63; sq >= 0; sq--){
+      const p = B[sq];
+      if(!p || !CK_DIRS[p.type] || (color && p.color!==color)) continue;
+      CK_DIRS[p.type].forEach(d=>{
+        const seen = ckRay(sq, d).filter(s=> B[s]);
+        if(seen.length < 2) return;
+        const a = seen[0], c = seen[1], pa = B[a], pc = B[c];
+        if(pc.color===p.color) return;
+        let k;
+        if(pa.color===p.color) k = 'x';
+        else if(pc.type==='k') k = 'pin';
+        else if(CK_V[pc.type] > CK_V[pa.type]) k = 'rpin';
+        else if(CK_V[pa.type] > CK_V[pc.type] || pa.type==='k') k = 'skewer';
+        else return;
+        out.push([k, sq, a, c]);
+      });
+    }
+    return out;
+  }
+  function ckAk(a){ return a.join(','); }
+  function ckPassed(B, sq){
+    const p = B[sq];
+    if(!p || p.type!=='p') return false;
+    const f = sq & 7, r = sq >> 3, step = p.color==='w' ? 1 : -1;
+    for(let ff = f - 1; ff <= f + 1; ff++){
+      if(ff < 0 || ff > 7) continue;
+      for(let rr = r + step; rr >= 0 && rr < 8; rr += step){ const q = B[rr*8 + ff]; if(q && q.type==='p' && q.color!==p.color) return false; }
+    }
+    return true;
+  }
+  // its moves (its side to move, no en passant) that land on a square where it isn't loose: how many (one: any at all)
+  function ckSafe(B, sq, one){
+    const p = B[sq], st = { board:B, turn:p.color, castling:CK_NONE, epSquare:null };
+    let n = 0;
+    for(const m of pzPseudoMovesFor(st, sq)) if(!ckLoose(pzApplyMoveRaw(st, m).board, m.to)){ n++; if(one) return 1; }
+    return n;
+  }
+  function ckTrapped(B, sq){ const p = B[sq]; return !!p && p.type!=='p' && p.type!=='k' && ckLoose(B, sq) && !ckSafe(B, sq, true); }
+  // the board after each move of a line, the board before it first
+  function ckBoards(st0, line){ return [st0].concat(line.map(x=> pzApplyMoveRaw(x[1], x[2]))); }
+  // a game's boards, every one (its moves through the review's resolver: a bad move ends it): { st:[], mv:[], n, std }
+  var CK_G = new Map();
+  function ckGame(g){
+    const id = String(g.id), was = CK_G.get(id);
+    if(was && was.m0===g.moves && was.v0===g.variant && was.f0===g.initialFen) return was;          // (the same moves: nothing to build)
+    const mv = (Array.isArray(g.moves) ? g.moves.join(' ') : String(g.moves || '')).trim(), key = mv+'|'+(g.variant || '')+'|'+(g.initialFen || '');
+    if(was && was.key===key){ was.m0 = g.moves; was.v0 = g.variant; was.f0 = g.initialFen; return was; }
+    const std = ghIsStd(g) && !(typeof g.initialFen==='string' && g.initialFen.trim() && !/^rnbqkbnr\/pppppppp\/8\/8\/8\/8\/PPPPPPPP\/RNBQKBNR w KQkq - 0 1$/.test(g.initialFen.trim()));
+    // the CLAMP tab's replay of the game (ctReplay, up to its last marked move) when it has one for these very moves: on from there
+    const rp = std ? CT_RP.get(id) : null, toks = mv ? mv.split(/\s+/) : [];
+    let st = [pzStartPosition()], ms = [];
+    if(rp && rp.states && rp.mvs===mv && !rp.off && rp.std){ st = rp.states.slice(); ms = rp.moves.slice(); }
+    if(std) for(let i = ms.length; i < toks.length; i++){
+      if(ms.length < i) break;
+      let m = null;
+      try{ m = rpSanToMove(st[st.length - 1], toks[i]); }catch(e){ m = null; }
+      if(!m) break;
+      ms.push(m); st.push(pzApplyMoveRaw(st[st.length - 1], m));
+    }
+    const G = { key, st, mv:ms, n:ms.length, std, kind:new Map(), full:new Map(), m0:g.moves, v0:g.variant, f0:g.initialFen };
+    if(CK_G.size > 400) CK_G.clear();
+    CK_G.set(id, G);
+    return G;
+  }
+  function ckFind(st, san){
+    let m = null;
+    try{ m = rpSanToMove(st, san); }catch(e){ m = null; }
+    if(m) return { move:m, next:pzApplyMoveRaw(st, m) };
+    try{ return hvMvFind(st, san); }catch(e){ return null; }
+  }
+  // the note's move sequences as lines [[ply, board before, move, on the game]] (hvMvScan's tokens; a sequence that starts where
+  // the last side line ended continues it, the book convention hvMvResolve keeps)
+  function ckLines(G, text){
+    const out = [];
+    let prev = null;
+    hvMvScan(text).forEach(seq=>{
+      const t0 = seq.toks[0].ply;
+      const walk = (st, on)=>{
+        const res = [];
+        for(const tk of seq.toks){
+          const f = ckFind(st, tk.san);
+          if(!f) break;
+          on = on && tk.ply < G.n && ckSame(G.mv[tk.ply], f.move);
+          res.push([tk.ply, st, f.move, on]);
+          st = f.next;
+        }
+        return [res, st];
+      };
+      let got = [], end = null, cont = false;
+      const last = out.length ? out[out.length - 1] : null;
+      if(prev && prev[0]===t0 && last && !last[last.length - 1][3]){ [got, end] = walk(prev[1], false); cont = got.length > 0; }
+      if(!got.length && t0 >= 0 && t0 <= G.n) [got, end] = walk(G.st[t0], true);
+      if(!got.length && prev && prev[0]===t0){ [got, end] = walk(prev[1], false); cont = got.length > 0; }
+      if(got.length){
+        if(cont) out[out.length - 1] = last.concat(got); else out.push(got);
+        prev = [got[got.length - 1][0] + 1, end];
+      }
+    });
+    return out;
+  }
+  const CK_PASS_W = /^\s*(instead\b|also available|better was|it passed|it also passed)|\bpassed (up|on)\b|\bpassing up\b|\bwas (?:the \w+ )?(?:on offer|available)\b|\bwould have (?:won|taken|picked|pinned|skewered|pushed|promoted|checked|forked|hit|run|driven|collected|netted|removed|trapped|been|cleared|opened|lined)\b|\bcould (?:have )?(?:taken|take|won|win|played|play|picked|pick)\b|\bwas stronger\b|\bmissed\b/i;
+  const CK_MADE_W = /\b(allowed|allowing|left|leaves|let|lets|walked into|walks into|gave up|gives up|put|opened|stepped|lined|spent|exposed|shutting|still left|freed|set the|moved|drops|dropped|hung|stood)\b/i;
+  // Made or Passed up from the note: its first move after the letter's own decides (on the letter's ply: another move in its
+  // place = Passed up; from the reply on = Made), else its words. ['made' | 'passed' | '', the line from there, how]
+  function ckKindOf(G, p, note, lines){
+    const slip = p - 1 < G.n ? G.mv[p - 1] : null;
+    for(const ln of lines) for(let i = 0; i < ln.length; i++){
+      const x = ln[i], ply = x[0];
+      if(ply < p - 1) continue;
+      if(ply===p - 1 && slip && ckSame(x[2], slip) && x[3]) continue;
+      if(ply===p - 1) return ['passed', ln.slice(i), 'line'];
+      if(ply >= p) return ['made', ln.slice(i), 'line'];
+    }
+    if(note){
+      const pw = CK_PASS_W.exec(note), mw = CK_MADE_W.exec(note);
+      if(pw && (!mw || pw.index <= mw.index)) return ['passed', [], 'words'];
+      if(mw) return ['made', [], 'words'];
+    }
+    return ['', [], ''];
+  }
+  function ckGameLine(G, p, n){ const o = []; for(let k = p; k < Math.min(G.n, p + (n || 4)); k++) o.push([k, G.st[k], G.mv[k], true]); return o; }
+  // the facts of a line for the side that gains (B): its checks, captures that win, forks, new pins and skewers, discovered
+  // attacks, passed pawns pushed / taken / promoted, mate at the end, and what it nets (closed by the recapture the board offers)
+  function ckFacts(line, B){
+    const F = { net:0, anycap:false, checks:[], mate:false, caps:[], forks:[], pins:[], skewers:[], disc:[], promo:[], push:[], takep:[], kingmoves:0 };
+    if(!line.length) return F;
+    let end = null;
+    line.forEach((x, i)=>{
+      const st = x[1], mv = x[2], b = st.board, nb = pzApplyMoveRaw(st, mv);
+      end = nb;
+      if(st.turn!==B){ if(b[mv.from].type==='k') F.kingmoves++; return; }
+      const pt = b[mv.from].type, O = opp(B);
+      if(pzIsInCheck(nb, O)) F.checks.push(i);
+      const cap = b[mv.to];
+      if(cap && cap.color!==B && cap.type!=='k'){
+        const rd = ckRealDef(b, mv.to), gain = bfSeeMove(st, mv);
+        if(gain >= 1 || !rd.length) F.caps.push({ i, sq:mv.to, pt:cap.type, ndef:rd.length, gain, st, mv });
+        if(cap.type==='p' && ckPassed(b, mv.to)) F.takep.push([i, mv.to]);
+      }
+      if(pt==='p' && mv.promotion) F.promo.push([i, mv.from]);
+      else if(pt==='p' && ckPassed(b, mv.from)) F.push.push([i, mv.from]);
+      const hv = bfHitVal(nb.board, mv.to, O);
+      if(hv.length >= 2 && bfSeeSq(nb, mv.to) < CK_V[nb.board[mv.to].type]) F.forks.push({ i, sq:mv.to, hits:hv });
+      const before = ckAligns(b, B), bk = new Set(before.map(ckAk));
+      ckAligns(nb.board, B).forEach(al=>{
+        if(bk.has(ckAk(al))) return;
+        if(al[0]==='pin' || al[0]==='rpin') F.pins.push({ i, al });
+        if(al[0]==='skewer' && CK_V[nb.board[al[3]].type] >= 3) F.skewers.push({ i, al });
+      });
+      before.forEach(al=>{
+        if(al[0]!=='x' || al[2]!==mv.from || al[1]===mv.from) return;
+        const was = new Set(bfAtts(b, al[1])), hit = bfAtts(nb.board, al[1]).filter(t=> !was.has(t) && nb.board[t] && nb.board[t].color!==B && (nb.board[t].type==='k' || CK_V[nb.board[t].type] >= 3));
+        if(hit.length) F.disc.push({ i, slider:al[1], hits:hit });
+      });
+    });
+    if(end && bfMated(end)) F.mate = true;
+    const s0 = line[0][1].board;
+    F.net = (ckMat(end.board, B) - ckMat(end.board, opp(B))) - (ckMat(s0, B) - ckMat(s0, opp(B)));
+    const lx = line[line.length - 1];
+    if(ckIsCap(lx[1], lx[2]) && !F.mate) F.net += end.turn!==B ? -bfSeeSq(end, lx[2].to) : bfSeeSq(end, lx[2].to);
+    F.anycap = line.some(x=> ckIsCap(x[1], x[2]));
+    return F;
+  }
+  function ckTouch(S, sqs){ return !S.size || sqs.some(s=> S.has(s)); }
+  const CK_W = {
+    L_FORK:/\bforks?\b|\bforking\b|double attack|\bhit(s|ting)? both\b|\battack(s|ing)? both\b|\btwo (pieces|targets)\b|\bboth the\b/i,
+    L_REM:/\b(took|takes|taking|captur\w*|remov\w*|trad\w*|swap\w*|exchang\w*)\s+(off\s+)?(the\s+|its\s+|his\s+|their\s+|a\s+)?(only\s+|last\s+)?(guard|defender|protector)|\bhad (guarded|defended|protected)\b|\b(no longer|stopped) (guard|defend|protect)|\bleft its post\b|\blur(e|ed|es|ing)\b|\bdeflect|\bdrew the\b|\bdragg|\b(guard|defender)\b[^.;]{0,30}\b(left|moved|went|gone|stepped|traded|taken|removed)\b|\bstepp(ed|ing) away from\b|\bmoved away\b/i,
+    L_OVER:/overload|both jobs|two jobs|also (had to )?(guard|defend)/i,
+    L_EXCH:/\bcheaper\b|\btrades?\b|\bexchange\b|\bswap|\btook back\b|\brecaptur|outnumber|more attackers|two attackers|\btook with\b[^.;]*\binstead of\b|lost on the|capture lost/i,
+    L_HANG:/\bloose\b|\bhanging\b|\bhung\b|undefended|unguarded|unprotected|unsupported|no (other )?(defender|guard|protection)|guarded by nothing|en prise|for free|for nothing|with nothing/i,
+    L_CHEAP:/cheaper/i, L_ONLY:/cheaper|guarded only by|only (guard|defender)/i,
+    C_MATE:/\bmat(e|es|ing)\b|checkmate|#/i,
+    C_WIN:/\b(wins?|won|winning|picks? up|picked up|picking up|takes?|took|taking|collects?|nets?|grabs?|forks?|forking|hits? the (queen|rook|knight|bishop))\b/i,
+    C_CHASE:/\bchas\w*|\bdriv\w*|\bwalk(ed|s)? (up|out|into the open|forward)\b|\bking hunt|up the board|forc\w* the king|push(es|ing)? the king|\bexposed\b|\bopen king\b|left the king (open|bare|exposed)|stripp|\bshelter|king (out|forward)\b|king away/i,
+    C_SPENT:/\bspent\b|\bwasted\b|walked out of|for nothing|took with check instead|only helped|achieved nothing/i,
+    C_TRADE:/\btrad(e|es|ed|ing)\b|\bswap/i, C_CHECK:/\bcheck/i,
+    A_SKEW:/skewer/i, A_PIN:/\bpin(s|ned|ning)?\b/i,
+    A_DISC:/\boff the ([a-h]-file|file|rank|diagonal|line|\w+ (rank|file|diagonal))\b|\bstep(s|ping|ped)? [^.;]{0,20}\boff\b|discover|uncover|unmask|\bstep(s|ping|ped)? off\b|\bmov(es|ing|ed)? off\b|\bcom(es|ing) off\b|out of the way|\bstep(s|ping|ped)? away\b|\bmoving away\b|\bleaving [a-h][1-8] so\b|\bleaving the [a-h]-file\b/i,
+    A_LINE:/x-ray|\bthrough\b|\bbehind\b|\blin(ed|es|ing)? up\b|\bbattery\b|\bbears? down\b|\balong the\b|\bdown the\b|\bclear(s|ed|ing)?\b|\bopen(s|ed|ing)? the\b|\bup the [a-h]-file\b|\bon the (same )?(file|rank|diagonal)\b|\bthe [a-h]-file\b|\b[a-h][1-8]-[a-h][1-8]\b|\bdiagonal\b|\branks?\b|\bfiles?\b/i,
+    M_TRAP:/\btrapp\w*|no safe square|nowhere to go|no escape|no retreat|no squares?\b|no way out/i,
+    M_SHUT:/\bshut\w*|\bblock(ed|s|ing)?\b|\bburied\b|\blocked\b|\bhemmed\b|\bstuck\b|out of play|bad bishop|\bpassive\b/i,
+    M_KING:/back rank|\bluft\b|king (had|has) no (square|escape)/i,
+    P_CREATE:/becomes? passed|became passed|\bcreat\w*|new passed|made a passed|gets a passed|\bbecomes a passer/i,
+    P_PROMO:/promot\w*|=Q|\bqueens\b|carr(y|ies|ied) [^.;]*through|through to/i,
+    P_LOST:/\bg(a|i)ve(s)? up\b|\blost\b|\bloses\b|\bdrops?\b|\b(takes?|took|picks? up|picked up|wins?|won|remov\w*|collect\w*)\s+(it|the passed|their passed|his passed|your passed|the passer)|\bloose\b|\boff the board\b/i,
+    P_RUN:/\bpush\w*|\brun\w*|\bran\b|\badvanc\w*|\bforward\b|\bgo\b|\bmarch\w*|\bcome\b|\bfre(e|ed|es)\b|\broll\w*|down the board|up the board|\bdrive\b/i,
+    P_BLOCK:/blockad\w*|in front of it|\bstop\w*|\bhold\w*|\bheld\b|\bhalt\w*/i,
+  };
+  function ckMechL(G, p, kind, line, B, F, S, note){
+    let caps = F.caps.filter(c=> ckTouch(S, [c.sq]));
+    if(!caps.length) caps = F.caps;
+    let t = caps.length ? caps[0] : null;
+    const V = opp(B), sb = kind==='made' ? G.st[p].board : G.st[p - 1].board;
+    let moved = false, fork = false, rem = false, over = false, exch = false, hang = false;
+    if(t){
+      const sq = t.sq, tb = t.st.board, same = !!sb[sq] && ckPcEq(sb[sq], tb[sq]);
+      if(kind==='made'){
+        const b0 = G.st[p - 1].board, b1 = G.st[p].board, sl = G.mv[p - 1];
+        if(b0[sq] && ckPcEq(b0[sq], b1[sq]) && ckRealDef(b0, sq).indexOf(sl.from) >= 0 && !ckRealDef(b1, sq).length) moved = true;
+      }
+      fork = F.forks.some(f=> f.i < t.i && f.hits.indexOf(sq) >= 0);
+      if(same && ckRealDef(sb, sq).length && !ckRealDef(tb, sq).length) rem = true;
+      if(!ckRealDef(tb, sq).length && attackersOf(tb, sq, tb[sq].color).some(d=> tb[d].type!=='k')) rem = true;
+      const rd = ckRealDef(tb, sq);
+      if(rd.length===1){
+        const d = rd[0];
+        bfAtts(tb, d).forEach(s=>{
+          if(s!==sq && tb[s] && tb[s].color===V && tb[s].type!=='k' && attackersOf(tb, s, B).length){ const r2 = ckRealDef(tb, s); if(r2.length===1 && r2[0]===d && ckSeeSide(t.st, s, B) > 0) over = true; }
+        });
+      }
+      hang = same && attackersOf(sb, sq, B).length > 0 && (ckLoose(sb, sq) || bfSeeSq(kind==='made' ? G.st[p] : G.st[p - 1], sq) >= 1);          // takeable right after the move (loose, or outnumbered)
+    }
+    if(kind==='made' && p >= 1){ const st0 = G.st[p - 1], sl = G.mv[p - 1]; if(ckIsCap(st0, sl) && bfSeeMove(st0, sl) <= -1) exch = true; }
+    if(!t && kind==='made' && S.size){
+      const b0 = G.st[p - 1].board, b1 = G.st[p].board, sl = G.mv[p - 1];
+      [...S].sort((a, b)=> a - b).forEach(s=>{
+        const pc = b1[s];
+        if(pc && pc.color===V && pc.type!=='k' && ckPcEq(b0[s], pc) && ckRealDef(b0, s).indexOf(sl.from) >= 0 && !ckRealDef(b1, s).length){ moved = true; t = { sq:s, pt:pc.type }; }
+      });
+    }
+    const W = CK_W;
+    let m;
+    if(moved) m = 'moved';
+    else if(fork || W.L_FORK.test(note)) m = 'double';
+    else if(rem || W.L_REM.test(note)) m = 'removal';
+    else if(over || W.L_OVER.test(note)) m = 'overload';
+    else if(exch || (W.L_EXCH.test(note) && !W.L_CHEAP.test(note))) m = 'exchange';
+    else if(hang || (!t && (W.L_HANG.test(note) || W.L_ONLY.test(note)))) m = 'hanging';          // takeable right after the move
+    else if(t) m = 'later';          // (2026-11-30 review: not takeable yet; the line wins it a move or two on)
+    else m = 'other';
+    return [m, t ? t.sq : null, t ? t.pt : null];
+  }
+  function ckMechC(G, p, kind, line, B, F, S, note){
+    const ch = F.checks, W = CK_W, O = opp(B);
+    const spent = kind==='made' && ckGives(G.st[p - 1], G.mv[p - 1]);
+    let win = false, drive = false, trade = false;
+    if(ch.length){
+      const fork = F.forks.some(f=> ch.indexOf(f.i) >= 0);
+      let skew = false;
+      ch.forEach(ci=>{
+        const nb = pzApplyMoveRaw(line[ci][1], line[ci][2]).board, to = line[ci][2].to, pt = nb[to].type, ks = findKing(nb, O);
+        if(!CK_DIRS[pt] || ks < 0) return;
+        const d = [Math.max(-1, Math.min(1, (ks & 7) - (to & 7))), Math.max(-1, Math.min(1, (ks >> 3) - (to >> 3)))];
+        const beh = ckRay(ks, d).filter(s=> nb[s]);
+        if(beh.length && nb[beh[0]].color===O && CK_V[nb[beh[0]].type] >= 3 && (!attackersOf(nb, beh[0], O).length || CK_V[nb[beh[0]].type] > CK_V[pt])) skew = true;
+      });
+      win = F.net >= 1 || (fork && F.net >= 0 && line.length <= 2) || (skew && F.net >= 0);
+      trade = !win && F.anycap && F.net===0;
+      const st = line[ch[0]][1], nb = pzApplyMoveRaw(st, line[ch[0]][2]), reps = pzAllLegalMoves(nb), ks = findKing(nb.board, O);
+      drive = ch.length >= 2 || (reps.length > 0 && reps.every(r=> nb.board[r.from].type==='k') && ks >= 0 && !bfMated(nb)
+        && (st.castling[O+'K'] || st.castling[O+'Q'] || ((ks >> 3)!==0 && (ks >> 3)!==7)));
+    }
+    let m;
+    if(W.C_MATE.test(note) || F.mate) m = 'mate';
+    else if(kind==='made' && (W.C_SPENT.test(note) || (spent && !ch.length))) m = 'spent';
+    else if(win) m = 'wins';
+    else if(trade || (ch.length && W.C_TRADE.test(note))) m = 'trade';
+    else if(drive || W.C_CHASE.test(note)) m = 'drive';
+    else if(W.C_WIN.test(note) && ch.length && F.net >= 0 && !F.anycap) m = 'wins';
+    else if(ch.length || W.C_CHECK.test(note)) m = 'tempo';
+    else m = 'other';
+    return [m, null, 'k'];
+  }
+  function ckMechA(G, p, kind, line, B, F, S, note){
+    const pins = F.pins.filter(a=> ckTouch(S, a.al.slice(1))), sk = F.skewers.filter(a=> ckTouch(S, a.al.slice(1))), dc = F.disc.filter(a=> ckTouch(S, [a.slider].concat(a.hits))), W = CK_W;
+    let m;
+    if(W.A_SKEW.test(note)) m = 'skewer';
+    else if(W.A_PIN.test(note)) m = 'pin';
+    else if(W.A_DISC.test(note)) m = 'disc';
+    else if(sk.length) m = 'skewer';
+    else if(pins.length) m = 'pin';
+    else if(dc.length) m = 'disc';
+    else if(W.A_LINE.test(note)) m = 'line';
+    else m = 'other';
+    const src = sk.length ? sk : pins;
+    return [m, (m==='pin' || m==='skewer') && src.length ? src[0].al[2] : null, null];
+  }
+  function ckMechM(G, p, kind, line, B, F, S, note){
+    const V = opp(B), W = CK_W;
+    let tr = null, short = null;
+    ckBoards(G.st[p], line).forEach(st=>{
+      const bb = st.board;
+      for(let s = 63; s >= 0; s--){
+        const pc = bb[s];
+        if(!pc || pc.color!==V || pc.type==='p' || pc.type==='k' || !ckTouch(S, [s])) continue;
+        if(ckTrapped(bb, s)){ if(!tr) tr = s; }
+        else if(attackersOf(bb, s, B).length && ckSafe(bb, s) <= 1){ if(!short) short = s; }
+      }
+    });
+    let m;
+    if(W.M_TRAP.test(note) || tr) m = 'trapped';
+    else if(W.M_SHUT.test(note)) m = 'shut';
+    else if(W.M_KING.test(note)) m = 'king';
+    else if(short) m = 'short';
+    else m = 'other';
+    return [m, tr!==null ? tr : short, null];
+  }
+  function ckMechP(G, p, kind, line, B, F, S, note){
+    const W = CK_W;
+    let created = false;
+    if(kind==='made'){ const b0 = G.st[p - 1].board, b1 = G.st[p].board; created = [...S].some(s=> b1[s] && b1[s].type==='p' && ckPassed(b1, s) && !(ckPcEq(b0[s], b1[s]) && ckPassed(b0, s))); }
+    let m;
+    if(W.P_CREATE.test(note) || (created && !note)) m = 'created';
+    else if(W.P_PROMO.test(note) || F.promo.length) m = 'promo';
+    else if(W.P_LOST.test(note) || F.takep.length) m = 'lost';
+    else if(W.P_RUN.test(note) || F.push.length) m = 'run';
+    else if(W.P_BLOCK.test(note)) m = 'block';
+    else m = 'other';
+    return [m, null, 'p'];
+  }
+  const CK_MECHF = { C:ckMechC, L:ckMechL, A:ckMechA, M:ckMechM, P:ckMechP };
+  // a hand mark (or a note with neither moves nor words to tell): the board on its squares. Made: after the move the other side
+  // can use it there; else Passed up: the mover had a move doing it there before (the first, python-chess's order)
+  function ckMadeSig(G, p, ch, S){
+    const mover = G.st[p - 1].turn, st = G.st[p], b = st.board, O = opp(mover), F = ckFacts(ckGameLine(G, p), O);
+    if(ch==='L'){
+      for(let s = 63; s >= 0; s--){ const pc = b[s]; if(pc && pc.color===mover && pc.type!=='k' && S.size && S.has(s) && (ckLoose(b, s) || !ckRealDef(b, s).length)) return true; }
+      return F.caps.some(c=> ckTouch(S, [c.sq]));
+    }
+    if(ch==='C') return pzAllLegalMoves(st).some(m=> ckGives(st, m) && ckTouch(S, [m.from, m.to]));
+    if(ch==='A'){ const al = ckAligns(b, O); return al.some(a=> ckTouch(S, a.slice(1))) && !!(F.pins.length || F.skewers.length || F.disc.length || al.some(a=> a[0]!=='x' && ckTouch(S, a.slice(1)))); }
+    if(ch==='M') return ckBoards(st, ckGameLine(G, p)).some(x=>{ const bb = x.board; for(let s = 0; s < 64; s++){ const pc = bb[s]; if(pc && ckTouch(S, [s]) && pc.color===mover && pc.type!=='p' && pc.type!=='k' && (ckTrapped(bb, s) || (attackersOf(bb, s, O).length && ckSafe(bb, s) <= 1))) return true; } return false; });
+    if(ch==='P'){ for(let s = 0; s < 64; s++){ const pc = b[s]; if(pc && pc.color!==mover && ckTouch(S, [s]) && pc.type==='p' && ckPassed(b, s)) return true; } return F.takep.length > 0; }
+    return false;
+  }
+  function ckPassTest(ch, S, mover){
+    return (st, m)=>{
+      const b = st.board, nb = pzApplyMoveRaw(st, m);
+      if(ch==='C') return ckGives(st, m) && ckTouch(S, [m.from, m.to]);
+      if(ch==='L') return ckIsCap(st, m) && ckTouch(S, [m.to]) && bfSeeMove(st, m) >= 2;
+      if(ch==='A'){ const was = new Set(ckAligns(b, mover).map(ckAk)); return ckAligns(nb.board, mover).some(a=> !was.has(ckAk(a)) && (a[0]==='pin' || a[0]==='rpin' || a[0]==='skewer') && ckTouch(S, a.slice(1))); }
+      if(ch==='P') return b[m.from].type==='p' && ckPassed(b, m.from) && ckTouch(S, [m.from, m.to]);
+      if(ch==='M'){ for(let s = 0; s < 64; s++){ const pc = nb.board[s]; if(pc && ckTouch(S, [s]) && pc.color!==mover && ckTrapped(nb.board, s)) return true; } return false; }
+      return false;
+    };
+  }
+  function ckBestAlt(G, p, test){ const st = G.st[p - 1], sl = G.mv[p - 1]; for(const m of ckLegal(st)){ if(ckSame(m, sl)) continue; if(test(st, m)) return m; } return null; }
+  // passed up, with no review: the passed-up move tried again after the other side's reply (still there and still doing it = left)
+  function ckFixBoard(G, p, ch, line, B, tgt){
+    if(p + 1 > G.n || !line.length) return 'n';
+    const x = line.find(y=> y[1].turn===B), m = x ? x[2] : null;
+    if(!m) return 'n';
+    const st0 = G.st[p - 1], st2 = G.st[p + 1], b0 = st0.board, b2 = st2.board;
+    if(p + 1 < G.n && ckSame(G.mv[p + 1], m)) return 'left';
+    const m2 = pzAllLegalMoves(st2).find(y=> ckSame(y, m));
+    if(!m2) return 'fixed';
+    if(ch==='C') return ckGives(st2, m2) ? 'left' : 'fixed';
+    if(ch==='L'){
+      if(ckIsCap(st0, m)) return ckIsCap(st2, m2) && bfSeeMove(st2, m2) >= Math.max(1, bfSeeMove(st0, m) - 1) ? 'left' : 'fixed';
+      if(tgt!=null) return b2[tgt] && ckPcEq(b2[tgt], b0[tgt]) && ckLoose(b2, tgt) ? 'left' : 'fixed';
+      return 'left';
+    }
+    if(ch==='A'){
+      const k0 = new Set(ckAligns(pzApplyMoveRaw(st0, m).board, B).filter(a=> a[0]!=='x').map(ckAk)), a2 = ckAligns(pzApplyMoveRaw(st2, m2).board, B).filter(a=> a[0]!=='x').map(ckAk);
+      return a2.some(k=> k0.has(k)) || !k0.size ? 'left' : 'fixed';
+    }
+    if(ch==='P') return 'left';
+    if(ch==='M') return tgt!=null && b2[tgt] && ckTrapped(b2, tgt) ? 'left' : 'fixed';
+    return 'n';
+  }
+  // One letter, read: { kind 'made' | 'passed' | '' (can't tell), how 'line' | 'words' | 'board', mech, tgt (square or null), what
+  // (the target's piece), when ('moved': it had just moved there, 'stood': left standing), piece / line (its squares: the piece in
+  // trouble, a square in the line), fixB (passed up, the board's reading) }. side: 'mine' | 'theirs'; sqs: its squares ('b5')
+  // The readings are kept on the game's boards (ckGame's G, made again when its moves change), per letter: its kind first (ckKind,
+  // the card's Made / Passed up: the note's lines, the board only when they say nothing), the rest when asked (ckRead)
+  var CK_MEMO = { clear(){ CK_G.forEach(G=>{ G.full.clear(); }); } };          // (a kit clears the full readings to time a first open)
+  function ckSqSet(sqs){ return new Set((sqs || []).filter(s=> /^[a-h][1-8]$/.test(s)).map(s=> nbAlgIdx(s))); }
+  function ckKey(side, p, ch, sqs, note){ return side+'|'+p+'|'+ch+'|'+(sqs || []).join(',')+'|'+note; }
+  function ckKind(g, side, p, ch, note, sqs){
+    note = String(note || '');
+    const G = ckGame(g), k = ckKey(side, p, ch, sqs, note);
+    let x = G.kind.get(k);
+    if(x) return x;
+    x = { kind:'', how:'', line:[], mover:null };
+    if(G.std && p >= 1 && p <= G.n && CK_MECHF[ch]){
+      const S = ckSqSet(sqs), lines = note ? ckLines(G, note) : [], mover = G.st[p - 1].turn;
+      // a letter on the other side's move (5 of the user's): Made or can't tell, never Passed up (it wasn't that side's chance)
+      const me = ghMyColor(g, ghMe())==='white' ? 'w' : 'b', own = (side==='theirs' ? opp(me) : me)===mover;
+      let [kind, line, how] = ckKindOf(G, p, note, lines);
+      if(kind==='passed' && !own){ kind = ''; line = []; how = ''; }
+      if(!kind){
+        const ms = ckMadeSig(G, p, ch, S), alt = own ? ckBestAlt(G, p, ckPassTest(ch, S, mover)) : null;
+        if(ms){ kind = 'made'; how = 'board'; }
+        else if(alt){ kind = 'passed'; how = 'board'; line = [[p - 1, G.st[p - 1], alt, false]]; }
+      }
+      x = { kind, how, line, mover };
+    }
+    G.kind.set(k, x);
+    return x;
+  }
+  function ckRead(g, side, p, ch, note, sqs){
+    note = String(note || '');
+    const G = ckGame(g), key = ckKey(side, p, ch, sqs, note), was = G.full.get(key);
+    if(was) return was;
+    const K0 = ckKind(g, side, p, ch, note, sqs), S = ckSqSet(sqs);
+    const r = { kind:'', how:'', mech:'cant', tgt:null, what:null, when:'', piece:[], line:[], fixB:'' };          // (can't tell: no circle reading, drawn as before)
+    if(!K0.kind){ G.full.set(key, r); return r; }
+    const kind = K0.kind, how = K0.how, mover = K0.mover, B = kind==='made' ? opp(mover) : mover, V = opp(B);
+    let line = K0.line;
+    if(kind==='made' && !line.length) line = ckGameLine(G, p);
+    if(kind==='passed' && !line.length){ const alt = ckBestAlt(G, p, ckPassTest(ch, S, mover)); if(alt) line = [[p - 1, G.st[p - 1], alt, false]]; }
+    const F = ckFacts(line, B), [m, tgt, what] = CK_MECHF[ch](G, p, kind, line, B, F, S, note);
+    Object.assign(r, { kind, how, mech:m, tgt, what:ch==='L' ? (tgt!=null ? what : null) : null });
+    if(ch==='L' && tgt!=null){ const lm = kind==='made' ? G.mv[p - 1] : p >= 2 ? G.mv[p - 2] : null; r.when = lm && lm.to===tgt ? 'moved' : 'stood'; }
+    if(kind==='passed') r.fixB = ckFixBoard(G, p, ch, line, B, tgt);
+    // the circles: the piece in trouble (on the board after the move) vs a square in the line
+    const bp = G.st[p].board, T = new Set();
+    if(tgt!=null) T.add(tgt);
+    if(ch==='C'){ const k = findKing(bp, V); if(k >= 0){ T.add(k); F.forks.forEach(f=> f.hits.forEach(s=> T.add(s))); } }
+    if(ch==='A'){
+      F.pins.concat(F.skewers).forEach(a=>{ T.add(a.al[2]); T.add(a.al[3]); });
+      [bp, G.st[p - 1].board].forEach(bb=> ckAligns(bb, B).forEach(a=>{ if(a[0]!=='x' && (S.has(a[1]) || S.has(a[2]) || S.has(a[3]))){ T.add(a[2]); T.add(a[3]); } }));
+      F.disc.forEach(a=> a.hits.forEach(s=> T.add(s)));
+    }
+    if(ch==='P') S.forEach(s=>{ if(bp[s] && bp[s].type==='p' && ckPassed(bp, s)) T.add(s); });
+    if(ch==='M') S.forEach(s=>{ if(bp[s] && ckTrapped(bp, s)) T.add(s); });
+    if(ch==='L' && tgt==null) S.forEach(s=>{ if(bp[s] && bp[s].color===V && attackersOf(bp, s, B).length) T.add(s); });
+    if(![...S].some(s=> T.has(s))){
+      const bl = ckBoards(G.st[p], line).map(x=> x.board);
+      S.forEach(s=>{ if(bp[s] && bp[s].color===V && bl.some(b2=> ckPcEq(b2[s], bp[s]) && ckLoose(b2, s))) T.add(s); });          // (a guarded piece merely attacked is a square in the line)
+    }
+    r.piece = [...S].filter(s=> T.has(s) && bp[s]).sort((a, b)=> a - b);
+    r.line = [...S].filter(s=> !(T.has(s) && bp[s])).sort((a, b)=> a - b);
+    G.full.set(key, r);
+    return r;
+  }
+  // ---- the CLAMP tab's data (2026-11-30): Made / Passed up on the card, the mechanisms card (a letter's view), the letters on the
+  // same move (the Overview), their moments; every number opens exactly its moments. Read at view time (ckRead), never written ----
+  function ckKindLoad(){ try{ return localStorage.getItem('wavyChessPrepClampKind')==='passed' ? 'passed' : 'made'; }catch(e){ return 'made'; } }
+  var CK = { kind:ckKindLoad(), opener:'', E:[], ver:0 };
+  var CK_E = new Map();          // side|game id -> the game as a Moments card reads it (ckMomEntry)
+  const CK_TRAIN = { CL:'checks that win material (a check that also hits a loose piece, or clears the way to take it)', LA:'forks, pins, skewers and removing the defender (loose pieces standing on a line)',
+    CA:'discovered checks and checks along a line (pins and skewers through the king)', CM:'mating nets (a king short of squares)', MP:'blockades (a passer stopped, a piece shut in front of it)',
+    AP:'promotion tactics (a line that stops or clears a passed pawn)', LP:'loose passed pawns (a passer with no guard)', CP:'checks that stop, win or promote a passed pawn',
+    LM:'trapped loose pieces', AM:'pinned pieces short of squares' };
+  const CK_FAC = ['p', 'n', 'b', 'r', 'q'];
+  // every letter of the card's slips (both sides, the period and the days before), read, with its outcome: made 'p' | 'm' | 'x' | '',
+  // passed up 'fixed' | 'left' | '' (not said)
+  function ckEntries(D){
+    // the same slips with the same records (each game's record text, as kept): the entries as they are, readings and all
+    const C = CK.ec;
+    if(C && C.sig===D.sig && C.ids.every(([id, t])=> gnNoteText('an-'+id)===t)) return C.E;
+    const out = [];
+    ['mine', 'theirs'].forEach(sd=>{
+      const memo = new Map();
+      D.S[sd].forEach(s=>{
+        let rows = memo.get(s.id);
+        if(!rows){
+          if(sd==='mine'){ const q = gnClampSqOf(s.id); rows = gnClampOf(s.id).map(x=> [x[0], x[1], x[2] || '', q.filter(y=> y[0]===x[0] && y[1]===x[1]).map(y=> y[2])]); }
+          else rows = gnClampOOf(s.id).map(x=> [x[0], x[1], x[2] || '', x[4] || []]);
+          memo.set(s.id, rows);
+        }
+        s.chs.forEach(ch=>{
+          const x = rows.find(y=> y[0]===s.p && y[1]===ch) || [s.p, ch, '', []];
+          let k;
+          try{ k = ckKind(s.g, sd, s.p, ch, x[2], x[3]); }catch(e){ k = { kind:'' }; }
+          const e = { side:sd, s, g:s.g, id:s.id, at:s.at, res:s.res, p:s.p, ch, note:x[2], sqs:x[3], r:{ kind:k.kind, how:k.how || '', mech:'', what:null, when:'', piece:[], line:[], fixB:'', lite:true }, out:s.out || '' };
+          if(e.r.kind==='passed'){ let f = 'n'; try{ f = ckFixOf(s.g, s.p, false); }catch(err){ f = 'n'; } if(f==='x') f = ckFull(e).r.fixB; e.out = f==='fixed' || f==='left' ? f : ''; }
+          out.push(e);
+        });
+      });
+    });
+    CK.ec = { sig:D.sig, ids:[...new Set(out.map(x=> x.id))].map(id=> [id, gnNoteText('an-'+id)]), E:out };
+    return out;
+  }
+  // an entry's whole reading (its mechanism, piece, circles), read when it's shown
+  function ckFull(x){
+    if(x.r.lite){ try{ x.r = ckRead(x.g, x.side, x.p, x.ch, x.note, x.sqs); }catch(e){ x.r = { kind:'', how:'', mech:'cant', tgt:null, what:null, when:'', piece:[], line:[], fixB:'' }; } }
+    return x;
+  }
+  // the window of an entry: 'cur' the period (from D.from), 'prior' the same number of days before it
+  function ckIn(x, D, per){ return per==='prior' ? x.at >= D.from0 && x.at < D.from : x.at >= D.from; }
+  // the games of a side in a window: those with a letter of that side there { n, nl: reviewed games there with none of that side's
+  // letters yet, left out }. (2026-11-30 review: Larry-Duet letters Theirs a night before Yours, so a reviewed game counted with
+  // no letters made the newest days read as fewer slips a game)
+  function ckGamesIn(md, sd, per){
+    const D = md.D, ids = new Set(), nl = new Set();
+    D.S[sd].forEach(s=>{ if(ckIn(s, D, per)) ids.add(s.id); });
+    (md.BG || []).forEach(e=>{ const id = String(e.g.id); if(ckIn(e, D, per) && !ids.has(id)) nl.add(id); });
+    return { n:ids.size, nl:nl.size };
+  }
+  // slips a game, as the mechanisms card shows it beside a count ("0.27 a game")
+  function ckRate(n, g){ const r = g ? n/g : 0; return (!r ? '0' : r >= 10 ? String(Math.round(r)) : r >= 1 ? r.toFixed(1) : r.toFixed(2))+' a\u00a0game'; }
+  // a mechanism's change in slips per game, the period against the days before; a percent only from 3 slips before, 6 in all and 5
+  // checked games each side, under 10% = the same; else the plain difference, too few to call. { k: down | up | flat | none, t, l }
+  function ckTrend(a, b, ga, gb){
+    const w = (n)=> ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] || String(n);
+    if(!ga) return { k:'none', t:'no games before', l:'No checked games in the days before' };
+    if(ga >= 5 && gb >= 5 && a===0 && b >= 3) return { k:'up', t:'new', l:'New: none in the days before, '+b+' now' };
+    if(a >= 3 && a + b >= 6 && ga >= 5 && gb >= 5){
+      const ra = a/ga, c = (b/gb - ra)/ra, pc = Math.round(Math.abs(c)*100);
+      if(pc < 10) return { k:'flat', t:'same', l:'About the same per game ('+a+' in '+ga+' games before, '+b+' in '+gb+' now)' };
+      return c < 0 ? { k:'down', t:'\u2193 down '+pc+'%', l:'Down '+pc+'% per game, fewer slips ('+a+' in '+ga+' games before, '+b+' in '+gb+' now)' }
+        : { k:'up', t:'\u2191 up '+pc+'%', l:'Up '+pc+'% per game, more slips ('+a+' in '+ga+' games before, '+b+' in '+gb+' now)' };
+    }
+    const d = b - a;
+    return { k:'flat', t:!d ? 'same' : (d > 0 ? '+'+d : '-'+(-d)), l:(!d ? 'the same' : w(Math.abs(d))+(d > 0 ? ' more' : ' fewer'))+', too few to call a trend' };
+  }
+  function ckOutWord(x){
+    const my = x.side==='mine';
+    if(x.r.kind==='passed') return x.out==='fixed' ? (my ? 'they fixed it in time' : 'you fixed it in time') : x.out==='left' ? (my ? 'they left it' : 'you left it') : '';
+    return x.out==='p' ? (my ? 'they punished it' : 'you punished it') : x.out==='m' ? (my ? 'they missed it' : 'you missed it') : '';
+  }
+  function ckKindWord(k){ return k==='made' ? 'Made' : k==='passed' ? 'Passed up' : 'Can\u2019t tell'; }
+  // a number of the card as a button that opens its moments (0: a plain number)
+  function ckNum(n, f, lab, fid){
+    if(!n) return ghEl('span', 'ck-z', '0');
+    const b = ghEl('button', 'ck-n', String(n));
+    b.type = 'button'; b.dataset.act = 'ckm'; b.dataset.f = JSON.stringify(f); b.dataset.fid = fid;
+    b.setAttribute('aria-label', lab+': '+ghoN(n, 'slip')+'. Show them');
+    return b;
+  }
+  // the side's slips (moves) in the period, each as one of its letters: a slip with a Made letter is Made, else with a Passed-up
+  // one Passed up, else can't tell; that letter stands for it (its others beside it on a Moments card). The Overview's unit, so
+  // its kind line and its punished line add up to the slips above them (2026-11-30 review: letters under a count of moves didn't)
+  function ckSlips(sd, D){
+    const by = new Map(), out = [];
+    CK.E.forEach(x=>{ if(x.side!==sd || !ckIn(x, D, 'cur')) return; const k = x.id+'|'+x.p; let L = by.get(k); if(!L){ L = []; by.set(k, L); } L.push(x); });
+    by.forEach(L=>{
+      L.sort((a, b)=> 'CLAMP'.indexOf(a.ch) - 'CLAMP'.indexOf(b.ch));
+      const kind = L.some(x=> x.r.kind==='made') ? 'made' : L.some(x=> x.r.kind==='passed') ? 'passed' : '', x = L.find(y=> y.r.kind===kind) || L[0], o = L.filter(y=> y!==x).map(y=> y.ch);
+      out.push(Object.assign({}, x, { pair:o.length ? o : null }));
+    });
+    return out;
+  }
+  // a side's column on the card: Made N . Passed up N (and those that can't be told), each a button. A letter's view counts its
+  // letters (one a slip); the Overview counts slips (ckSlips)
+  function ckKindLine(md, sd, K){
+    const D = md.D, L = K ? CK.E.filter(x=> x.side===sd && ckIn(x, D, 'cur') && x.ch===K.ch) : ckSlips(sd, D);
+    const c = { made:0, passed:0, '':0 };
+    L.forEach(x=>{ c[x.r.kind]++; });
+    const el = ghEl('div', 'ct-dkind'), my = sd==='mine';
+    el.dataset.side = sd;
+    [['made', 'Made '], ['passed', 'Passed up '], ['', 'can\u2019t tell ']].forEach(([k, t], i)=>{
+      if(k==='' && !c['']) return;
+      if(i) el.appendChild(document.createTextNode(' \u00b7 '));
+      const f = K ? { side:sd, ch:K.ch, kind:k || 'cant', per:'cur' } : { side:sd, ch:'', kind:k || 'cant', per:'cur', slip:1 };
+      el.appendChild(document.createTextNode(t));
+      el.appendChild(ckNum(c[k], f, (my ? 'Your ' : 'Their ')+(K ? K.what : 'slips')+', '+ckKindWord(k).toLowerCase(), 'ck|'+sd+'|'+(K ? K.ch : '')+'|'+(k || 'cant')));
+    });
+    return { el, c, L };
+  }
+  // the Moments card of one letter read here: its game as the card's board reads it (ctMomFill / ctOpen)
+  function ckMomEntry(x){
+    ckFull(x);
+    const key = x.side+'|'+x.id;
+    let e = CK_E.get(key);
+    if(!e || e.g!==x.g){
+      const g = x.g, u = ghMe(), O = x.side==='theirs' ? gnClampOOf(x.id) : null, o = {};
+      if(O) O.forEach(y=>{ if(y[3] && !o[y[0]]) o[y[0]] = y[3]; });
+      e = { g, r:ctReplay(g), at:x.at, res:x.res, o:O ? o : null, q:O ? O.flatMap(y=> (y[4] || []).map(sq=> [y[0], y[1], sq])) : gnClampSqOf(x.id), color:ghMyColor(g, u)==='white' ? 'white' : 'black' };
+      if(CK_E.size > 800) CK_E.clear();
+      CK_E.set(key, e);
+    }
+    const r = e.r, ok = r.std && x.p <= r.can;
+    return { e, p:x.p, ch:x.ch, note:x.note || '', ph:ok && r.d ? hpfPhaseOf(r.d, x.p - 1) : null, out:x.r.kind==='passed' ? '' : x.side==='theirs' ? (x.out==='p' || x.out==='m' ? x.out : '') : '', ck:x, chs2:x.pair || null };
+  }
+  // the letters (or pairs) a filter keeps, newest first: f { side, ch, kind ('made' | 'passed' | 'cant'), mech, per, what, when, pair }
+  function ckMomList(f){
+    const md = CT.model;
+    if(!md || !md.D) return [];
+    const D = md.D;
+    let L;
+    if(f.pair){
+      const a = f.pair.charAt(0), b = f.pair.charAt(1);
+      L = D.S[f.side].filter(s=> ckIn(s, D, 'cur') && s.chs.indexOf(a) >= 0 && s.chs.indexOf(b) >= 0).map(s=>{
+        const x = CK.E.find(y=> y.side===f.side && y.id===s.id && y.p===s.p && y.ch===a);
+        return x ? Object.assign({}, x, { pair:[b] }) : null;
+      }).filter(Boolean);
+    } else if(f.slip) L = ckSlips(f.side, D).filter(x=> f.kind==='cant' ? !x.r.kind : x.r.kind===f.kind);
+    else L = CK.E.filter(x=> x.side===f.side && (!f.ch || x.ch===f.ch) && ckIn(x, D, f.per || 'cur') && (!f.kind || (f.kind==='cant' ? !x.r.kind : x.r.kind===f.kind))
+      && (!(f.mech || f.what || f.when) || (ckFull(x), (!f.mech || x.r.mech===f.mech) && (!f.what || x.r.what===f.what) && (!f.when || x.r.when===f.when))));
+    return L.sort((x, y)=> y.at - x.at || y.p - x.p || 'CLAMP'.indexOf(x.ch) - 'CLAMP'.indexOf(y.ch));
+  }
+  function ckFiltName(f){
+    const D = CT.model && CT.model.D, p = D ? D.p : CT.flt.p, K = f.ch ? CLAMP_BY[f.ch] : null, bits = [];
+    if(f.pair) bits.push(f.pair.charAt(0)+' + '+f.pair.charAt(1));
+    else if(K) bits.push(K.ch);
+    if(f.mech) bits.push(ckMechName(f.ch, f.mech));
+    if(f.what) bits.push(CK_PN[f.what]);
+    if(f.when) bits.push(f.when==='moved' ? 'just moved there' : 'left standing');
+    if(f.kind) bits.push(ckKindWord(f.kind==='cant' ? '' : f.kind)+(f.slip ? ' slips' : ''));
+    bits.push(f.side==='mine' ? 'yours' : 'theirs');
+    bits.push(f.per==='prior' ? 'the '+p+' days before' : D && D.cut ? D.dw : ctPerName(p));
+    return bits.join(' \u00b7 ');
+  }
+  // Moments for a filter of the card (a number, a cell of the letters on the same move): drawn from the first, the keyboard on the
+  // Moments heading; Escape there (or the chip's x) goes back to the number that opened them
+  function ckSetMoments(f, fid){
+    if(f.side && f.side!==CT.side) ctSide(f.side);
+    CK.opener = fid || '';
+    CT.m = { ch:'', b:null, out:'', ck:f };
+    CT.shown = CT_MOM_N;
+    ctDrawMoments();
+    const box = document.getElementById('ct-mom');
+    if(!box || box.hidden) return;
+    window.scrollTo({ top:Math.max(0, window.scrollY + box.getBoundingClientRect().top - 12) });
+    const h = document.getElementById('ct-mom-h');
+    if(h) try{ h.focus({ preventScroll:true }); }catch(e){}
+  }
+  // the pair's moments for a side (Defensive Intelligence links here: ckPairMoments('LA', 'mine'))
+  function ckPairMoments(pair, side){ return ckSetMoments({ side:side==='theirs' ? 'theirs' : 'mine', pair:String(pair || '').toUpperCase().slice(0, 2), per:'cur' }, 'ckpair|'+pair); }
+  function ckClear(back){
+    const op = CK.opener;
+    CT.m = { ch:'', b:null, out:'' };
+    CT.shown = CT_MOM_N;
+    ctDrawMoments();
+    const el = back && op ? Array.from(document.querySelectorAll('#ct [data-fid]')).find(x=> x.dataset.fid===op) : null;
+    ctFocus(el || document.querySelector('#ct-mom .ct-chip[aria-pressed="true"]') || document.getElementById('ct-mom-h'));
+    // back on the number that opened them: on screen again (Moments had scrolled the page down to them)
+    if(el){ const r = el.getBoundingClientRect(); if(r.top < 0 || r.bottom > window.innerHeight) try{ el.scrollIntoView({ block:'center' }); }catch(e){} }
+  }
+  function ckDrawMoments(box, md){
+    const f = CT.m.ck, L = ckMomList(f);
+    if(!L.length){ CT.m = { ch:'', b:null, out:'' }; return false; }
+    const shown = L.slice(0, Math.max(CT_MOM_N, CT.shown));
+    const msig = 'ck|'+CT.sig+'|'+JSON.stringify(f)+'|'+L.length+'|'+shown.length+'|'+CT.psN+'|'+CK.ver;
+    if(msig===CT.msig && box.firstChild){ box.hidden = false; return true; }
+    const fa = document.activeElement, fid = fa && box.contains(fa) && fa.dataset ? fa.dataset.fid || '' : '', onH = fa && fa.id==='ct-mom-h';
+    CT.msig = msig; CT.csig = '';
+    box.hidden = false;
+    box.textContent = '';
+    const head = ghEl('div', 'ct-mom-h'), ht = ghEl('div', ''), h = ghEl('h3', 'ct-h', 'Moments');
+    h.id = 'ct-mom-h'; h.tabIndex = -1;
+    ht.append(h, ghEl('p', 'ct-sub info-only', 'The slips the card\u2019s number counts, newest first: the position before the move, the move drawn in its letter\u2019s color, how it happened beside it. A card opens the review at that move. Escape or the x on the chip goes back.'));
+    const chips = ghEl('div', 'ct-chips'), b = ghEl('button', 'ct-chip is-b'), t = ckFiltName(f);
+    chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Show');
+    b.type = 'button'; b.dataset.act = 'ckclear'; b.dataset.fid = 'chip|ck';
+    b.appendChild(ghEl('span', '', t+' ('+L.length+')'));
+    const x = ghEl('span', 'gh-rep-x', '\u00d7');
+    x.setAttribute('aria-hidden', 'true');
+    b.appendChild(x);
+    b.setAttribute('aria-label', 'Remove: '+t+', '+ghoN(L.length, 'slip'));
+    chips.appendChild(b);
+    head.append(ht, chips);
+    box.appendChild(head);
+    const grid = ghEl('div', 'ct-mgrid');
+    shown.forEach(y=> grid.appendChild(ctMomCard(ckMomEntry(y))));
+    box.appendChild(grid);
+    if(L.length > shown.length){
+      const k = Math.min(CT_MOM_N, L.length - shown.length), m = ghEl('button', 'ct-l ct-more', 'Show '+k+' more');
+      m.type = 'button'; m.dataset.act = 'more'; m.dataset.fid = 'more';
+      m.setAttribute('aria-label', 'Show '+k+' more of '+L.length);
+      box.appendChild(m);
+    }
+    ctMomFill(grid);
+    const el = onH ? h : fid ? Array.from(box.querySelectorAll('[data-fid]')).find(y=> y.dataset.fid===fid) : null;
+    if(el) try{ el.focus({ preventScroll:true }); }catch(e){}
+    return true;
+  }
+  // a segmented switch: [label, value, pressed][]; act names what a press does
+  function ckSeg(label, act, opts){
+    const g = ghEl('div', 'ck-seg');
+    g.setAttribute('role', 'group'); g.setAttribute('aria-label', label);
+    opts.forEach(([t, v, on, lab])=>{
+      const b = ghEl('button', 'ck-sb', t);
+      b.type = 'button'; b.dataset.act = act; b.dataset.v = v; b.dataset.fid = act+'|'+v;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if(lab) b.setAttribute('aria-label', lab);
+      g.appendChild(b);
+    });
+    return g;
+  }
+  // the mechanisms card (a letter's view): how this side's slips with the letter happened, the period against the days before
+  function ckDrawMech(box, md, K){
+    const D = md.D, sd = CT.side, my = sd==='mine', kind = CK.kind, p = D.p, all = p==='all', cut = D.cut, pr0 = !all && !cut;
+    // no games in the days before: drawn as All (the Current column only; the subtitle says why)
+    const GC = ckGamesIn(md, sd, 'cur'), GP = pr0 ? ckGamesIn(md, sd, 'prior') : { n:0, nl:0 }, gC = GC.n, gP = GP.n, pri = pr0 && gP > 0;
+    const E = CK.E.filter(x=> x.side===sd && x.ch===K.ch && (ckIn(x, D, 'cur') || (pri && ckIn(x, D, 'prior')))).map(ckFull), cur = E.filter(x=> ckIn(x, D, 'cur')), pre = pri ? E.filter(x=> ckIn(x, D, 'prior')) : [];
+    const nk = (L, k)=> L.filter(x=> x.r.kind===k).length;
+    const sec = ghEl('div', 'ck-mech'), hd = ghEl('div', 'ck-mhead'), ht = ghEl('div', ''), h = ghEl('h4', 'ck-mt', K.name);
+    h.id = 'ck-mech-h';
+    sec.setAttribute('role', 'group'); sec.setAttribute('aria-labelledby', 'ck-mech-h');          // (part of the card: its rules in the card's Info box)
+    const d = ctDisc(K, !my);
+    d.classList.add('ck-md');
+    const wn = cut ? D.dw : ctPerName(p), sub = (my ? 'Your' : 'Their')+' slips by how they happened \u00b7 '+(all ? 'all your games' : wn+(pr0 ? (pri ? ' vs the '+p+' days before' : ' (no games in the '+p+' days before)') : ''));
+    ht.append(h, ghEl('p', 'ct-sub ck-msub', sub));
+    hd.append(d, ht);
+    sec.appendChild(hd);
+    const sw = ghEl('div', 'ck-sw');
+    sw.append(ckSeg('Whose slips', 'ckside', [['Yours', 'mine', my], ['Theirs', 'theirs', !my]]),
+      ckSeg('Made or passed up', 'ckkind', [['Made '+nk(cur, 'made'), 'made', kind==='made', 'Made: '+nk(cur, 'made')+' in the period'], ['Passed up '+nk(cur, 'passed'), 'passed', kind==='passed', 'Passed up: '+nk(cur, 'passed')+' in the period']]));
+    sec.appendChild(sw);
+    const rows = (CK_MECH[K.ch] || []).filter(m=> kind==='made' || !CK_MADE_ONLY[m[0]]).concat([['other', 'Other']]);
+    const cnt = (L, m)=> L.filter(x=> x.r.kind===kind && x.r.mech===m).length;
+    const tb = ghEl('table', 'ck-mtab'), th = ghEl('thead'), tr0 = ghEl('tr'), bd = ghEl('tbody'), hcell = (t, g, cls)=>{ const c = ghEl('th', cls || ''); c.scope = 'col'; c.appendChild(ghEl('span', 'ck-th', t)); if(g!=null) c.appendChild(ghEl('span', 'ck-tg', ghoN(g, 'game'))); return c; };
+    tr0.append(hcell('Mechanism', null, 'ck-c0'));
+    if(pri) tr0.append(hcell('Prior', gP), hcell('Current', gC), hcell('Trend per game', null, 'ck-ct'));
+    else tr0.append(hcell(all ? 'All' : 'Current', gC));
+    th.appendChild(tr0);
+    const unseen = [], perW = (per)=> per==='prior' ? 'the '+p+' days before' : wn;
+    rows.forEach(([m, name])=>{
+      const a = pri ? cnt(pre, m) : 0, b = cnt(cur, m);
+      if(!a && !b){ if(m!=='other') unseen.push(name); return; }
+      const tr = ghEl('tr'), c0 = ghEl('th', 'ck-c0', name);
+      c0.scope = 'row';
+      tr.appendChild(c0);
+      const f = (per)=> ({ side:sd, ch:K.ch, kind, mech:m, per });
+      // with a trend, each count shows the slips a game the trend compares (the windows hold different numbers of games)
+      if(pri){ const c1 = ghEl('td'); c1.append(ckNum(a, f('prior'), name+', '+perW('prior'), 'ckt|'+m+'|prior'), ghEl('span', 'ck-rate', ckRate(a, gP))); tr.appendChild(c1); }
+      const c2 = ghEl('td'); c2.appendChild(ckNum(b, f('cur'), name+', '+perW('cur'), 'ckt|'+m+'|cur')); if(pri) c2.appendChild(ghEl('span', 'ck-rate', ckRate(b, gC))); tr.appendChild(c2);
+      if(pri){
+        const T = ckTrend(a, b, gP, gC), c3 = ghEl('td', 'ck-ct'), s = ghEl('span', 'ck-trend is-'+T.k, T.t);
+        s.setAttribute('aria-label', name+': '+T.l);
+        c3.appendChild(s); tr.appendChild(c3);
+      }
+      bd.appendChild(tr);
+    });
+    tb.append(th, bd);
+    if(bd.children.length){ const sc = ghEl('div', 'ck-mscroll'); sc.appendChild(tb); sec.appendChild(sc); }
+    else sec.appendChild(ghEl('p', 'ct-sub', 'No '+(kind==='made' ? 'made' : 'passed-up')+' slips with this letter '+(all ? 'yet.' : 'in these periods.')));
+    if(unseen.length && bd.children.length) sec.appendChild(ghEl('p', 'ct-sub ck-unseen', 'Not seen in these periods: '+unseen.join(', ')+'.'));
+    const cant = cur.filter(x=> !x.r.kind);
+    if(cant.length){
+      const pc = ghEl('p', 'ct-sub ck-cant'), nh = cant.filter(x=> !x.note).length, nn = cant.length - nh;
+      pc.appendChild(ckNum(cant.length, { side:sd, ch:K.ch, kind:'cant', per:'cur' }, (my ? 'Your ' : 'Their ')+K.ch+' letters that can\u2019t be told, '+wn, 'ckt|cant'));
+      pc.append(document.createTextNode(' of '+(my ? 'your ' : 'their ')+K.ch+' letters can\u2019t be told: '+(nh ? (nn ? nh+' ' : '')+'marked by hand, with nothing of that letter on their squares' : '')
+        +(nh && nn ? '; ' : '')+(nn ? (nh ? nn+' ' : '')+'with a note whose moves can\u2019t be played on the board and whose words say neither' : '')+'.'));
+      sec.appendChild(pc);
+    }
+    // reviewed games with none of this side's letters yet: left out of the games above (counted for neither column)
+    const nl = GC.nl + (pri ? GP.nl : 0);
+    if(nl) sec.appendChild(ghEl('p', 'ct-sub ck-nl', ghoN(nl, 'reviewed game')+' with no letters of '+(my ? 'yours' : 'theirs')+' yet '+(nl===1 ? 'is' : 'are')+' left out of the games counted.'));
+    // L: which piece, and whether it had just moved there or was left standing (the period's, the kind shown)
+    if(K.ch==='L'){
+      const W = cur.filter(x=> x.r.kind===kind && x.r.what);
+      if(W.length){
+        const fp = ghEl('p', 'ck-fac'), fw = ghEl('p', 'ck-fac');
+        fp.appendChild(ghEl('span', 'ck-fk', 'Which piece: '));
+        CK_FAC.map(t=> [t, W.filter(x=> x.r.what===t).length]).filter(x=> x[1]).sort((x, y)=> y[1] - x[1]).forEach(([t, n], i)=>{
+          if(i) fp.appendChild(document.createTextNode(' \u00b7 '));
+          fp.appendChild(document.createTextNode(CK_PN[t].charAt(0).toUpperCase()+CK_PN[t].slice(1)+' '));
+          fp.appendChild(ckNum(n, { side:sd, ch:'L', kind, what:t, per:'cur' }, 'Loose '+CK_PN[t]+'s, '+wn, 'ckf|'+t));
+        });
+        fw.appendChild(ghEl('span', 'ck-fk', 'When: '));
+        [['moved', kind==='made' ? 'just moved there ' : 'it had just moved there '], ['stood', 'left standing ']].forEach(([t, w], i)=>{
+          if(i) fw.appendChild(document.createTextNode(' \u00b7 '));
+          fw.appendChild(document.createTextNode(w));
+          fw.appendChild(ckNum(W.filter(x=> x.r.when===t).length, { side:sd, ch:'L', kind, when:t, per:'cur' }, 'Loose pieces that '+(t==='moved' ? 'had just moved there' : 'were left standing')+', '+wn, 'ckf|'+t));
+        });
+        sec.append(fp, fw);
+      }
+    }
+    ['How each slip happened is read here, never saved: from the letter\u2019s note (its words and the moves it names, played on the board) and the board itself (attacked, guarded, pinned, lines, passed pawns, safe squares); a letter marked by hand, from the board alone: its squares and the game\u2019s next moves.',
+     'Made: the move left something the other side could use (the note\u2019s line starts with the reply). Passed up: the move skipped a chance of its own (the note\u2019s line starts with another move in its place). Passed up, fixed in time or left: the badge on the reply, else the review\u2019s scores (half the chance back or more = left it); a game with no review, the board.',
+     pri ? 'Trend: slips per game, the period against the same number of days before it (Prior); under each count, its slips a game. Games: those with a letter of that side (a reviewed game not lettered on that side yet is left out, and said so). A percent only from 3 slips before and 6 in all, with 5 games each side; under 10% reads same. Down (fewer slips) is green, up red.' : pr0 ? 'No games with letters of that side in the days before: nothing to set the period against, so no trend.' : 'All: nothing before to set it against, so no trend.',
+     'Each slip gets one mechanism: the first of the letter\u2019s rules that fits (C: mate, a wasted check, winning material, forcing a trade, driving the king, gaining time; L: the guard moved away, a double attack, the defender removed, an overloaded defender, an exchange that lost material, a piece left hanging (takeable right after the move), a piece won a move later (the line\u2019s capture, not takeable yet); A: skewer, pin, discovered attack, an opened line; M: trapped, shut in, the king short of squares, short of squares; P: created, promotion, lost, pushed, blockade). Other: Made or Passed up is known but no rule fits. A number opens its moments.']
+      .forEach(t=> sec.appendChild(ghEl('p', 'ct-sub info-only', t)));
+    box.appendChild(sec);
+  }
+  // the letters on the same move (the Overview): a half grid of the side's moves in the period with two letters, each pair a button
+  function ckDrawMx(box, md){
+    const D = md.D, sd = CT.side, my = sd==='mine', L = D.S[sd].filter(s=> ckIn(s, D, 'cur')), two = L.filter(s=> s.chs.length > 1).length, P = {};
+    const K5 = CLAMP_K.map(K=> K.ch);
+    L.forEach(s=>{ const c = K5.filter(ch=> s.chs.indexOf(ch) >= 0); for(let i = 0; i < c.length; i++) for(let j = i + 1; j < c.length; j++){ const k = c[i]+c[j]; P[k] = (P[k] || 0) + 1; } });
+    const max = Math.max(1, ...Object.values(P)), wn = D.cut ? D.dw : ctPerName(D.p);
+    const sec = ghEl('div', 'ck-mx'), h = ghEl('h4', 'ct-k', 'Letters on the same move \u00b7 '+(my ? 'yours' : 'theirs'));
+    h.id = 'ck-mx-h';
+    sec.setAttribute('role', 'group'); sec.setAttribute('aria-labelledby', 'ck-mx-h');
+    sec.append(h, ghEl('p', 'ct-sub ck-mxsub', two+' of '+ghoN(L.length, 'move')+' of '+(my ? 'yours' : 'theirs')+' with letters carry two or more ('+wn+').'));
+    const g = ghEl('div', 'ck-mxg');
+    g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Letters on the same move');
+    for(let i = 1; i < 5; i++){
+      const rl = ghEl('span', 'ck-mxl'); rl.appendChild(ctDisc(CLAMP_K[i], !my)); g.appendChild(rl);
+      for(let j = 0; j < 4; j++){
+        if(j >= i){ g.appendChild(ghEl('span', 'ck-mxx')); continue; }
+        const k = K5[j]+K5[i], n = P[k] || 0;
+        if(!n){ const z = ghEl('span', 'ck-mxc is-0', '0'); z.setAttribute('aria-label', K5[j]+' and '+K5[i]+': none'); g.appendChild(z); continue; }
+        const b = ghEl('button', 'ck-mxc is-'+Math.min(4, Math.max(1, Math.ceil(4*n/max))), String(n));
+        b.type = 'button'; b.dataset.act = 'ckpair'; b.dataset.pair = k; b.dataset.fid = 'mx|'+k;
+        b.setAttribute('aria-label', CLAMP_BY[K5[j]].name+' and '+CLAMP_BY[K5[i]].name+' on the same move: '+ghoN(n, 'move')+'. Show them');
+        g.appendChild(b);
+      }
+    }
+    g.appendChild(ghEl('span', 'ck-mxl'));
+    for(let j = 0; j < 4; j++){ const cl = ghEl('span', 'ck-mxl'); cl.appendChild(ctDisc(CLAMP_K[j], !my)); g.appendChild(cl); }
+    sec.appendChild(g);
+    const top = Object.entries(P).filter(x=> x[1] >= 3).sort((a, b)=> b[1] - a[1] || K5.indexOf(a[0][0]) - K5.indexOf(b[0][0])).slice(0, 3);
+    if(top.length){
+      const tl = ghEl('div', 'ck-train');
+      tl.appendChild(ghEl('span', 'ct-k', 'What to train'));
+      top.forEach(([k, n])=>{
+        const b = ghEl('button', 'ck-tr'), lab = ghEl('b', '', k.charAt(0)+' + '+k.charAt(1));
+        b.type = 'button'; b.dataset.act = 'ckpair'; b.dataset.pair = k; b.dataset.fid = 'tr|'+k;
+        b.append(lab, document.createTextNode(' \u00b7 '+ghoN(n, 'move')+': '+(CK_TRAIN[k] || 'these two together')));
+        b.setAttribute('aria-label', k.charAt(0)+' and '+k.charAt(1)+', '+ghoN(n, 'move')+': train '+(CK_TRAIN[k] || 'these two together')+'. Show them');
+        tl.appendChild(b);
+      });
+      sec.appendChild(tl);
+    }
+    sec.appendChild(ghEl('p', 'ct-sub info-only', 'Letters on the same move: each cell counts the moves of '+(my ? 'yours' : 'theirs')+' in the period that carry both letters (the card\u2019s Yours or Theirs); a darker cell, more moves. A cell opens those moves. What to train: the side\u2019s three strongest pairs with 3 moves or more.'));
+    box.appendChild(sec);
+  }
+  // the click on any of the card's ck controls
+  function ckAct(t, a){
+    if(a==='ckm'){ let f = null; try{ f = JSON.parse(t.dataset.f || 'null'); }catch(e){ f = null; } if(f) ckSetMoments(f, t.dataset.fid); return; }
+    if(a==='ckside'){ ctSide(t.dataset.v); return; }
+    if(a==='ckkind'){
+      const v = t.dataset.v==='passed' ? 'passed' : 'made';
+      if(CK.kind===v) return;
+      CK.kind = v;
+      try{ localStorage.setItem('wavyChessPrepClampKind', v); }catch(e){}
+      const fid = t.dataset.fid;
+      if(CT.model) ctDrawHead(CT.model);
+      const el = Array.from(document.querySelectorAll('#ct-pat [data-fid]')).find(x=> x.dataset.fid===fid);
+      if(el) try{ el.focus({ preventScroll:true }); }catch(e){}
+      return;
+    }
+    if(a==='ckpair'){ ckSetMoments({ side:CT.side, pair:t.dataset.pair, per:'cur' }, t.dataset.fid); return; }
+    if(a==='ckclear'){ ckClear(true); return; }
   }
   // both sides' slips in the games the Filters keep (marked games not loaded yet too), the period's and the days before it:
   // { p, from, from0, cut, dw, S:{ mine, theirs }: [{ id, g, at, res, p, chs, out }] newest first, bl: the ?? row, sig }. The quick
@@ -42172,12 +43210,15 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     return { n:W.length, g:games.size, p:W.filter(s=> s.out==='p').length, m:W.filter(s=> s.out==='m').length, x:W.filter(s=> s.out==='x').length,
       nB:D.p==='all' || D.cut ? null : L.filter(s=> s.at >= D.from0 && s.at < D.from && has(s)).length, score:ctPts([...games.values()]), W };
   }
-  function ctHeadSig(md){ return [md.D.sig, CT.flt.v, CT.side, md.loss, md.lossWhen, md.BG.length, md.BM ? md.BM.length : ''].join('|'); }
+  function ctHeadSig(md){ return [md.D.sig, CT.flt.v, CT.side, md.loss, md.lossWhen, md.BG.length, md.BM ? md.BM.length : '', CK.kind].join('|'); }
   // the card: the view's two sides, the letters side by side, the side's blunders strip and losses not marked yet
   function ctDrawHead(md){
     const box = document.getElementById('ct-pat'), D = md.D, K = CT.flt.v ? CLAMP_BY[CT.flt.v] : null, p = D.p, T = md.T;
     CT.hsig = ctHeadSig(md);
     box.textContent = '';
+    // how each letter of these slips happened (ckRead, kept per letter): the kind lines, the mechanisms card, their moments
+    CK.E = ckEntries(D);
+    { const v = CK.E.map(x=> x.id+x.p+x.ch+x.r.kind+x.out).join(';'); if(v!==CK.vs){ CK.vs = v; CK.ver++; } }
     const sides = T ? ['theirs', 'mine'] : ['mine', 'theirs'], st = { mine:ctDuoStat(D.S.mine, D, K && K.ch), theirs:ctDuoStat(D.S.theirs, D, K && K.ch) };
     const games = new Set(st.mine.W.concat(st.theirs.W).map(s=> s.id)).size, what = K ? K.what : 'slips', before = 'the '+p+' days before';
     // what the card counts: the period, or the Date filter's days when they are fewer (named so in the heading)
@@ -42188,30 +43229,39 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     box.appendChild(head);
     const duo = ghEl('div', 'ct-duo');
     sides.forEach(sd=>{
-      const X = st[sd], my = sd==='mine', col = ghEl('div', 'ct-dcol'), nn = X.n - X.p - X.m;
+      const X0 = st[sd], my = sd==='mine', col = ghEl('div', 'ct-dcol'), kl = ckKindLine(md, sd, K), split = kl.c.passed > 0;
+      // passed-up slips (a letter's view or the Overview): the punished line counts the made ones; the passed-up ones read fixed in
+      // time / left it
+      const X = split ? (()=>{ const M = kl.L.filter(x=> x.r.kind==='made'); return Object.assign({}, X0, { n:M.length, p:M.filter(x=> x.out==='p').length, m:M.filter(x=> x.out==='m').length, x:M.filter(x=> x.out==='x').length }); })() : X0, nn = X.n - X.p - X.m;
       col.dataset.side = sd;
       col.appendChild(ghEl('h4', 'ct-k', (my ? 'Your ' : 'Their ')+what));
       const big = ghEl('div', 'ct-dbig');
       if(K) big.appendChild(ctDisc(K, !my));
-      big.appendChild(ghEl('span', 'ct-big', String(X.n)));
-      col.append(big, ghEl('div', 'ct-what', (X.n===1 ? 'slip' : 'slips')+' in '+ghoN(X.g, 'game')));
+      big.appendChild(ghEl('span', 'ct-big', String(X0.n)));
+      col.append(big, ghEl('div', 'ct-what', (X0.n===1 ? 'slip' : 'slips')+' in '+ghoN(X0.g, 'game')));
+      if(X0.n) col.appendChild(kl.el);
       if(X.n){
         const tr = ghEl('span', 'ct-tr ct-pbar');
         tr.setAttribute('aria-hidden', 'true');
         [['p', X.p], ['m', X.m], ['n', nn]].forEach(([c, v])=>{ const i = ghEl('i', 'is-'+c); i.style.width = (100*v/X.n).toFixed(1)+'%'; i.style.setProperty('--cw', K ? K.color : 'var(--ink-soft)'); tr.appendChild(i); });
-        col.append(tr, ghEl('div', 'ct-dpun', (my ? 'They punished ' : 'You punished ')+X.p+' ('+ghoPct(100*X.p/X.n)+') \u00b7 missed '+X.m+(nn ? ' \u00b7 '+nn+' not said' : '')));
+        col.append(tr, ghEl('div', 'ct-dpun', (split ? 'Made: '+(my ? 'they punished ' : 'you punished ') : (my ? 'They punished ' : 'You punished '))+X.p+' ('+ghoPct(100*X.p/X.n)+') \u00b7 missed '+X.m+(nn ? ' \u00b7 '+nn+' not said' : '')));
         if(nn && my && X.x) col.appendChild(ghEl('div', 'ct-vs', X.x===nn ? (nn===1 ? 'It is in a game with no review yet.' : 'All '+nn+' are in games with no review yet.') : X.x+' of them in games with no review yet.'));
         if(nn && !my) col.appendChild(ghEl('div', 'ct-vs', (nn===1 ? 'It isn\u2019t' : 'They aren\u2019t')+' said yet: punished or missed is in the review\u2019s move menu.'));
-      } else col.appendChild(ghEl('div', 'ct-vs', p==='all' && !D.cut ? 'None marked yet.' : 'None marked '+inWn+'.'));
-      if(X.nB!=null){
-        const d = X.n - X.nB;
-        col.appendChild(ghEl('div', 'ct-vs ct-dvs', d ? Math.abs(d)+(d > 0 ? ' more' : ' fewer')+' than '+before+' ('+X.nB+').' : 'As many as '+before+' ('+X.nB+').'));
       }
-      if(X.g) col.appendChild(ghEl('div', 'ct-vs', 'You scored '+ghoPct(X.score)+' in '+(X.g===1 ? 'that game.' : 'those games.')));
-      if(K && X.n){
-        const acts = ghEl('div', 'ct-acts'), a = ghEl('button', 'ct-l', X.n===1 ? 'See the moment' : 'See the '+X.n+' moments');
+      if(split){
+        const P = kl.L.filter(x=> x.r.kind==='passed'), fx = P.filter(x=> x.out==='fixed').length, lf = P.filter(x=> x.out==='left').length, ns = P.length - fx - lf;
+        col.appendChild(ghEl('div', 'ct-dpass', 'Passed up: '+(my ? 'they' : 'you')+' fixed it in time '+fx+' \u00b7 left it '+lf+(ns ? ' \u00b7 '+ns+' not said' : '')));
+      }
+      if(!X0.n) col.appendChild(ghEl('div', 'ct-vs', p==='all' && !D.cut ? 'None marked yet.' : 'None marked '+inWn+'.'));
+      if(X0.nB!=null){
+        const d = X0.n - X0.nB;
+        col.appendChild(ghEl('div', 'ct-vs ct-dvs', d ? Math.abs(d)+(d > 0 ? ' more' : ' fewer')+' than '+before+' ('+X0.nB+').' : 'As many as '+before+' ('+X0.nB+').'));
+      }
+      if(X0.g) col.appendChild(ghEl('div', 'ct-vs', 'You scored '+ghoPct(X0.score)+' in '+(X0.g===1 ? 'that game.' : 'those games.')));
+      if(K && X0.n){
+        const acts = ghEl('div', 'ct-acts'), a = ghEl('button', 'ct-l', X0.n===1 ? 'See the moment' : 'See the '+X0.n+' moments');
         a.type = 'button'; a.dataset.act = 'momp'; a.dataset.side = sd; a.dataset.ch = K.ch; a.dataset.fid = 'head|mom|'+sd;
-        a.setAttribute('aria-label', 'See '+(my ? 'your ' : 'their ')+ghoN(X.n, 'slip')+' with '+K.name+', '+wn);
+        a.setAttribute('aria-label', 'See '+(my ? 'your ' : 'their ')+ghoN(X0.n, 'slip')+' with '+K.name+', '+wn);
         acts.appendChild(a);
         if(my){          // the Games view: every game of the period with the letter of yours (its CLAMP filter is yours)
           const g = ghEl('button', 'ct-l', 'Their games');
@@ -42226,6 +43276,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     box.appendChild(duo);
     // a Date filter shorter than the period: no days before to set against (the card says why, once for both sides)
     if(D.cut && p!=='all') box.appendChild(ghEl('p', 'ct-sub ct-dcut', 'No comparison with '+before+': the Date filter above keeps only '+(wn==='this year' ? wn : 'the '+wn)+'.'));
+    if(K) ckDrawMech(box, md, K);          // a letter's view: how its slips happened, the period against the days before
     // the letters, yours and theirs in the same unit; a row shows that letter (the View), the ?? row the side's blunder moments
     const tab = ghEl('div', 'ct-ltab'), th = ghEl('div', 'ct-lrow is-head');
     th.append(ghEl('span', ''), ghEl('span', 'ct-k', T ? 'Theirs' : 'Yours'), ghEl('span', 'ct-k', T ? 'Yours' : 'Theirs'));
@@ -42264,11 +43315,13 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       tab.appendChild(ghEl('p', 'ct-sub ct-blnote', '??: moves, in the '+ghoN(D.bl.g, 'game')+' with a review or a badge.'));
     }
     box.appendChild(tab);
+    if(!K) ckDrawMx(box, md);          // the Overview: the letters on the same move
     // the rules, in the Info box
     [(p==='all' ? 'Period: All = every game the Filters above keep; with a Date filter there, its days (the heading names them).'
       : 'Period: the games played in the '+ctPerName(p)+', as the Filters above keep them; '+before+' = as many days just before them, counted without the Date filter (the other Filters still apply). When the Date filter above is shorter than the period, the card counts its days instead (the heading names them) and has no comparison.')
       +' A slip = one move marked with CLAMP letters, its letters together: a move with two letters is one slip in the totals and counts in both letters\u2019 rows.',
      'Their slips, punished or missed: as said in the review\u2019s move menu (filled in from your reply\u2019s badge when that was plain).',
+     'Made: the move left something the other side could use; Passed up: it skipped a chance of its own (read here from each letter\u2019s note and the board, never saved; a letter\u2019s view shows how). '+(K ? 'A letter\u2019s view counts its own letters, one a slip.' : 'The Overview counts slips: a move with a Made letter counts as Made, else one with a Passed-up letter as Passed up, else can\u2019t tell.')+' With passed-up ones among them, punished or missed counts the made ones and a passed-up one reads fixed in time or left it (the badge on the reply, else the review\u2019s scores; no review, the board).',
      'Your slips, punished or missed: read here from the game\u2019s saved review, never written to your marks. First the badge on their reply as the board shows it (your own badge on that move first): Brilliant, Great, Best or Excellent = punished; Miss, Mistake or Blunder = missed. Else the review\u2019s scores: punished when their reply kept at least half of the winning chances your move gave them, missed when it kept less. Not said: your move gave them under 5 points of winning chances, the game ended on it, the letter is on one of their moves, or the game has no review.',
      'Letters Larry-Duet put on a game are in the same set as yours, counted once. The grid, Where they happen and Moments below cover every game the Filters keep, whatever the period; a See the moments link opens them for the period.']
       .forEach(t=> box.appendChild(ghEl('p', 'ct-sub info-only', t)));
@@ -42461,6 +43514,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const box = document.getElementById('ct-mom'), md = CT.model;
     if(!md || !(md.G.length || md.BM.length)){ box.hidden = true; box.textContent = ''; CT.msig = ''; return; }
     if(CT.ps!==PIECE_SVG){ CT.ps = PIECE_SVG; CT.psN++; }          // a new piece set: the boards drawn again
+    if(CT.m.ck && ckDrawMoments(box, md)) return;          // a number of the card's (ckSetMoments): its own moments
     // a letter (or one of Where's groups) with no moves left here (the Filters changed, its last mark went): back to All
     // (All: the letters' moves. The blunders are the ?? chip's: many carry a letter too. With no letters here, they're all there is)
     const pool = ()=> CT.m.ch===BL_CH ? md.BM : md.M;
@@ -42552,15 +43606,19 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(can) b.type = 'button';
     b.style.setProperty('--c', K.color);
     b.dataset.gid = String(g.id); b.dataset.ply = String(x.p); b.dataset.ck = x.ch; b.dataset.fid = 'm|'+g.id+'|'+x.p+'|'+x.ch;
+    if(x.ck){ b.dataset.src = 'ck'; b.dataset.side = x.ck.side; }
     if(can) b.appendChild(ghEl('span', 'ct-mbd'));          // the board: filled as it comes on screen (ctMomFill)
     else b.append(ghEl('span', 'ph-sr', K.name+': '), ghEl('span', 'ct-moff', 'The review can\u2019t show this move'));     // past a Chess960 castle, say: no board, nothing to open
     const mv = ghEl('span', 'ct-mmv'), T = !!e.o;
     mv.append(bl ? blDisc() : ctDisc(K, T));
     if(bl) x.chs.forEach(ch=> mv.appendChild(ctDisc(CLAMP_BY[ch], T)));          // a blunder's letters, beside its badge
+    if(x.chs2) x.chs2.forEach(ch=> mv.appendChild(ctDisc(CLAMP_BY[ch], T)));          // a pair's other letter (the letters on the same move)
     mv.appendChild(ghEl('span', 'ct-mlab', lab));
-    if(T && !bl) mv.appendChild(ghEl('span', 'ct-mout is-'+(x.out || 'n'), x.out==='p' ? 'Punished' : x.out==='m' ? 'Missed' : 'Not said'));
+    if(T && !bl && !x.ck) mv.appendChild(ghEl('span', 'ct-mout is-'+(x.out || 'n'), x.out==='p' ? 'Punished' : x.out==='m' ? 'Missed' : 'Not said'));
     if(x.ph!=null) mv.appendChild(ghEl('span', 'ct-mph', CT_PHASES[x.ph]));
     b.appendChild(mv);
+    const ckl = x.ck ? ckKindWord(x.ck.r.kind)+(x.ck.r.kind ? ' \u00b7 '+ckMechName(x.ch, x.ck.r.mech) : '')+(ckOutWord(x.ck) ? ' \u00b7 '+ckOutWord(x.ck) : '') : '';
+    if(ckl) b.appendChild(ghEl('span', 'ck-mm', ckl));
     if(x.note) b.appendChild(ghEl('span', 'ct-mnt', '\u201c'+x.note+'\u201d'));
     const ft = ghEl('span', 'ct-mft');
     ft.append(ghEl('b', '', ctRes(e.res)), document.createTextNode(' vs '+opp+' \u00b7 '+ctDay(e.at)+(bl ? ' \u00b7 '+(x.own ? (x.dz ? 'Larry-Duet' : 'your badge') : 'game review') : '')));
@@ -42571,6 +43629,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     else if(can) b.setAttribute('aria-label', (T ? 'Their slip, ' : '')+K.name+': '+lab+(sqs.length ? ' on '+sqs.join(', ') : '')+(x.ph!=null ? ', '+CT_PHASES[x.ph].toLowerCase() : '')+'. '
       +(T ? (x.out==='p' ? 'You punished it. ' : x.out==='m' ? 'You missed it. ' : '') : '')+(x.note ? 'Your note: '+x.note+'. ' : '')
       +ctRes(e.res)+' against '+opp+', '+ctDay(e.at)+'. Open the review at this move');
+    if(ckl && b.getAttribute('aria-label')) b.setAttribute('aria-label', ckl+'. '+(x.chs2 ? 'With '+x.chs2.map(ch=> CLAMP_BY[ch].name).join(', ')+'. ' : '')+b.getAttribute('aria-label'));
     return b;
   }
   // a card's board: the position before the move, from your side, your move as an arrow in its letter's color, the
@@ -42579,7 +43638,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const sq = (i)=> 'abcdefgh'[i % 8] + (Math.floor(i / 8) + 1);
     const fill = (bd)=>{
       if(bd.firstChild || !bd.isConnected) return;
-      const c = bd.closest('.ct-m'), K = c ? ctK(c.dataset.ck) : null, e = c && CT.model ? (c.dataset.ck===BL_CH ? CT.model.blById : CT.model.byId).get(c.dataset.gid) : null;
+      const c = bd.closest('.ct-m'), K = c ? ctK(c.dataset.ck) : null, e = c && CT.model ? (c.dataset.src==='ck' ? CK_E.get(c.dataset.side+'|'+c.dataset.gid) : (c.dataset.ck===BL_CH ? CT.model.blById : CT.model.byId).get(c.dataset.gid)) : null;
       if(!e || !K) return;
       const p = Number(c.dataset.ply), r = e.r && e.r.at ? e.r : c.dataset.ck===BL_CH ? ctReplay(e.g, blPlies(e.g)) : ctReplay(e.g), x = r.at[p], st = x && x[0], mv = x && x[1];
       if(!st || !mv) return;
@@ -42714,6 +43773,21 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     });
     document.getElementById('gh-ck-chip').addEventListener('click', ()=>{ if(!ghoOn() && !ctOn()){ ghSetFilters({ ck:'' }); ctFocusList(); } });
     const sec = document.getElementById('ct');
+    sec.addEventListener('keydown', (e)=>{
+      if(e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target && e.target.closest ? e.target.closest('.ck-sb') : null;
+      if(t && !e.shiftKey){
+        const L = Array.from(t.parentNode.querySelectorAll('.ck-sb')), i = L.indexOf(t);
+        const j = e.key==='ArrowRight' ? (i + 1) % L.length : e.key==='ArrowLeft' ? (i + L.length - 1) % L.length : e.key==='Home' ? 0 : e.key==='End' ? L.length - 1 : -1;
+        if(j < 0) return;
+        e.preventDefault();
+        L[j].focus();
+        if(L[j].getAttribute('aria-pressed')!=='true') L[j].click();
+        return;
+      }
+      // Escape in a number's moments: back to the number (the card) that opened them
+      if(e.key==='Escape' && CT.m.ck && e.target && e.target.closest && e.target.closest('#ct-mom')){ e.preventDefault(); e.stopPropagation(); ckClear(true); }
+    });
     sec.addEventListener('click', (e)=>{
       const t = e.target.closest('button');
       if(!t || !sec.contains(t)) return;
@@ -42721,8 +43795,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(t.classList.contains('ct-fchip')){ ctFlt(t.dataset.per!=null ? { p:t.dataset.per } : { v:t.dataset.vw }); return; }
       const md = CT.model, a = t.dataset.act;
       if(!md) return;
+      if(a && a.slice(0, 2)==='ck'){ ckAct(t, a); return; }          // the card's data (ck*): its numbers, switches, pairs
       if(t.classList.contains('ct-gcol') || t.classList.contains('ct-m')){
-        const x = (t.dataset.ck===BL_CH ? md.blById : md.byId).get(t.dataset.gid);
+        const x = t.dataset.src==='ck' ? CK_E.get(t.dataset.side+'|'+t.dataset.gid) : (t.dataset.ck===BL_CH ? md.blById : md.byId).get(t.dataset.gid);
         if(!x || !t.dataset.ply || t.getAttribute('aria-disabled')==='true') return;      // a game the review can't show at its marks
         ctOpen(x, Number(t.dataset.ply), t.dataset.ck, t.dataset.fid);
         return;
@@ -57171,13 +58246,14 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(HV_LC) hvLcAfter();          // a letter card open: its letters again, its squares lit, beside its circle
   }
   function hvClampSqDraw0(){
-    hvBoardEl.querySelectorAll('.hv-sq-ck').forEach(x=> x.remove());
+    hvBoardEl.querySelectorAll('.hv-sq-ck, .hv-sq-ckr').forEach(x=> x.remove());
     const S = HV_STATE, n = S && S.cur, c = n && n.main ? n.clamp : null;
     if(!c || !n.move || !hvAnnId()) return;
-    const at = new Map();
+    const at = new Map(), rd = {}, rings = new Map();
     CLAMP_K.forEach(K=>{
       if(!(K.ch in c)) return;
       const L = n.clampSq && n.clampSq[K.ch];
+      if(L && L.length) rd[K.ch] = hvCkRead(S, n, K.ch);          // (2026-11-30) the piece in trouble vs a square in the line
       (L && L.length ? L.map(nbAlgIdx) : [n.move.to]).forEach(i=>{ if(!at.has(i)) at.set(i, []); at.get(i).push(K); });
     });
     at.forEach((Ks, i)=>{
@@ -57185,9 +58261,45 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(!sq) return;
       const box = hvEl('span', 'hv-sq-ck'+(Ks.length > 2 ? ' is-many' : ''));
       box.setAttribute('aria-hidden', 'true');          // the move list's discs carry the names
-      Ks.forEach(K=>{ const t = hvClampIsT(n, K.ch), d = hvEl('span', 'hv-sq-ckd'+(t ? ' is-theirs' : ''), K.ch); d.dataset.ck = K.ch; if(t) d.style.setProperty('--cw', K.color); else d.style.background = K.color; box.appendChild(d); });
+      Ks.forEach(K=>{
+        const t = hvClampIsT(n, K.ch), r = rd[K.ch], kind = r && r.kind ? (r.piece.indexOf(i) >= 0 ? 'piece' : 'line') : '';
+        const d = hvEl('span', 'hv-sq-ckd'+(t ? ' is-theirs' : '')+(kind==='line' ? ' is-line' : kind==='piece' ? ' is-piece' : ''), K.ch);
+        d.dataset.ck = K.ch; if(t) d.style.setProperty('--cw', K.color); else d.style.background = K.color;
+        if(kind==='piece' && !rings.has(i)) rings.set(i, K);
+        box.appendChild(d);
+      });
       sq.appendChild(box);
     });
+    // the piece a letter is about: ringed in the letter's color (an empty square never is)
+    rings.forEach((K, i)=>{
+      const sq = hvBoardEl.querySelector('.sq[data-idx="'+i+'"]');
+      if(!sq) return;
+      const r = hvEl('span', 'hv-sq-ckr');
+      r.setAttribute('aria-hidden', 'true');
+      r.dataset.ck = K.ch;
+      r.style.setProperty('--cw', K.color);
+      sq.appendChild(r);
+    });
+  }
+  // a letter of the move on the board, read (ckRead): which of its squares holds the piece in trouble, its kind and mechanism
+  function hvCkRead(S, n, ch){
+    try{
+      if(!S || !S.game || !n || !n.main || !n.ply || !n.clamp || !(ch in n.clamp)) return null;
+      return ckRead(S.game, hvClampIsT(n, ch) ? 'theirs' : 'mine', n.ply, ch, String(n.clamp[ch] || '').trim(), (n.clampSq && n.clampSq[ch]) || []);
+    }catch(e){ return null; }
+  }
+  // the letter card's link: Game History's CLAMP tab at the letter's view, the moments of that mechanism (this period's, else the
+  // days before, else All)
+  function ckFromReview(f){
+    hvLcClose();
+    showView('history');
+    ghoSetView('clamp');
+    ctFlt({ v:f.ch });
+    const fid = 'ckt|'+f.mech+'|cur';
+    if(CT.model && CT.model.D){
+      if(!ckMomList(f).length && CT.flt.p!=='all'){ const q = Object.assign({}, f, { per:'prior' }); if(ckMomList(q).length) f = q; else ctFlt({ p:'all' }); }
+    }
+    ckSetMoments(f, fid);
   }
   /* ---- the letter card (2026-11-28, the user: "tapping the note and tapping the letter, and a note appears. That way, a lot
      of ambiguity can be erased"; an L on the knight on d5 read as "the knight is loose" when the slip was the knight leaving
@@ -57234,12 +58346,23 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         const r = out ? S.main[n.ply - 1 + (hvMoveMine(n) ? 1 : 2)] : null;          // (their next move, as ctTheyOut reads it)
         how = r && r.move ? hvNodeLabel(r) : '';
       }
-      return { K, t, note:String(n.clamp[ch] || '').trim(), L, dz, out, how };
+      const rd = hvCkRead(S, n, ch);
+      // (2026-11-30) a passed-up chance: did the other side's reply fix it in time, or leave it (ckFixOf; no review: the board)
+      if(rd && rd.kind==='passed'){
+        let f = 'n';
+        try{ f = ckFixOf(S.game, n.ply, false); }catch(e){ f = 'n'; }
+        if(f==='x') f = rd.fixB;
+        out = f==='fixed' ? (t ? 'You fixed it in time' : 'They fixed it in time') : f==='left' ? (t ? 'You left it' : 'They left it') : '';
+        const rp = out ? S.main[n.ply] : null;
+        how = rp && rp.move ? hvNodeLabel(rp) : '';
+      }
+      return { K, t, note:String(n.clamp[ch] || '').trim(), L, dz, out, how, rd };
     });
   }
   function hvLcFill(el, S, n, rows){
     const rl = hvLcRl(), lab = hvNodeLabel(n);
     el.textContent = '';
+    el.classList.toggle('is-multi', rows.length > 1);          // (2026-11-30: a phone's card of several letters leaves the mechanism lines to each circle's own card)
     el.setAttribute('aria-label', 'CLAMP '+(rows.length > 1 ? 'letters' : 'letter')+' on '+lab);
     const head = hvEl('div', 'hv-lc-head'), x = hvEl('button', 'hv-lc-x', '\u00d7');
     head.appendChild(hvEl('span', 'hv-lc-mv', lab));
@@ -57265,8 +58388,28 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(r.note) hvComText(p, r.note, -1);
       else p.textContent = !rl && !r.dz ? 'No note: marked by hand.' : 'No note.';
       sec.appendChild(p);
-      sec.appendChild(hvEl('div', 'hv-lc-sq', r.L.length ? (r.L.length > 1 ? 'Squares: ' : 'Square: ')+r.L.join(', ')
-        : 'No square named: the circle is on the piece that moved, '+idxToAlg(n.move.to)));
+      const rd = r.rd, B = rd && rd.kind ? (()=>{ try{ return ckGame(S.game).st[n.ply].board; }catch(e){ return null; } })() : null;
+      const pc = (i)=> idxToAlg(i)+(B && B[i] ? ' ('+CK_PN[B[i].type]+')' : '');
+      sec.appendChild(hvEl('div', 'hv-lc-sq', !r.L.length ? 'No square named: the circle is on the piece that moved, '+idxToAlg(n.move.to)
+        : B && (rd.piece.length || rd.line.length) ? [rd.piece.length ? (rd.piece.length > 1 ? 'Pieces: ' : 'Piece: ')+rd.piece.slice().sort((a, b)=> idxToAlg(a) < idxToAlg(b) ? -1 : 1).map(pc).join(', ') : '', rd.line.length ? 'In the line: '+rd.line.map(idxToAlg).sort().join(', ') : ''].filter(Boolean).join(' \u00b7 ')
+        : (r.L.length > 1 ? 'Squares: ' : 'Square: ')+r.L.join(', ')));
+      // (2026-11-30) how it happened, read here (never saved), and the way to every slip like it in the CLAMP tab
+      const kd = rd || hvCkRead(S, n, r.K.ch);
+      if(kd){
+        const ml = hvEl('div', 'hv-lc-mech');
+        ml.append(hvEl('span', 'hv-lc-mk', 'Mechanism: '), document.createTextNode(kd.kind ? ckMechName(r.K.ch, kd.mech)+' \u00b7 '+ckKindWord(kd.kind) : 'can\u2019t tell (marked by hand, nothing of this letter on its squares)'));
+        sec.appendChild(ml);
+        if(kd.kind && !rl){          // (on the same line, shorter on a phone's board, so a card of two letters still fits beside its circle)
+          ml.appendChild(document.createTextNode(' \u00b7 '));
+          const a = hvEl('button', 'hv-lc-ckl');
+          a.append(hvEl('span', 'hv-lc-lw', 'All '+r.K.what), hvEl('span', 'hv-lc-ls', 'All'), document.createTextNode(' in CLAMP'));
+          a.type = 'button';
+          a.setAttribute('aria-label', 'All '+(r.t ? 'their' : 'your')+' slips like it in the CLAMP tab: '+ckMechName(r.K.ch, kd.mech)+', '+ckKindWord(kd.kind).toLowerCase());
+          const f = { side:r.t ? 'theirs' : 'mine', ch:r.K.ch, kind:kd.kind, mech:kd.mech, per:'cur' };
+          a.addEventListener('click', (e)=>{ e.stopPropagation(); ckFromReview(f); });
+          ml.appendChild(a);
+        }
+      }
       if(r.out) sec.appendChild(hvEl('div', 'hv-lc-out', r.out+(r.how ? ' ('+r.how+')' : '')));
       el.appendChild(sec);
     });
@@ -57343,7 +58486,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(!S || n!==C.node || !hvViewActive() || pxPlaying() || hvCalcOn()){ hvLcClose(); return; }
     const chs = hvLcChs(n, C.kb ? null : C.idx);
     if(!chs.length){ hvLcClose(); return; }
-    const rows = hvLcRows(S, n, chs), key = JSON.stringify([chs, rows.map(r=> [r.t, r.note, r.L, r.dz, r.out, r.how])]);
+    const rows = hvLcRows(S, n, chs), key = JSON.stringify([chs, rows.map(r=> [r.t, r.note, r.L, r.dz, r.out, r.how, r.rd ? [r.rd.kind, r.rd.mech, r.rd.piece, r.rd.line] : null])]);
     C.chs = chs;
     if(C.kb) C.idx = hvLcSqOf(n, chs[0])[0];
     if(key!==C.key){ C.key = key; hvLcFill(C.el, S, n, rows); }
