@@ -10504,37 +10504,53 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     .ga-reccn{ font-size:18px; }
   }
   #ga-opp .ga-opsm{ margin:0; }
-  .ga-endr{ display:grid; grid-template-columns:64px minmax(0,1fr); align-items:center; gap:4px 12px; }
+  /* How games end: two donuts (the user, 2026-11-30: "more like a pie chart, circular ... having it circular makes it even stand out
+     even more"): Lost by and Won by side by side (stacked when the card is narrow), a ring with small gaps between its parts, the total
+     in the middle, the key beside it (each line a button: its games). Hover or focus lights a part and its key line together */
+  .ga-dns{ display:flex; flex-wrap:wrap; gap:14px 16px; }
+  .ga-endr{ flex:1 1 236px; min-width:0; display:flex; flex-direction:column; gap:6px; container-type:inline-size; }
   .ga-endh{ font-weight:700; font-size:13.5px; }
-  .ga-endc{ grid-column:2; margin:0; font-size:13.5px; line-height:1.6; }
-  .ga-endk{ white-space:nowrap; }
-  /* How games end: a color of its own for each kind (the user, 2026-11-26: "Different colors are the best way for me to see the
-     differences"). Losses lean warm (red, orange, pink, and one purple: on time), wins cool (green, teal, blue, violet); the loss purple
-     and the win violet share a hue, so each row's own key names its parts. The old patterns stay on top, faint, as a second cue. Every
-     color 3:1 on the card, every pair apart in normal vision and as protan / deutan see it (kit analytics/t_colors) */
-  :is(.ga-kbar, .ga-sw){ --ga-lm:#8e2420; --ga-lr:#c06a12; --ga-lt:#4b2a8c; --ga-ll:#bf3f95; --ga-wm:#1d6427; --ga-wr:#0a918a; --ga-wt:#1f55a8; --ga-wl:#8a63e0;
-    --ga-kp:color-mix(in srgb, var(--surface) 40%, transparent); }
-  :root[data-skin="hustler"] :is(.ga-kbar, .ga-sw), :root[data-skin="gameboy"] :is(.ga-kbar, .ga-sw){ --ga-lm:#7a1c19; --ga-lr:#a65a0a; --ga-ll:#b8358c; --ga-wm:#164d1f; --ga-wr:#077d76; }      /* their gray-green cards: deeper, still 3:1 */
+  .ga-dnw{ display:grid; grid-template-columns:auto max-content; justify-content:start; align-items:center; gap:12px; }
+  .ga-dn{ position:relative; width:clamp(96px, calc(100cqi - 124px), 168px); aspect-ratio:1; }          /* the same size side by side: the key's room kept */
+  .ga-dn svg{ display:block; width:100%; height:100%; overflow:visible; }
+  .ga-dnc{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.15; text-align:center; pointer-events:none; }
+  .ga-dnn{ font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; color:var(--ink); }
+  .ga-dnt{ font-size:12.5px; color:var(--ink-soft); }
+  .ga-dnsl{ cursor:pointer; transform-origin:0 0; transition:opacity .15s ease, transform .15s ease; }
+  .ga-dnsl:focus{ outline:none; }
+  .ga-dnw.is-hot .ga-dnsl:not(.is-hot){ opacity:.35; }
+  .ga-dnsl.is-hot{ transform:scale(1.07); }
+  .ga-endc{ margin:0; display:flex; flex-direction:column; align-items:flex-start; gap:2px; font-size:13.5px; }
+  .ga-endc .ga-b{ display:grid; grid-template-columns:15px auto; align-items:center; margin-left:-5px; padding:2px 8px 2px 5px; border-radius:6px; line-height:1.3; text-align:left; text-decoration:none; }
+  .ga-endc .ga-b.is-hot{ background:color-mix(in srgb, var(--ink) 9%, transparent); }
+  .ga-dnq{ grid-column:2; }
+  .ga-dnv{ font-weight:700; text-decoration:underline; text-underline-offset:2px; }
+  .ga-dnp{ color:var(--ink-soft); }
+  @media (prefers-reduced-motion:reduce){ .ga-dnsl{ transition:none; } }
+  /* a color for each kind (the user, 2026-11-26: "Different colors are the best way for me to see the differences"). Losses lean warm
+     (red, orange, pink, and one purple: on time), wins cool (green, teal, blue, violet); the loss purple and the win violet share a hue,
+     so each donut's own key names its parts. Every color 3:1 on the card, every pair apart in normal vision and as protan / deutan see
+     it (kit analytics/t_colors); the key's chips are exactly the parts' colors */
+  .ga-dnw{ --ga-lm:#8e2420; --ga-lr:#c06a12; --ga-lt:#4b2a8c; --ga-ll:#bf3f95; --ga-wm:#1d6427; --ga-wr:#0a918a; --ga-wt:#1f55a8; --ga-wl:#8a63e0; }
+  :root[data-skin="hustler"] .ga-dnw, :root[data-skin="gameboy"] .ga-dnw{ --ga-lm:#7a1c19; --ga-lr:#a65a0a; --ga-ll:#b8358c; --ga-wm:#164d1f; --ga-wr:#077d76; }      /* their gray-green cards: deeper, still 3:1 */
   @media (prefers-color-scheme: dark){
-    :root:not([data-theme="light"]) :is(.ga-kbar, .ga-sw){ --ga-lm:#e8584a; --ga-lr:#f8b27a; --ga-lt:#8f7ad6; --ga-ll:#f78fd0; --ga-wm:#52b85f; --ga-wr:#7fe0d4; --ga-wt:#4687dc; --ga-wl:#b7a3f5; }
+    :root:not([data-theme="light"]) .ga-dnw{ --ga-lm:#e8584a; --ga-lr:#f8b27a; --ga-lt:#8f7ad6; --ga-ll:#f78fd0; --ga-wm:#52b85f; --ga-wr:#7fe0d4; --ga-wt:#4687dc; --ga-wl:#b7a3f5; }
   }
-  :root[data-theme="dark"] :is(.ga-kbar, .ga-sw), :root[data-skin="outerspace"] :is(.ga-kbar, .ga-sw){ --ga-lm:#e8584a; --ga-lr:#f8b27a; --ga-lt:#8f7ad6; --ga-ll:#f78fd0; --ga-wm:#52b85f; --ga-wr:#7fe0d4; --ga-wt:#4687dc; --ga-wl:#b7a3f5; }
-  .gho-bar.ga-kbar{ max-width:none; gap:2px; }
-  .ga-kbar.is-l, .ga-sw.is-l{ --c0:var(--ga-lm); --c1:var(--ga-lr); --c2:var(--ga-lt); --c3:var(--ga-ll); }
-  .ga-kbar.is-w, .ga-sw.is-w{ --c0:var(--ga-wm); --c1:var(--ga-wr); --c2:var(--ga-wt); --c3:var(--ga-wl); }
+  :root[data-theme="dark"] .ga-dnw, :root[data-skin="outerspace"] .ga-dnw{ --ga-lm:#e8584a; --ga-lr:#f8b27a; --ga-lt:#8f7ad6; --ga-ll:#f78fd0; --ga-wm:#52b85f; --ga-wr:#7fe0d4; --ga-wt:#4687dc; --ga-wl:#b7a3f5; }
+  .ga-dnw.is-l{ --c0:var(--ga-lm); --c1:var(--ga-lr); --c2:var(--ga-lt); --c3:var(--ga-ll); }
+  .ga-dnw.is-w{ --c0:var(--ga-wm); --c1:var(--ga-wr); --c2:var(--ga-wt); --c3:var(--ga-wl); }
   /* won by checkmate keeps the skin's own win color (the card's Ended in bars say won in it), no other kind takes it: Bauhaus wins in
      blue (checkmate and on time swap colors), Outer Space and Rose at night in teal / mint (checkmate and resignation swap) */
-  :root[data-skin="bauhaus"] :is(.ga-kbar, .ga-sw).is-w{ --c0:var(--ga-wt); --c2:var(--ga-wm); }
-  :root[data-skin="outerspace"] :is(.ga-kbar, .ga-sw).is-w{ --c0:var(--ga-wr); --c1:var(--ga-wm); }
+  :root[data-skin="bauhaus"] .ga-dnw.is-w{ --c0:var(--ga-wt); --c2:var(--ga-wm); }
+  :root[data-skin="outerspace"] .ga-dnw.is-w{ --c0:var(--ga-wr); --c1:var(--ga-wm); }
   @media (prefers-color-scheme: dark){
-    :root[data-skin="rose"]:not([data-theme="light"]) :is(.ga-kbar, .ga-sw).is-w{ --c0:var(--ga-wr); --c1:var(--ga-wm); }
+    :root[data-skin="rose"]:not([data-theme="light"]) .ga-dnw.is-w{ --c0:var(--ga-wr); --c1:var(--ga-wm); }
   }
-  :root[data-skin="rose"][data-theme="dark"] :is(.ga-kbar, .ga-sw).is-w{ --c0:var(--ga-wr); --c1:var(--ga-wm); }
-  .ga-sw{ display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
-  .ga-kbar .ga-k0, .ga-sw.ga-k0{ --c:var(--c0); background:var(--c); }
-  .ga-kbar .ga-k1, .ga-sw.ga-k1{ --c:var(--c1); background:repeating-linear-gradient(135deg, transparent 0 3px, var(--ga-kp) 3px 4px) var(--c); }
-  .ga-kbar .ga-k2, .ga-sw.ga-k2{ --c:var(--c2); background:radial-gradient(circle, var(--ga-kp) .8px, transparent 1.2px) 0 0 / 4px 4px var(--c); }
-  .ga-kbar .ga-k3, .ga-sw.ga-k3{ --c:var(--c3); background:repeating-linear-gradient(90deg, transparent 0 3px, var(--ga-kp) 3px 4px) var(--c); }
+  :root[data-skin="rose"][data-theme="dark"] .ga-dnw.is-w{ --c0:var(--ga-wr); --c1:var(--ga-wm); }
+  .ga-sw{ display:inline-block; width:10px; height:10px; border-radius:2px; }
+  .ga-dnw .ga-k0{ --c:var(--c0); } .ga-dnw .ga-k1{ --c:var(--c1); } .ga-dnw .ga-k2{ --c:var(--c2); } .ga-dnw .ga-k3{ --c:var(--c3); }
+  .ga-dnsl{ fill:var(--c); }
+  .ga-sw{ background:var(--c); }
   .ga-acb{ display:flex; flex-direction:column; gap:4px; min-width:0; }
   .ga-acr{ display:grid; grid-template-columns:minmax(92px,auto) 44px minmax(94px,auto) minmax(70px,auto) minmax(0,1fr); align-items:baseline; gap:4px 12px; font-size:13.5px; }
   .ga-acr.is-thin .ga-acv{ color:var(--ink-soft); }
@@ -10622,8 +10638,6 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   @media (max-width:640px){
     .ga-r4{ grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"l s" "b b" "n x"; row-gap:2px; padding:4px 0; }
     .ga-r4l{ grid-area:l; } .ga-r4s{ grid-area:s; } .ga-r4b{ grid-area:b; } .ga-r4n{ grid-area:n; text-align:left; } .ga-r4x{ grid-area:x; }
-    .ga-endr{ grid-template-columns:minmax(0,1fr); }
-    .ga-endc{ grid-column:1; }
     .ga-acr{ grid-template-columns:minmax(0,1fr) 44px 96px; row-gap:0; padding:3px 0; }
     .ga-acg{ grid-column:1; grid-row:2; }
     .ga-acx{ grid-column:2 / -1; grid-row:2; }
@@ -47573,20 +47587,39 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     md.say['ga-end'] = C[0] || { t:fb, kind:'fact', bold:false };
   }
-  // a stacked bar of how games ended (a color for each kind, its old pattern faint on top); its parts open their games by mouse or touch
-  function gaKBar(parts, label, fid, cls){
-    const b = ghEl('span', 'gho-bar is-live ga-bar ga-kbar '+cls);
-    b.setAttribute('role', 'img');
-    b.setAttribute('aria-label', label);
+  // a donut of how games ended (a color for each kind, small gaps between the parts; 0 degrees at the top, clockwise in the key's
+  // order): its parts open their games by mouse or touch (the key beside it holds the same games as buttons, for the keys). A part too
+  // small to see keeps a hairline (its key line is there all the same)
+  function gaDonut(parts, fid){
+    const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'), R = 49, r = 31, GAP = 1.6;
+    sv.setAttribute('viewBox', '-50 -50 100 100'); sv.setAttribute('aria-hidden', 'true'); sv.setAttribute('focusable', 'false');
+    const live = parts.filter(p=> p[1] > 0), tot = live.reduce((t, p)=> t + p[1], 0), pt = (a, q)=> (q*Math.sin(a)).toFixed(3)+' '+(-q*Math.cos(a)).toFixed(3);
+    let at = 0;
     parts.forEach(([k, v, patch], i)=>{
       if(!v) return;
-      const s = ghEl('button', 'gho-seg ga-k'+i);
-      s.type = 'button'; s.tabIndex = -1; s.setAttribute('aria-hidden', 'true');
-      s.style.flexGrow = String(v);
-      s.dataset.act = 'go'; s.dataset.q = JSON.stringify(patch); s.dataset.fid = fid+'|'+k;
-      b.appendChild(s);
+      const sw = 2*Math.PI*v/tot, mid = at + sw/2, ho = Math.max(sw/2 - GAP/2/R, 0.3/R), hi = Math.max(sw/2 - GAP/2/r, 0.3/r);
+      at += sw;
+      const d = live.length===1 ? 'M'+pt(0, R)+'A'+R+' '+R+' 0 1 1 '+pt(Math.PI, R)+'A'+R+' '+R+' 0 1 1 '+pt(0, R)+'ZM'+pt(0, r)+'A'+r+' '+r+' 0 1 0 '+pt(Math.PI, r)+'A'+r+' '+r+' 0 1 0 '+pt(0, r)+'Z'
+        : 'M'+pt(mid - ho, R)+'A'+R+' '+R+' 0 '+(2*ho > Math.PI ? 1 : 0)+' 1 '+pt(mid + ho, R)+'L'+pt(mid + hi, r)+'A'+r+' '+r+' 0 '+(2*hi > Math.PI ? 1 : 0)+' 0 '+pt(mid - hi, r)+'Z';
+      const e = document.createElementNS(NS, 'path');
+      e.setAttribute('d', d); e.setAttribute('fill-rule', 'evenodd'); e.setAttribute('class', 'ga-dnsl ga-k'+i); e.setAttribute('tabindex', '-1');
+      e.dataset.k = k; e.dataset.n = String(v); e.dataset.q = JSON.stringify(patch); e.dataset.fid = fid+'|'+k;
+      sv.appendChild(e);
     });
-    return b;
+    const go = (s)=>{ let p = null; try{ p = JSON.parse(s.dataset.q); }catch(err){ p = null; } if(p && typeof p==='object') gaApply(p, s.dataset.fid || ''); };
+    sv.addEventListener('click', (e)=>{ const s = e.target.closest('.ga-dnsl'); if(s) go(s); });
+    sv.addEventListener('keydown', (e)=>{ const s = e.target.closest('.ga-dnsl'); if(!s || (e.key!=='Enter' && e.key!==' ')) return; e.preventDefault(); go(s); });
+    return sv;
+  }
+  // a part and its key line lit together: the pointer over either, or the keyboard's focus on either (no motion loop: one step)
+  function gaDnWire(w){
+    const kOf = (t)=>{ const e = t && t.closest ? t.closest('[data-k]') : null; return e && w.contains(e) ? e.dataset.k : ''; };
+    const hot = (k)=>{ w.classList.toggle('is-hot', !!k); w.querySelectorAll('[data-k]').forEach(e=> e.classList.toggle('is-hot', !!k && e.dataset.k===k)); };
+    const rest = ()=> hot(w.contains(document.activeElement) ? kOf(document.activeElement) : '');
+    w.addEventListener('pointerover', (e)=>{ const k = kOf(e.target); if(k) hot(k); else rest(); });
+    w.addEventListener('pointerleave', rest);
+    w.addEventListener('focusin', (e)=> hot(kOf(e.target)));
+    w.addEventListener('focusout', (e)=>{ if(!w.contains(e.relatedTarget)) hot(''); });
   }
   function gaDrawEnd(md, frag){
     const K = md.end, c = gaCard('ga-end', 'How do my games end?', ''), top = ghEl('div', 'ga-num'), wds = 'in '+gaWinWords(md.v);
@@ -47601,28 +47634,39 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     gaSay(c, md.say['ga-end']);
     const x = gaX(c);
     if(!md.W.length){ frag.appendChild(c); return; }
-    // won by / lost by: one bar and the counts (each a button), in the same order, a swatch each
-    [['loss', K.L, K.nL, 'Lost by', 1, 'is-l'], ['win', K.Wn, K.nWin, 'Won by', 0, 'is-w']].forEach(([res, box, tot, head, wi, cls])=>{
+    // lost by / won by: a donut each, the total in the middle, its key beside it (each line a button: its games), in the same order
+    const dns = ghEl('div', 'ga-dns');
+    [['loss', K.L, 'Lost by', 1, 'is-l', ['loss', 'losses']], ['win', K.Wn, 'Won by', 0, 'is-w', ['win', 'wins']]].forEach(([res, box, head, wi, cls, wd])=>{
       const ks = GA_ENDO.filter(k=> box[k]);
       if(!ks.length) return;
-      const r = ghEl('div', 'ga-endr'), parts = GA_ENDO.map(k=> [k, box[k], gaEndPatch(res, k)]);
+      const n = ks.reduce((t, k)=> t + box[k], 0), r = ghEl('div', 'ga-endr'), w = ghEl('div', 'ga-dnw '+cls), dn = ghEl('div', 'ga-dn'), mid = ghEl('div', 'ga-dnc');
       r.dataset.res = res;
       r.appendChild(ghEl('span', 'ga-endh', head));
-      r.appendChild(gaKBar(parts, head+': '+ks.map(k=> box[k]+' '+GA_ENDK[k][wi]).join(', '), 'end|'+res+'|bar', cls));
-      const p = ghEl('p', 'ga-endc');
-      ks.forEach((k, i)=>{
-        if(i) p.appendChild(document.createTextNode(' \u00b7 '));
-        const w = ghEl('span', 'ga-endk');
-        w.appendChild(ghEl('span', 'ga-sw ga-k'+GA_ENDO.indexOf(k)+' '+cls));
-        w.appendChild(document.createTextNode(GA_ENDK[k][wi]+' '));
-        const b = gaGo(box[k], gaEndPatch(res, k), 'end|'+res+'|'+k, gaOpenLab(box[k], res==='loss' ? 'you lost '+GA_ENDK[k][3] : 'you won '+GA_ENDK[k][4], wds));
+      w.setAttribute('role', 'group');
+      w.setAttribute('aria-label', head+': '+ks.map(k=> box[k]+' '+GA_ENDK[k][wi]).join(', '));
+      dn.appendChild(gaDonut(GA_ENDO.map(k=> [k, box[k], gaEndPatch(res, k)]), 'end|'+res+'|bar'));
+      mid.appendChild(ghEl('span', 'ga-dnn', n.toLocaleString('en-US')));
+      mid.appendChild(ghEl('span', 'ga-dnt', wd[n===1 ? 0 : 1]));
+      dn.appendChild(mid);
+      w.appendChild(dn);
+      const p = ghEl('div', 'ga-endc');
+      ks.forEach(k=>{
+        const b = gaGo('', gaEndPatch(res, k), 'end|'+res+'|'+k, gaOpenLab(box[k], res==='loss' ? 'you lost '+GA_ENDK[k][3] : 'you won '+GA_ENDK[k][4], wds)), q = ghEl('span', 'ga-dnq');
+        b.textContent = '';
+        b.appendChild(ghEl('span', 'ga-sw ga-k'+GA_ENDO.indexOf(k)));
+        b.appendChild(ghEl('span', 'ga-dnl', GA_ENDK[k][wi]));
+        q.appendChild(ghEl('span', 'ga-dnv', box[k].toLocaleString('en-US')));
+        q.appendChild(ghEl('span', 'ga-dnp', ' \u00b7 '+Math.round(100*box[k]/n)+'%'));
+        b.appendChild(q);
         b.dataset.n = String(box[k]); b.dataset.k = k;
-        w.appendChild(b);
-        p.appendChild(w);
+        p.appendChild(b);
       });
-      r.appendChild(p);
-      x.appendChild(r);
+      w.appendChild(p);
+      gaDnWire(w);
+      r.appendChild(w);
+      dns.appendChild(r);
     });
+    if(dns.firstChild) x.appendChild(dns);
     // drawn by: one line of counts, kinds with none left out
     const dk = GA_DRAWK.filter(([k])=> K.D[k]);
     if(dk.length){
