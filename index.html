@@ -10432,6 +10432,17 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   button.ga-recsv{ cursor:pointer; }
   .ga-recs .ga-recsl{ font-size:12.5px; line-height:1.3; color:var(--ink-soft); white-space:nowrap; }
   .ga-recf{ margin:0; font-size:12.5px; line-height:1.5; color:var(--ink-soft); }
+  /* as White / as Black: in the card's free room on the right; a line of its own on phones */
+  .ga-recc{ margin-left:auto; align-self:center; display:grid; grid-template-columns:auto auto minmax(96px, 170px) auto; align-items:center; gap:10px 14px; }
+  .ga-reccl{ font-size:12.5px; line-height:1.2; color:var(--ink-soft); white-space:nowrap; }
+  .ga-reccn{ font-size:20px; font-weight:700; line-height:1.1; color:var(--ink); white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .ga-reccn .ga-b{ color:var(--ink); text-decoration-thickness:1px; text-underline-offset:4px; }
+  .ga-reccd{ margin:0 5px; font-weight:300; color:var(--ink-soft); }
+  .ga-reccz{ color:color-mix(in srgb, var(--ink-soft) 70%, transparent); }
+  .ga-recc .gho-bar{ width:100%; height:8px; gap:2px; border-radius:min(var(--rb-r), 4px); overflow:hidden; }
+  .ga-reccs{ font-size:14px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .ga-recc0{ grid-column:span 3; font-size:12.5px; color:var(--ink-soft); }
+  :root[data-skin="bauhaus"] .ga-recc .gho-bar{ border-radius:0; }
   .ga-recf .ga-b{ color:var(--ink); font-weight:600; }
   .ga-rece{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
   .ga-rece .ga-receh{ margin:0; font-size:19px; font-weight:700; line-height:1.3; color:var(--ink); }
@@ -10452,6 +10463,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     .ga-recd{ font-size:34px; }
     .ga-recs .ga-recsv{ font-size:26px; }
     .ga-recf2{ display:block; margin-top:4px; }
+    .ga-recc{ flex:0 0 100%; margin-left:0; grid-template-columns:auto auto minmax(48px, 1fr) auto; gap:8px 12px; }
+    .ga-reccn{ font-size:18px; }
   }
   #ga-opp .ga-opsm{ margin:0; }
   .ga-endr{ display:grid; grid-template-columns:64px minmax(0,1fr); align-items:center; gap:4px 12px; }
@@ -44172,13 +44185,14 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // the last; most games first, then the one played last; two at most)
   function gaRecModel(base, v){
     const u = ghMe(), now = gaNow(), W = GA_REC_WINS.map(w=> ({ v:w[0], from:now - w[3]*864e5, t:gaT() })), cur = W.find(x=> x.v===v) || W[0];
-    const R = new Map(), first = W[W.length - 1].from;
+    const R = new Map(), first = W[W.length - 1].from, C = { white:gaT(), black:gaT() };
     base.forEach(g=>{
       if(!gaInBase(g)) return;
       const at = Number(g.createdAt) || 0;
       if(at < first) return;
       const e = gaEntry(g, u, at);
       W.forEach(x=>{ if(at >= x.from) gaAdd(x.t, e.res); });
+      if(at >= cur.from) gaAdd(C[e.color], e.res);          // as White / as Black, in the window shown
       if(at >= cur.from && g.rated){ const k = e.site+'|'+e.speed; if(!R.has(k)) R.set(k, []); R.get(k).push(e); }
     });
     const rt = Array.from(R.values()).map(L=>{
@@ -44189,7 +44203,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       else if(typeof P1.mine.ratingDiff==='number' && P1.mine.rating!=null && isFinite(Number(P1.mine.rating))) end = Number(P1.mine.rating) + P1.mine.ratingDiff;
       return { site:a.site, speed:a.speed, n:L.length, start, end, last:b.at };
     }).filter(r=> isFinite(r.start) && r.end!=null).sort((a, b)=> b.n - a.n || b.last - a.last).slice(0, 2);
-    return { v:cur.v, now, W, cur, rt, part:gaPartialAt(gaLoaded(), cur.from) };
+    return { v:cur.v, now, W, cur, rt, C, part:gaPartialAt(gaLoaded(), cur.from) };
   }
   // from when it counts: "9:00 AM yesterday", else "Thu, Nov 26, 9:00 AM" (this device's time)
   function gaRecSince(from, now){
@@ -44210,7 +44224,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(c.hidden!==!show) c.hidden = !show;
     if(!show){ GA_REC.sig = ''; return; }
     const K = gaRecModel(base, GA_REC.v), t = K.cur.t, w = gaRecWin(K.v), words = 'in '+w[2];
-    const sig = [GH_UI.site, K.v, K.now, gaRecWords(K), JSON.stringify(K.rt), K.part ? 1 : 0].join('|');
+    const sig = [GH_UI.site, K.v, K.now, gaRecWords(K), JSON.stringify(K.rt), JSON.stringify(K.C), K.part ? 1 : 0].join('|');
     if(sig===GA_REC.sig && c.firstChild) return;
     GA_REC.sig = sig;
     const fa = document.activeElement, fid = fa && c.contains(fa) && fa.dataset ? fa.dataset.fid || '' : '', frag = document.createDocumentFragment();
@@ -44275,6 +44289,27 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         const q = patch(Object.assign({ speed:r.speed, rated:'rated' }, GH_UI.site==='all' ? { site:r.site==='cc' ? 'chesscom' : 'lichess' } : {}));
         stat(gaSign(d), pw+' '+r.start+' \u2192 '+r.end, q, 'rec|rt|'+r.site+'|'+r.speed, gaOpenLab(r.n, 'rated, '+pw, words)+': your rating '+r.start+' to '+r.end).dataset.k = 'rt|'+r.site+'|'+r.speed;
       });
+      // as White and as Black (2026-11-30, the user: "I don't see what was my record as black and white ... in that white space ... display
+      // the win-loss rate with the colors"): each row its won-drawn-lost (each number opens those games), a results bar and the score
+      const cb = ghEl('div', 'ga-recc');
+      cb.setAttribute('role', 'group');
+      cb.setAttribute('aria-label', 'By color in '+w[2]);
+      [['white', 'As White'], ['black', 'As Black']].forEach(([col, lab])=>{
+        const x = K.C[col], Lc = col==='white' ? 'White' : 'Black';
+        const l = ghEl('span', 'ga-reccl', lab);
+        cb.appendChild(l);
+        if(!x.n){ const z = ghEl('span', 'ga-recc0', 'no games'); cb.appendChild(z); return; }
+        const nums = ghEl('span', 'ga-reccn');
+        [['W', 'win', 'you won'], ['D', 'draw', 'you drew'], ['L', 'loss', 'you lost']].forEach(([key, r, ow], i)=>{
+          if(i){ const d = ghEl('span', 'ga-reccd', '\u2013'); d.setAttribute('aria-hidden', 'true'); nums.appendChild(d); }
+          const v = x[key];
+          nums.appendChild(v ? gaGo(v, patch({ color:col, result:r }), 'rec|col|'+col+'|'+r, gaOpenLab(v, ow+' as '+Lc, words)) : ghEl('span', 'ga-reccz', '0'));
+        });
+        cb.appendChild(nums);
+        cb.appendChild(gaBar(x, patch({ color:col }), gaBarLab(lab, x), 'rec|colbar|'+col));
+        cb.appendChild(ghEl('span', 'ga-reccs', Math.round(gaSc(x)*100)+'%'));
+      });
+      body.appendChild(cb);
       frag.appendChild(body);
       // from when it counts, and what doesn't change it
       const f = ghEl('p', 'ga-recf');
