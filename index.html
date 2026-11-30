@@ -10032,6 +10032,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .ga-chips .toggle.active .ghv-chip-n{ opacity:1; }
   .ga-body{ display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:start; }
   @media (min-width:960px){ .ga-body{ grid-template-columns:repeat(2, minmax(0,1fr)); } .ga-wide{ grid-column:1 / -1; } }
+  .ga-body > .ga-rec{ grid-column:1 / -1; }          /* Your record among the cards, full width (2026-11-30) */
   .ga-qh{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; }
   .ga-fold{ display:inline-flex; align-items:center; gap:8px; font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-align:left; }
   .ga-fold-i{ flex:0 0 auto; width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent; border-top:6px solid currentColor; }
@@ -44627,6 +44628,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     empty.hidden = !em || !em.t;
     src.hidden = !!em;
     if(em){
+      gaRecHome();
       body.textContent = '';
       if(!em.t) return;
       empty.appendChild(ghEl('p', 'ct-k', 'Analytics'));
@@ -44639,8 +44641,19 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     else GA_DRAW_CARDS.forEach(([id, fn])=>{ GA.pd = !!md.partial; try{ fn(md, frag); }catch(e){ try{ console.warn('Analytics card '+id, e); }catch(e2){} } });
     GA.pd = false;
     frag.querySelectorAll('.ga-q').forEach(gaApplyFold);
+    gaRecHome();
     body.textContent = '';
     body.appendChild(frag);
+    gaRecPlace();
+  }
+  // Your record sits right under What stands out (the top when that card isn't drawn, and on Blunder Forensics); it goes back home above
+  // the Window and Speed chips while the cards are drawn again, so clearing them never drops it (the user's order, 2026-11-30)
+  function gaRecHome(){ const rc = document.getElementById('ga-rec'), rows = document.getElementById('ga-rows'); if(rc && rows && rc.nextElementSibling!==rows) rows.before(rc); }
+  function gaRecPlace(){
+    const body = document.getElementById('ga-body'), rc = document.getElementById('ga-rec'), oc = document.getElementById('ga-out');
+    if(!body || !rc) return;
+    if(oc && oc.parentNode===body){ if(oc.nextElementSibling!==rc) oc.after(rc); }
+    else if(body.firstElementChild!==rc) body.prepend(rc);
   }
   // one card drawn again in place (its fold kept), the rest untouched
   function gaDrawOne(md, id){
@@ -50166,6 +50179,14 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     ghOpenGame(x.e.g, { at:{ ply:x.p - 1 }, clamp:{ ply:x.p, ch:BL_CH } });
   };
   GA_DRAW_CARDS.splice(GA_DRAW_CARDS.findIndex(y=> y[0]==='ga-cas') + 1, 0, ['ga-blu', gaDrawBlu]);       // the wide card after the Where does my play drop? | Do I castle in time? pair
+  // the user's order (2026-11-30): What stands out, Your record (placed by gaRecPlace), Is this stretch better, How do my games end |
+  // Who do I drop points against, Am I down on the clock | Do I castle in time, Why didn't I win, then More questions with the color card
+  // and the rest in their old order (half-width cards still in pairs)
+  (function gaOrder(){
+    const want = ['ga-out', 'ga-res', 'ga-end', 'ga-opp', 'ga-clk', 'ga-cas', 'ga-why', 'ga-more', 'ga-col', 'ga-acc', 'ga-ou'], at = new Map(GA_DRAW_CARDS.map((x, i)=> [x[0], i]));
+    const pos = (id)=>{ const i = want.indexOf(id); return i < 0 ? want.length : i; };
+    GA_DRAW_CARDS.sort((a, b)=> pos(a[0]) - pos(b[0]) || at.get(a[0]) - at.get(b[0]));
+  })();
   GA_ACTS.bfat = (b)=>{ bfOpen(b.dataset.val || ''); };
   /* ---- Blunder Forensics, part 2 (2026-11-26; spec ~/blunder-work/spec.md F3.4, F3.5, F4, F5): What fell (the punishing reply's
      mechanism, in plain words; the eight names that were right in 85%+ of 40+ ?? read against deep Stockfish 18), Moves that held (the
