@@ -4713,6 +4713,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .saved-sync[data-state="ok"] .saved-sync-dot{ background:var(--good); }
   .saved-sync[data-state="busy"] .saved-sync-dot{ background:var(--brass); }
   .saved-sync[data-state="error"] .saved-sync-dot, .saved-sync[data-state="scope"] .saved-sync-dot{ background:var(--bad); }
+  .saved-sync[data-state="paused"] .saved-sync-dot{ background:var(--dz-amber, #a66a10); }          /* (Larry-Duet's line while the Mac is paused, 2026-11-30: a dark amber, 3.2:1 or more on the Settings card in every theme, day and night) */
+  /* (off for a while: the switch's 30 s, Sync now while it reads. The words in the line's own color, not underlined; never faded with
+     opacity, which faded the keyboard's ring too (1.65:1 at the least): the ring stays whole. The review of ba37a37, 2026-11-30) */
+  #dz-pause[aria-disabled="true"], #dz-sync-now[aria-disabled="true"]{ color:inherit; cursor:not-allowed; text-decoration:none; }
   .saved-sync-text{ flex:1 1 240px; min-width:0; }
   /* Settings: which line is which (Puzzles: saved puzzles, puzzle history) */
   .set-sync-sub{ font-size:12.5px; font-weight:600; color:var(--ink); margin:10px 0 4px; }
@@ -6903,7 +6907,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       linear-gradient(180deg, var(--sv-1), var(--sv-2) 45%, var(--sv-3)); }
   #hv-com-card .hv-silver-ink{ padding:1px 4px; border-radius:2px; color:var(--sv-tx); background:linear-gradient(180deg, var(--sv-1), var(--sv-2) 45%, var(--sv-3)); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ink) 40%, transparent); -webkit-box-decoration-break:clone; box-decoration-break:clone; }
   #hv-com-card .hv-silver-ink .hv-com-mv{ color:var(--sv-tx); text-decoration-color:currentColor; }
-  @media (pointer:coarse){ .dz-bar{ padding:0 10px; } .dz-bar .btn-link, .dz-line .btn-link, #hv-lr-undo, #hv-lr-undo2{ min-height:44px; min-width:44px; } }
+  @media (pointer:coarse){ .dz-bar{ padding:0 10px; } .dz-bar .btn-link, .dz-line .btn-link, #hv-lr-undo, #hv-lr-undo2{ min-height:44px; min-width:44px; } #dz-sync .btn-link:not([hidden]){ min-height:44px; display:inline-flex; align-items:center; } .dz-line.dz-ask .btn{ min-height:44px; } }
   #hv-movelist .mv-san{ -webkit-touch-callout:none; }
   /* The comment on the move on the board (hvComCard), over the engine card: Repertoire Lab's move
      note in this skin's colors, a tint and a 3px edge of the link color. Its own height (the move list
@@ -10880,6 +10884,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         <span class="saved-sync-dot" aria-hidden="true"></span>
         <span class="saved-sync-text" id="dz-sync-text"></span>
         <button class="btn-link" id="dz-sync-now" type="button">Sync now</button>
+        <button class="btn-link" id="dz-pause" type="button" hidden>Pause reviews</button>
+        <span class="hv-sr" id="dz-say" aria-live="polite"></span>
       </div>
     </div>
 
@@ -66573,10 +66579,15 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const S = d.sync && typeof d.sync==='object' ? d.sync : {};
     out.sync.user = typeof S.user==='string' ? S.user.slice(0, 30) : '';
     out.sync.studies = Array.isArray(S.studies) ? S.studies.filter(x=> x && /^\w{8}$/.test(String(x.id)))
-      .map(x=>({ id:String(x.id), part:Math.max(1, Number(x.part)||1), count:Math.max(0, Number(x.count)||0) })) : [];
+      .map(x=>{ const o = { id:String(x.id), part:Math.max(1, Number(x.part)||1), count:Math.max(0, Number(x.count)||0) };
+        // (A2: what the part held when this device last read it, by its updatedAt; anything odd: read it again)
+        const ix = Array.isArray(x.ix) && x.ix.length <= 200 ? x.ix.filter(y=> Array.isArray(y) && (y[0]==='' || gnIdOk(y[0])) && /^\w{8}$/.test(String(y[1])) && (y[2]===0 || y[2]===1)) : null;
+        if(ix && ix.length===x.ix.length && Number.isFinite(x.ua) && x.ua > 0){ o.ua = x.ua; o.ix = ix.map(y=> [String(y[0]), String(y[1]), y[2]]); }
+        return o; }) : [];
     out.sync.deletes = Array.isArray(S.deletes) ? S.deletes.filter(x=> x && /^\w{8}$/.test(String(x.s)) && /^\w{8}$/.test(String(x.c)) && gnIdOk(x.gid))
       .map(x=>({ s:String(x.s), c:String(x.c), gid:String(x.gid) })) : [];
     out.sync.lastSync = Number(S.lastSync)||0;
+    if(Number.isFinite(S.fullAt) && S.fullAt > 0 && S.fullAt <= Date.now()) out.sync.fullAt = S.fullAt;
     if(raw==null) gnRestoreCc(out);       // after out.sync: a restored note's chapter link is checked against it
     return out;
   }
@@ -67018,6 +67029,45 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
 
   /* ---- Sync ---- */
+  // ---- A2 (phase 3, 2026-11-29): a sync reads only the parts of the notes that changed ----
+  // Lichess moves a study's updatedAt (listed with the studies) whenever a chapter is added, replaced or deleted (lila StudyApi:
+  // setStudyUpdated, at most 5 s later; updateSomeFields at once). A part listed with the updatedAt it had when this device last read
+  // it whole (sync.studies[i].ua, its chapters ix: [game, chapter, ok]) is not read again, unless: this sync may write into it (an edit
+  // here not sent yet, a record here not filed, a Larry-Duet review to add on one of its games), a game in
+  // it has a copy in another part, this device's records and its chapters disagree, or GN_FULL has passed since every part was read.
+  // A part read now that holds a game of a part not read: that one too (gnLiteNeeds). An edit made during the sync into a part not
+  // read waits for the next sync (gnPushEdits). An older build drops ua, ix and fullAt (gnLoad): the next sync here reads them all.
+  var GN_LITE = true, GN_FULL = 6*3600e3, gnLiteSkip = new Set();
+  function gnLitePlan(ours){
+    const skip = new Set();
+    if(!GN_LITE || !(Date.now() - (GN.sync.fullAt || 0) < GN_FULL)) return skip;
+    const E = new Map(GN.sync.studies.map(x=> [x.id, x])), seen = new Map(), multi = new Set(), want = new Set();
+    GN.sync.studies.forEach(x=> (x.ix || []).forEach(y=>{ if(!y[0]) return; if(seen.has(y[0])) multi.add(y[0]); seen.set(y[0], x.id); }));
+    Object.values(GN.notes).forEach(n=>{ if((n.updatedAt > n.pushedAt && (n.text || n.link)) || (!n.link && n.text)) want.add(n.id); });
+    try{ dzWillWrite().forEach(id=> want.add(id)); }catch(e){ return skip; }
+    const into = new Map();          // this device's records, by the part they point into
+    Object.values(GN.notes).forEach(n=>{ if(n.link){ if(!into.has(n.link.s)) into.set(n.link.s, []); into.get(n.link.s).push(n); } });
+    ours.forEach(st=>{
+      const e = E.get(st.id), ua = Number(st.updatedAt);
+      if(!e || !e.ix || !(ua > 0) || e.ua!==ua || e.count!==e.ix.length) return;
+      for(const [g, c, ok] of e.ix){
+        if(!g) continue;          // (not a chapter of ours: Lichess's own first chapter)
+        if(multi.has(g) || want.has(g)) return;
+        const n = GN.notes[g];
+        if(!n ? ok : !n.link || n.link.s!==st.id || n.link.c!==c) return;
+      }
+      if((into.get(st.id) || []).some(n=> !e.ix.some(y=> y[0]===n.id && y[1]===n.link.c))) return;
+      skip.add(st.id);
+    });
+    return skip;
+  }
+  // a part not read holds a game read now (got), or a record that points into it isn't where it says
+  function gnLiteNeeds(sid, got){
+    const e = GN.sync.studies.find(x=> x.id===sid);
+    if(!e || !e.ix) return true;
+    if(e.ix.some(y=> y[0] && got.has(y[0]))) return true;
+    return [...got].some(g=>{ const n = GN.notes[g]; return !!n && !!n.link && n.link.s===sid; });
+  }
   function gnScheduleSync(ms){
     clearTimeout(gnSyncTimer);
     gnSyncTimer = setTimeout(()=> gnSync(), Math.max(ms==null ? 4000 : ms, spBackoffUntil - Date.now()));
@@ -67237,6 +67287,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     for(const n of Object.values(GN.notes)){
       if(!n.link || !(n.updatedAt > n.pushedAt)) continue;
       const l = n.link, up = n.updatedAt, tx = n.text, key = l.s+'/'+l.c;
+      if(gnLiteSkip.has(l.s)){ gnSyncAgain = true; continue; }          // (a part this sync did not read: read first, by the next sync; A2)
       const res = await spApi('/api/study/'+l.s+'/'+l.c+'/moves', { method:'POST', body:new URLSearchParams({ pgn:gnChapterPgn(n) }) });
       if(res.status===400 || res.status===404){
         if(gnRefused.has(key)){ refused = res.status; continue; }
@@ -67325,17 +67376,31 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       GN.sync.studies = GN.sync.studies.filter(st=> !gone.has(st.id));
       const ours = studies.filter(st=> !spIds.has(st.id) && (gnStudyPart(st.name) > 0 || known.has(st.id)));
       const remote = [], readSet = new Set(gone);
-      for(const st of ours){
+      // (phase 3, A2: only the parts that changed since this device last read them, gnLitePlan; the rest as they were)
+      const skip = gnLitePlan(ours), read1 = async (st)=>{
         const res = await spApi('/api/study/'+st.id+'.pgn?clocks=false&comments=true&variations=false');
-        if(!res.ok){ readAll = false; continue; }
-        const chapters = spParseExport(await res.text());
-        readSet.add(st.id);
         let entry = GN.sync.studies.find(x=> x.id===st.id);
+        if(entry){ delete entry.ua; delete entry.ix; }
+        if(!res.ok){ readAll = false; return; }
+        const text = await res.text(), chapters = spParseExport(text), ix = [];
+        readSet.add(st.id);
         if(!entry){ entry = { id:st.id, part:gnStudyPart(st.name) || 1, count:0 }; GN.sync.studies.push(entry); }
         entry.count = chapters.length;
-        chapters.forEach(ch=>{ const p = gnParseChapter(ch); if(p) remote.push(p); });
+        chapters.forEach(ch=>{ const p = gnParseChapter(ch); if(p) remote.push(p); ix.push([p ? p.gid : '', String(ch.chapterId || ''), p && p.ok ? 1 : 0]); });
+        // what this part held, by the updatedAt it was listed with (a reply cut off half-way: read again next time)
+        const ua = Number(st.updatedAt);
+        if(ua > 0 && /(?:\*|1-0|0-1|1\/2-1\/2)\s*$/.test(text) && ix.every(y=> /^\w{8}$/.test(y[1]))){ entry.ua = ua; entry.ix = ix; }
+      };
+      for(const st of ours) if(!skip.has(st.id)) await read1(st);
+      // a game read now that has a copy in a part not read, or a record of this device's that points into one: that part too
+      for(let k = 0; k < 64 && skip.size; k++){
+        const got = new Set(remote.map(p=> p.gid)), more = ours.filter(st=> skip.has(st.id) && gnLiteNeeds(st.id, got));
+        if(!more.length) break;
+        for(const st of more){ skip.delete(st.id); await read1(st); }
       }
+      gnLiteSkip = skip;
       gnReconcile(remote, readSet, readAll);
+      if(readAll && !skip.size) GN.sync.fullAt = Date.now();
       gnPersist();
       // New chapters first, then edits, deletions last (and only after a
       // complete read): a note is never missing from every study.
@@ -67354,6 +67419,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       gnScheduleSync(err && err.status===429 ? 65000 : 90000);
     }finally{
       gnSyncRunning = false;
+      gnLiteSkip = new Set();
       if(gnOtherTabValue!=null){ const v = gnOtherTabValue; gnOtherTabValue = null; gnMergeFrom(v); gnPersist(); gnSyncAgain = true; }
       gnAfterChange(false, true);
       if(gnSyncAgain){ gnSyncAgain = false; gnScheduleSync(1500); }
@@ -67385,7 +67451,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      good, and Undo takes off exactly what is still as Duet wrote it (dzUndoText). The decisions no copy may lose (applied, undone, the
      review's added part, the bar closed) are in du-<id>, joined key by key. Duet's words added into a game the user had annotated show
      in silver (dzSilverTags). Never while a game is on; nothing in Repertoire Lab's frame (dzOn). */
-  var DZ_ASK = false;             // Ask Larry and Duet (phase 3): not in the page until then
+  var DZ_ASK = true;              // Ask Larry and Duet (phase 3, 2026-11-29: the Mac's watcher answers it)
   var DZ_DESK = 'Chess Arcade Larry-Duet', DZ_REV = 'Chess Arcade Larry-Duet reviews', DZ_DBN = 'wavyChessPrepDuet';
   var DZ_DOOR = 1, DZ_ID = /^(?:\w{8}|cc-d?\d{1,15})$/, DZ_SID = /^\w{8}$/, DZ_U = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
   var DZ_TTL = 600e3, DZ_OPEN = 120e3, DZ_FAIL = 120e3, DZ_LIST = 6*3600e3, DZ_GAP = 1500, DZ_HOUR = 40, DZ_ONE = 8, DZ_PARTS = 10, DZ_LATE = 3600e3;
@@ -67393,7 +67459,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   var DZ_ROOM = 2000;             // what an add of Larry-Duet's leaves free of a game's 10,000 characters of analysis, for yours (2026-11-26)
   var DZ_LR_SEP = '\n\n---\n\n';  // between a review the tab held and Larry-Duet's, added below it (the app's divider line)
   var DZ = { n:0, p:new Map(), th:new Map(), rv:new Map(), res:new Map(), lv:new Map(), dum:new Map(), newer:new Map(), dq:new Set(), hb:null, rq:new Map(), hold:new Map(), slow:false, user:'', m:null, loaded:false, boot:Date.now(), status:'', err:'',
-    lookAt:0, failAt:0, req:false, busy:false, again:false, run:'', last:0, reads:[], timer:0, csp:false, ver:0, nodb:false, db:null, bc:null, li:{ a:null, n:-1, m:new Map() }, door:null, doorT:0, off:'', drawT:0, badc:new Map(), said:'', syncAt:0, againT:0 };
+    lookAt:0, failAt:0, req:false, busy:false, again:false, run:'', last:0, reads:[], timer:0, csp:false, ver:0, nodb:false, db:null, bc:null, li:{ a:null, n:-1, m:new Map() }, door:null, doorT:0, off:'', drawT:0, badc:new Map(), said:'', syncAt:0, againT:0, pzAt:0, pzErr:0, pzGo:0, pzLater:null, pzT:0, pzLine:'', sayT:0, asking:'' };
   var gnHold = 0, gnHeld = false, gnQuiet = false;          // gnBatch: the notes written once, after a batch of records (or not at all)
   function dzOn(){ return typeof DZ==='object' && !!DZ && !document.documentElement.classList.contains('rl-embed'); }
   function dzReq(){ return typeof DZ==='object' && !!DZ && !!DZ.req; }
@@ -67468,11 +67534,16 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     DZ.lv.set(gid, { t, v });
     return v;
   }
-  // any mark of the user's in a record (live: Larry-Duet's own, left out of it)
+  // any mark of the user's in a record (live: Larry-Duet's own, left out of it). A comment Larry-Duet joined to the user's (its entry's
+  // n: the length of its part, with the line break) is the user's too: their words before it (the row's words and silver, 2026-11-30)
   function dzHasUser(A, live){
     if(!A) return false;
     for(const [k, v] of dzSlots(A)){
-      if(live && live.has(k)) continue;
+      if(live && live.has(k)){
+        const r = live.get(k), n = k.charAt(0)==='c' && Array.isArray(r) ? r[2] : 0;
+        if(n > 0 && typeof v[1]==='string' && v[1].length > n && v[1].slice(0, v[1].length - n).trim()) return true;
+        continue;
+      }
       if(k.charAt(0)==='c' && !(typeof v[1]==='string' && v[1].trim())) continue;
       return true;
     }
@@ -67942,21 +68013,23 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // Two copies join key by key, never a conflict: a, every packet either has; u, the later one (a tie: 1); r and c, the newer packet's.
   // (dzInt: with the door's checks)
   function dzDuParse(t){
-    const out = { a:[], u:null, r:null, w:null, c:null, more:{} };
+    const out = { a:[], u:null, r:null, w:null, c:null, mw:null, more:{} };
     let A = null;
     try{ A = t ? JSON.parse(t) : null; }catch(e){ A = null; }
     if(!A || typeof A!=='object' || Array.isArray(A) || A.v!==1) return out;
-    Object.keys(A).forEach(f=>{ if(['v', 'a', 'u', 'r', 'w', 'c', '__proto__'].indexOf(f) < 0) out.more[f] = A[f]; });
+    Object.keys(A).forEach(f=>{ if(['v', 'a', 'u', 'r', 'w', 'c', 'mw', '__proto__'].indexOf(f) < 0) out.more[f] = A[f]; });
     if(Array.isArray(A.a)) A.a.forEach(x=>{ if(Array.isArray(x) && dzInt(x[0], 1, 1e15) && dzInt(x[1], 1, 1e15) && !out.a.some(y=> y[0]===x[0])) out.a.push([x[0], x[1]]); });
     if(Array.isArray(A.u) && dzInt(A.u[0], 1, 1e15) && (A.u[1]===0 || A.u[1]===1)) out.u = [A.u[0], A.u[1]];
     ['r', 'w'].forEach(f=>{ if(Array.isArray(A[f]) && dzInt(A[f][0], 1, 1e15) && /^[0-9a-f]{8}$/.test(String(A[f][1])) && dzInt(A[f][2], 1, 20000)) out[f] = [A[f][0], A[f][1], A[f][2]]; });
     if(Array.isArray(A.c) && dzInt(A.c[0], 1, 1e15) && dzInt(A.c[1], 1, 1e15)) out.c = [A.c[0], A.c[1]];
+    if(Array.isArray(A.mw) && dzInt(A.mw[0], 1, 1e15) && dzInt(A.mw[1], 1, 1e15)) out.mw = [A.mw[0], A.mw[1]];          // (D2: packet x's review is on the tab, its marks wait for room)
     return out;
   }
   function dzDuText(o){
     const A = {}, a = o.a.slice().sort((p, q)=> q[0] - p[0]).slice(0, 4).sort((p, q)=> p[0] - q[0]);
     if(a.length) A.a = a;
     if(o.c) A.c = o.c;
+    if(o.mw) A.mw = o.mw;
     Object.keys(o.more || {}).forEach(f=>{ A[f] = o.more[f]; });
     if(o.r) A.r = o.r;
     if(o.u) A.u = o.u;
@@ -67972,7 +68045,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     B.a.forEach(x=>{ const y = A.a.find(z=> z[0]===x[0]); if(!y) A.a.push(x.slice()); else if(x[1] < y[1]) y[1] = x[1]; });
     if(B.u && (!A.u || B.u[0] > A.u[0] || (B.u[0]===A.u[0] && B.u[1] > A.u[1]))) A.u = B.u;
     const newer = (p, q)=> !q ? p : !p ? q : q[0]!==p[0] ? (q[0] > p[0] ? q : p) : (JSON.stringify(q) > JSON.stringify(p) ? q : p);
-    A.r = newer(A.r, B.r); A.w = newer(A.w, B.w); A.c = newer(A.c, B.c);
+    A.r = newer(A.r, B.r); A.w = newer(A.w, B.w); A.c = newer(A.c, B.c); A.mw = newer(A.mw, B.mw);
     Object.keys(B.more).forEach(f=>{ if(!(f in A.more) || JSON.stringify(B.more[f]) > JSON.stringify(A.more[f])) A.more[f] = B.more[f]; });
     return dzDuText(A);
   }
@@ -68061,6 +68134,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     return t.length <= GN_MAX ? t : null;
   }
   function dzUndone(du, P){ return !!du.u && du.u[1]===1 && !(P && P.rq > du.u[0]); }
+  // D2 (phase 3): packet P's review is on the tab and its marks wait for room: every device says it from du- alone
+  function dzRvOnly(du, P){ return !!P && !!du.mw && du.mw[0]===P.x && !!du.w && du.w[0]===P.x && !du.a.some(y=> y[0]===P.x); }
+  // packet P's review as its own record holds it (du.w says it is this one's, exactly): { x, rv }, or null
+  function dzRvLanded(gid, P, du){ const V = gnNoteText('lv-'+gid); return du.w && du.w[0]===P.x && V && V.length===du.w[2] && gnFnv(V)===du.w[1] ? { x:P.x, rv:V } : null; }
   // is packet x off on game gid by its du- (rule 4: after Undo, Larry-Duet stays off a game until that game is asked for again): the last
   // decision an Undo, and x not a packet asked for after it (this device's copy of x says when it was asked for; none here: not asked)
   function dzOffX(gid, x){ const P = gid && typeof DZ==='object' && DZ && DZ.p ? DZ.p.get(gid) : null; return !!gid && dzUndone(dzDu(gid), P && P.x===x ? P : null); }
@@ -68139,7 +68216,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(unsent(an) || unsent(lr)) return { st:'wait', why:'unsent' };
     if(A0===undefined || (A0 && 'd' in A0 && !d0)) return { st:'odd' };
     if(dzBusyOn(gid)) return { st:'wait', why:'open' };
-    const m = dzLet(P) ? { x:P.x, rv:'' } : DZ.rv.get(gid);          // (letters alone have no review to wait for)
+    const m = dzLet(P) ? { x:P.x, rv:'' } : DZ.rv.get(gid) || dzRvLanded(gid, P, du);          // (letters alone have no review to wait for; a review already in its record: read there)
     if(!m || m.x!==P.x){ dzRv(P).then(t=>{ if(t && getLichessToken()) gnScheduleSync(1500); }); return { st:'wait', why:'rv' }; }
     return { st:'go', rv:m.rv, g };
   }
@@ -68165,7 +68242,16 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(th) more.th = 1;          // (letters alone, said in d: a sync's merge holds them as the apply does, dzReplay)
     if(P.pk==='mine') more.mi = 1;          // (letters of yours: the lines' words)
     const tA = stk ? dzStackSeal(res, L1, d0, P.x, P.pk, gnFnv(cur), base) : dzSeal(res, P.x, op, gnFnv(cur), dzHasUser(base) ? 1 : 0, more);
-    if(tA.length > GN_MAX - DZ_ROOM) return { st:'long' };          // (room left for yours: 2026-11-26)
+    if(tA.length > GN_MAX - DZ_ROOM){          // (room left for yours: 2026-11-26)
+      if(th) return { st:'long' };
+      // the review always lands (D2, phase 3, CONTRACT 6): its own record (lv-) and du- (w, and mw: its marks wait for room); the
+      // analysis (an-) and the tab's own record (lr-) as they are, x not in du.a. Every sync plans it again: once they fit, the add
+      const du0 = gnNoteText('du-'+gid), o = dzDuParse(du0), now = Date.now();
+      o.r = r; o.w = w;
+      if(!(o.mw && o.mw[0]===P.x)) o.mw = [P.x, now];          // (the same packet: the same mw, so a sync writes nothing new)
+      if(o.u && o.u[1]===1) o.u = [Math.max(now, (o.u ? o.u[0] : 0) + 1), 0];
+      return { st:'rvonly', V, V0, du:dzDuText(o), du0 };
+    }
     const o = dzDuParse(gnNoteText('du-'+gid)), now = Date.now();
     if(!o.a.some(y=> y[0]===P.x)) o.a.push([P.x, now]);
     o.r = r; o.w = w;
@@ -68185,6 +68271,18 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   function dzApply(P, r){
     const Q = dzPlan(P, r.rv);
+    if(Q.st==='rvonly'){          // (D2: the review on the tab, the marks waiting; nothing written when that is so already)
+      if(Q.V===Q.V0 && Q.du===Q.du0){ DZ.res.set(P.id, { st:'rvonly' }); return false; }
+      const ok = gnBatch(['lv-'+P.id, 'du-'+P.id], ()=>{
+        gnQuiet = true;
+        try{ if(Q.V!==Q.V0) gnSetNote('lv-'+P.id, Q.V, r.g); if(Q.du!==Q.du0) gnSetNote('du-'+P.id, Q.du, r.g); } finally { gnQuiet = false; }
+      });
+      DZ.res.set(P.id, ok ? { st:'rvonly' } : { st:'storage' });
+      DZ.ver++;
+      const S = HV_STATE;
+      if(ok && S && S.game && String(S.game.id || '')===P.id) setTimeout(()=>{ try{ hvLrDraw(); hvAnnRefresh(); }catch(e){} }, 0);
+      return ok;
+    }
     if(Q.st!=='ok'){ DZ.res.set(P.id, { st:Q.st }); return false; }
     const ok = dzWrite(P.id, Q, r.g);
     DZ.res.set(P.id, ok ? { st:'done' } : { st:'storage' });
@@ -68194,12 +68292,26 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     return ok;
   }
   // a packet that may still be added (the tab says it waits; a sync is asked for it)
+  // the records a sync's apply may write (A2: their parts are read first): those of every packet that may still be added, checked or not
+  function dzWillWrite(){
+    const out = [];
+    if(!dzOn() || !DZ.n || !DZ.user) return out;
+    DZ.p.forEach(P=>{
+      if(P.bad || P.ac!==DZ.user || (P.door && !P.door.ok)) return;
+      const du = dzDu(P.id);
+      if(du.a.some(y=> y[0]===P.x) || dzUndone(du, P) || (!dzLet(P) && dzRvOnly(du, P))) return;
+      const t = gnNoteText('an-'+P.id), A0 = t && t.indexOf('"d":{') >= 0 ? dzObj(t) : null, d0 = A0 ? dzD(A0) : null;
+      if(d0 && d0.x >= P.x) return;
+      ['an-', 'lr-', 'lv-', 'du-'].forEach(k=> out.push(k+P.id));
+    });
+    return out;
+  }
   function dzPending(){
     if(!dzOn() || !DZ.n || !DZ.user) return false;
     for(const P of DZ.p.values()){
       if(P.bad || P.ac!==DZ.user || !P.door || !P.door.ok) continue;
       const du = dzDu(P.id);
-      if(du.a.some(y=> y[0]===P.x) || dzUndone(du, P)) continue;
+      if(du.a.some(y=> y[0]===P.x) || dzUndone(du, P) || (!dzLet(P) && dzRvOnly(du, P))) continue;          // (D2: a review on the tab whose marks wait asks no sync)
       const t = gnNoteText('an-'+P.id), A0 = t && t.indexOf('"d":{') >= 0 ? dzObj(t) : null, d0 = A0 ? dzD(A0) : null;
       if(dzThHold(P, d0)) continue;          // (held letters of theirs: nothing a sync could add)
       if(!(d0 && d0.x >= P.x)) return true;
@@ -68480,7 +68592,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   function dzThHeld(gid, P){ const w = DZ.th.get(gid); return !!w && !!P && dzHolder(P) && w.x > P.x; }
   function dzCleanM(o){
-    const M = { k:'state', user:'', tk:'', luser:'', listAt:0, desk:[], parts:[], full:{}, noHb:0, seen:0, hb:null };
+    const M = { k:'state', user:'', tk:'', luser:'', listAt:0, desk:[], parts:[], full:{}, noHb:0, seen:0, hb:null, pz:null };
     if(!o || typeof o!=='object') return M;
     if(typeof o.user==='string') M.user = o.user.slice(0, 40);
     if(/^[0-9a-f]{8}$/.test(String(o.tk || ''))) M.tk = o.tk;
@@ -68490,11 +68602,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(Array.isArray(o.parts)) M.parts = o.parts.filter(x=> x && DZ_SID.test(String(x.id)) && dzInt(x.part, 1, 999)).map(x=> ({ id:x.id, part:x.part })).slice(0, 200);
     if(o.full && typeof o.full==='object') Object.keys(o.full).forEach(s=>{ if(DZ_SID.test(s)) M.full[s] = String(o.full[s]).slice(0, 40); });
     if(o.hb && typeof o.hb==='object') M.hb = dzHbClean(o.hb);
+    if(o.pz && typeof o.pz==='object' && dzInt(o.pz.at, 1, 1e14) && (o.pz.on===0 || o.pz.on===1)){ M.pz = { at:o.pz.at, on:o.pz.on }; if(o.pz.me===1) M.pz.me = 1; }          // (me: this device wrote it, dzPause)
     return M;
   }
   function dzSaveM(){ if(DZ.m) dzStore('m', [JSON.parse(JSON.stringify(DZ.m))]); }
   async function dzOwner(user){
-    if(DZ.m && user && DZ.m.user!==user){ DZ.m.hb = null; DZ.m.full = {}; DZ.m.seen = 0; DZ.m.noHb = 0; }          // another account's check-in and reads
+    if(DZ.m && user && DZ.m.user!==user){ DZ.m.hb = null; DZ.m.pz = null; DZ.m.full = {}; DZ.m.seen = 0; DZ.m.noHb = 0; DZ.pzLater = null; }          // another account's check-in and reads (and its flip waiting for a game's end)
     DZ.dq.clear();
     DZ.user = user; DZ.p = new Map(); DZ.th.clear(); DZ.rv.clear(); DZ.res.clear(); DZ.lv.clear(); DZ.newer.clear(); DZ.n = 0; DZ.ver++;
     if(!user) return;
@@ -68588,18 +68701,38 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     dzPut([best]);
     return 1;
   }
+  // a check-in. cv >= 1 (phase 3, 2026-11-29; ~/duet-work/phase3/CONTRACT.md 1): a Mac that knows the automatic reviews: its line holds
+  // queued games too, each entry [gid, state, ms, code, pk], and it says why it is paused (pr), until when (pu), the newest pause
+  // switch it obeyed (pz) and the 3 AM letters window (nw). Without cv: the entries and fields of before, exactly
   function dzHbClean(o){
     if(!o || typeof o!=='object' || o.v!==1 || !dzInt(o.at, 1, 1e14)) return null;
-    const ok = (a, n)=> Array.isArray(a) ? a.filter(Array.isArray).slice(0, n) : [];
-    return { v:1, at:o.at, st:['idle', 'working', 'paused'].indexOf(o.st) >= 0 ? o.st : 'idle', g:DZ_ID.test(String(o.g || '')) ? String(o.g) : '', since:dzInt(o.since, 0, 1e14) ? o.since : 0,
-      q:ok(o.q, 20).filter(x=> DZ_ID.test(String(x[0])) && ['asked', 'working', 'failed', 'done'].indexOf(x[1]) >= 0 && dzInt(x[2], 0, 1e14)).map(x=> [x[0], x[1], x[2], DZ_WHY[x[3]] ? x[3] : '']),
+    const ok = (a, n)=> Array.isArray(a) ? a.filter(Array.isArray).slice(0, n) : [], own = (k)=> typeof k==='string' && Object.prototype.hasOwnProperty.call(DZ_WHY, k);
+    const cv = dzInt(o.cv, 1, 999) ? o.cv : 0, QS = cv ? ['asked', 'queued', 'working', 'failed', 'done'] : ['asked', 'working', 'failed', 'done'];
+    const h = { v:1, at:o.at, st:['idle', 'working', 'paused'].indexOf(o.st) >= 0 ? o.st : 'idle', g:DZ_ID.test(String(o.g || '')) ? String(o.g) : '', since:dzInt(o.since, 0, 1e14) ? o.since : 0,
+      q:ok(o.q, 20).filter(x=> DZ_ID.test(String(x[0])) && QS.indexOf(x[1]) >= 0 && dzInt(x[2], 0, 1e14)).map(x=> cv ? [x[0], x[1], x[2], own(x[3]) || x[3]==='cap' ? x[3] : '', x[4]==='light' || x[4]==='deep' ? x[4] : ''] : [x[0], x[1], x[2], own(x[3]) ? x[3] : '']),
       d:ok(o.d, 30).filter(x=> DZ_ID.test(String(x[0])) && dzInt(x[1], 1, 1e15) && DZ_SID.test(String(x[2])) && DZ_SID.test(String(x[3]))).map(x=> x.slice(0, 4)),
       parts:ok(o.parts, 200).filter(x=> DZ_SID.test(String(x[0])) && dzInt(x[1], 0, 64) && dzInt(x[2], 0, 1e15)).map(x=> x.slice(0, 3)) };
+    if(cv){
+      const two = (a, f)=> Array.isArray(a) && dzInt(a[0], 0, 1e14) && f(a[1]) ? [a[0], a[1]] : [0, 0];
+      h.cv = cv;
+      h.pr = h.st==='paused' && /^[a-z-]{1,16}$/.test(String(o.pr || '')) ? String(o.pr) : '';
+      h.pu = dzInt(o.pu, 0, 1e14) ? o.pu : 0;
+      h.pz = two(o.pz, (v)=> v===0 || v===1);
+      h.nw = two(o.nw, (v)=> dzInt(v, 0, 1e14) && v >= (Array.isArray(o.nw) ? o.nw[0] : 0));
+    }
+    return h;
+  }
+  // the pause switch's chapter (pz-mac, written by dzPause): { at, on } or null (CONTRACT 3)
+  function dzPzRead(ch){
+    const m = ch.name==='pz-mac' && ch.body.length < 4000 && /\bduet-pause v=1 on=([01]) at=(\d{1,15}) by=([a-z0-9]{1,12}) h=([0-9a-f]{8}) end=1/.exec(ch.body);
+    return m && gnFnv('pause|'+m[1]+'|'+m[2])===m[4] && Number(m[2]) <= Date.now() + 600e3 ? { at:Number(m[2]), on:Number(m[1]) } : null;
   }
   function dzDeskRead(chs){
-    let hb = null;
+    let hb = null, pz = null;
     const rq = new Map();
     chs.forEach(ch=>{
+      const z = dzPzRead(ch);
+      if(z && (!pz || z.at > pz.at)) pz = z;
       dzMarks(ch.body, 'dzh').forEach(r=>{
         if(r.v!==1) return;
         let o = null;
@@ -68609,7 +68742,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const m = ch.body.length < 4000 && /\bduet-request v=1 id=(\S+) at=(\d{1,15}) pk=(light|deep) by=([a-z0-9]{1,12}) h=([0-9a-f]{8}) end=1/.exec(ch.body);
       if(m && DZ_ID.test(m[1]) && gnFnv(m[1]+'|'+m[2]+'|'+m[3])===m[5] && Number(m[2]) <= Date.now() + 86400e3){ const c = rq.get(m[1]); if(!c || c.at < Number(m[2])) rq.set(m[1], { at:Number(m[2]), pk:m[3] }); }
     });
-    return { hb, rq };
+    return { hb, rq, pz };
   }
 
   // ---- reading: only with Game History or a game's review on screen, one request at a time, never while a game is on ----
@@ -68664,7 +68797,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     });
     const M = DZ.m, was = JSON.stringify([M.luser, M.desk, M.parts]);
     const u = String(user).toLowerCase();
-    if(M.luser && M.luser!==u){ M.hb = null; M.full = {}; M.seen = 0; }
+    if(M.luser && M.luser!==u){ M.hb = null; M.pz = null; M.full = {}; M.seen = 0; }
     M.luser = u; M.listAt = Date.now();
     M.desk = desk.sort().slice(0, 2); M.parts = parts.sort((a, b)=> a.part - b.part || (a.id < b.id ? -1 : 1)).slice(0, 200);
     if(JSON.stringify([M.luser, M.desk, M.parts])!==was){ if(M.desk.length || M.parts.length || DZ.db) dzSaveM(); dzRenderSet(); }
@@ -68708,12 +68841,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         if(force || Date.now() - DZ.boot > DZ_LIST || M.listAt){
           const r = await dzCall('/api/study/by/'+encodeURIComponent(user), { headers:{ Accept:'application/x-ndjson' } });
           if(!r.ok) throw dzErr('couldn\u2019t list your studies ('+r.status+')');
-          if(M.luser!==user){ M.full = {}; M.hb = null; M.seen = 0; }
+          if(M.luser!==user){ M.full = {}; M.hb = null; M.pz = null; M.seen = 0; }
           dzList(user, r.text.split('\n').map(l=>{ try{ return JSON.parse(l); }catch(e){ return null; } }).filter(x=> x && DZ_SID.test(String(x.id || ''))));
         } else { dzSet(''); return; }
       }
       if(!M.desk.length && !M.parts.length){ DZ.lookAt = Date.now(); dzSet('none'); return; }
-      let hb = null, rq = new Map(), news = 0;
+      let hb = null, rq = new Map(), news = 0, pz = null;
       for(const s of M.desk.slice()){
         const r = await dzCall('/api/study/'+s+'.pgn?clocks=false&comments=true&variations=false');
         if(r.status===404){ M.desk = M.desk.filter(x=> x!==s); continue; }          // deleted: the next list says
@@ -68721,9 +68854,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         const D = dzDeskRead(dzChapters(r.text));
         if(D.hb && (!hb || D.hb.at > hb.at)) hb = D.hb;
         D.rq.forEach((v, k)=>{ const c = rq.get(k); if(!c || c.at < v.at) rq.set(k, v); });
+        if(D.pz && (!pz || D.pz.at > pz.at)) pz = D.pz;
       }
-      if(M.desk.length) DZ.rq = rq;
       if(hb && (!M.hb || hb.at >= M.hb.at)) M.hb = hb;
+      // (the switch: the newest chapter. One this device wrote itself (me) stands for 2 minutes until a read has it, unless the Mac has
+      // obeyed a newer one since; one read from another device never stands: the Mac deletes them, 2026-11-30)
+      if(M.desk.length){ DZ.rq = rq; if(!(M.pz && M.pz.me===1 && M.pz.at > (pz ? pz.at : 0) && Date.now() - M.pz.at < 120e3 && !(M.hb && M.hb.pz && M.hb.pz[0] > M.pz.at))) M.pz = pz; }
       const H = hb || null, have = (id, x)=>{ const P = DZ.p.get(id), w = DZ.th.get(id); return (!!P && P.x >= x) || (!!w && w.x >= x && dzHolder(P)); };          // (held letters of theirs: read once)
       let want = H ? H.d.filter(x=> !have(x[0], x[1]) && !(DZ.newer.get(x[0]) >= x[1]) && (DZ.badc.get(x[3]+x[1]) || 0) < 2) : [];
       const full = new Set();
@@ -68881,6 +69017,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     // never read on this device): the review's own words (dzThHold; the Theirs fix round 2)
     if(dzLet(P) && d && d.op==='u' && d.x!==P.x && d.th!==1 && !d.rm && dzUndone(du, null)) return { st:'undone', P:null };
     if(dzUndone(du, P)) return d && d.op!=='u' && v && v.n ? { st:'added', P, n:v.n, lo:d.lo || 0, rl:d.rl || 0 } : { st:'undone', P };          // (never "off" over live marks)
+    if(!on && dzRvOnly(du, P)) return { st:'rvonly', P };          // (D2: its review on the tab, its marks waiting for room; said by du-, so on every device)
     if(on && d && d.x===P.x && d.op!=='u' && dzThHeld(gid, P)) return { st:'held', P, hk:DZ.th.get(gid).pk || 'theirs' };          // (letters alone held beside the review added, hk which: dzHoldTh; only while the record is the review's own)
     if(on) return !d || d.x < P.x || d.op==='u' ? { st:'lost', P, rm:!!(d && d.op==='u' && d.rm) } : { st:'added', P, n:v.n, lo:d.lo || 0, rl:d.rl || 0 };
     const r = DZ.res.get(gid);
@@ -68917,13 +69054,14 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(!dzUndoNow(id, S.game, kk)){ hvSay('That couldn\u2019t be saved: this browser\u2019s storage is full.'); DZ.err2 = id; hvRenderMoveList(); return; }
     DZ.off = id;
     DZ.offRv = had;          // (the bar says what went: its review too, when its part of the tab was there)
+    DZ.offN = n;          // (none: a review whose marks were still waiting for room; decision 11, 2026-11-30)
     DZ.said = id;
     DZ.ver++;
     hvLrDraw();
     hvAnnRefresh();
     hvRenderMoveList();
     hvSay(kk ? 'Larry-Duet\u2019s '+ghoN(n, 'letter')+' of '+(kk==='mine' ? 'yours' : 'theirs')+(n===1 ? ' is' : ' are')+' off for this game.'+(two ? ' Its letters of '+(kk==='mine' ? 'theirs' : 'yours')+' stay.' : '')
-      : 'Larry-Duet\u2019s '+(had ? 'review and ' : '')+ghoN(n, 'mark')+(n===1 ? ' is' : ' are')+' off for this game.');
+      : had && !n ? 'Larry-Duet\u2019s review is off for this game.' : 'Larry-Duet\u2019s '+(had ? 'review and ' : '')+ghoN(n, 'mark')+(n===1 ? ' is' : ' are')+' off for this game.');
     // (the Undo pressed is gone with them: the keyboard goes to the tab it was in, as Close does)
     const to = inTab ? ['#hv-lr-tab', '#hv-tab-notes', '#hv-tab-moves'] : ['#hv-tab-moves', '#hv-lr-tab', '#hv-tab-notes'];
     const b = to.map(q=> document.querySelector(q)).find(x=> x && x.getClientRects().length);
@@ -68953,7 +69091,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const had = !!dzLrParts(id), st = v && v.sets && n ? dzState(id, S.game) : null, two = st && st.two, one = st && st.one ? st.one : '';          // (two sets of letters stacked: each its own Undo, 2026-11-27)
     const nk = (k)=> (two.find(s=> s.k===k) || { n:0 }).n, LK = (k)=> k==='mine' ? 'yours' : 'theirs';
     const tip = (k)=> 'Take Larry-Duet\u2019s letters of '+LK(k)+' off this game, on all your devices.'+(two ? ' Its letters of '+LK(k==='mine' ? 'theirs' : 'mine')+' stay, and what you added or changed stays.' : ' What you added or changed stays.');
-    row.appendChild(hvEl('span', 'dz-bar-t', off ? (DZ.offRv ? 'Larry-Duet\u2019s marks and review are off.' : 'Larry-Duet\u2019s marks are off.') : two ? 'Larry-Duet added '+ghoN(n, 'mark')+': '+ghoN(nk('mine'), 'letter')+' of yours, '+nk('theirs')+' of theirs'
+    row.appendChild(hvEl('span', 'dz-bar-t', off ? (DZ.offRv ? (DZ.offN===0 ? 'Larry-Duet\u2019s review is off.' : 'Larry-Duet\u2019s marks and review are off.') : 'Larry-Duet\u2019s marks are off.') : two ? 'Larry-Duet added '+ghoN(n, 'mark')+': '+ghoN(nk('mine'), 'letter')+' of yours, '+nk('theirs')+' of theirs'
       : one && st.offk ? 'Larry-Duet\u2019s letters of '+LK(st.offk)+' are off; '+ghoN(n, 'letter')+' of '+LK(one)+(n===1 ? ' stays' : ' stay') : 'Larry-Duet added '+ghoN(n, 'mark')));
     if(!off){
       if(two){ row.classList.add('dz-bar2'); b('dz-undo', 'Undo yours', ()=> dzUndo('mine')).title = tip('mine'); b('dz-undo dz-undo-t', 'Undo theirs', ()=> dzUndo('theirs')).title = tip('theirs'); }
@@ -68982,11 +69120,70 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const before = dzLrCut(T, du.r), tail = T.slice(before.length);
     return { before, duet:before && tail.indexOf(DZ_LR_SEP)===0 ? tail.slice(DZ_LR_SEP.length) : tail, P:of(du.r) };
   }
+  // ---- phase 3 (2026-11-29, ~/duet-work/phase3/CONTRACT.md 2 and 5): what a Mac that knows the automatic reviews says ----
+  // its check-in, when it is fresh and knows phase 3 (cv); null: the lines of before
+  function dzHb3(){ const hb = typeof DZ==='object' && DZ && DZ.m ? DZ.m.hb : null; return hb && hb.cv >= 1 && Date.now() - hb.at < DZ_LATE ? hb : null; }
+  // why the Mac is paused, in the user's words (pr, CONTRACT 2). set: Settings, Game notes, where the switch is beside the words: the
+  // sentence pointing there is left out (the main session's decision 4, 2026-11-30)
+  function dzPaused(H, set){
+    const pr = H.pr, pu = H.pu, at = (ms, s)=> ms ? s+dzWhen(ms)+'.' : '';
+    if(pr==='user') return 'Paused by you '+dzWhen(H.since || H.at)+'.'+(set ? '' : ' Turn it back on in Settings, Game notes.');
+    if(pr==='mac') return 'Paused on your Mac '+dzWhen(H.since || H.at)+'.';
+    if(pr==='codex-tools') return 'Paused: a ChatGPT update changed what Larry can use on your Mac. It needs a look on the Mac.';
+    if(pr==='claude-login') return 'Paused: Claude needs a sign-in on your Mac.';
+    if(pr==='codex-login') return 'Paused: Larry needs ChatGPT signed in on your Mac.';
+    if(pr==='claude-limit') return 'Paused: Claude reached your plan\u2019s usage limit.'+at(pu, ' It tries again ');
+    if(pr==='codex-limit') return 'Paused: Larry reached your ChatGPT plan\u2019s usage limit.'+at(pu, ' It tries again ');
+    if(pr==='codex-gone') return 'Paused: Larry can\u2019t be reached on your Mac (ChatGPT may be updating). It tries again in a few minutes.';
+    if(pr==='engine') return 'Paused: Stockfish isn\u2019t working on your Mac.';
+    if(pr==='night') return 'Paused while your Mac adds the night\u2019s CLAMP letters.'+(pu ? ' It goes on by '+dzClock(pu)+'.' : '');
+    return 'Paused on your Mac.';
+  }
+  // a game's lines from a phase 3 check-in (CONTRACT 5): an Ask open, else an automatic review on its way; null: the lines of before.
+  // mac: the Mac has the game (in line, asked, on it, held by a pause, or delivered and not read here yet): the tab hides its paste box
+  // (the main session's decision 10, 2026-11-30)
+  var DZ_IDLE = 35*60e3;          // (the Mac's check-in when idle: every 30 minutes, and 5 more for a tick's own wait)
+  function dzLine3(gid, H, rq, Q, newRq){
+    const L = dzLine3a(gid, H, rq, Q, newRq), P = DZ.p.get(gid);
+    // (done: only while its delivery, listed in the check-in, is not read here yet; done without one: the box comes back)
+    if(L && (L.wait || (L.done && H.d.some(y=> y[0]===gid && !(P && P.x >= y[1]))))) L.mac = 1;
+    return L;
+  }
+  function dzLine3a(gid, H, rq, Q, newRq){
+    const P = DZ.p.get(gid), PZ = H.st==='paused' ? ' '+dzPaused(H) : '', T = Q ? dzClock(Q[2]) : '';
+    if(newRq || (Q && (Q[1]==='asked' || Q[1]==='working') && Q[4]==='deep' && !(P && P.pk==='deep' && P.x > Q[2]))){
+      const at = newRq ? rq.at : Q[2], deep = newRq ? rq.pk==='deep' : true;
+      // (the Mac is on this game's light review: it finishes and delivers that one first, then the deep one; CONTRACT 4 open point 2)
+      if(deep && Q && Q[1]==='working' && Q[4]==='light') return { t:'Asked '+dzWhen(at)+'. Your Mac finishes this game\u2019s light review first (since '+T+'), then starts the deep one.'+PZ, wait:true };
+      if(H.st==='working' && H.g===gid) return { t:'Your Mac is on it, since '+dzClock(H.since || H.at)+'. A '+(deep ? 'deep' : 'light')+' review takes about '+(deep ? 70 : 25)+' minutes.', wait:true };
+      if(H.st==='paused' && H.g===gid) return { t:'Your Mac started it at '+(Q && Q[1]==='working' ? T : dzClock(H.since || H.at))+'.'+PZ, wait:true };
+      if(Q && Q[1]==='failed' && Q[2] >= at) return { t:'Larry-Duet could not finish this game: '+(DZ_WHY[Q[3]] || 'it stopped')+'.' };
+      if(Q && Q[1]==='done' && Q[2] >= at) return { t:'Your Mac finished it '+dzWhen(Q[2])+'. It shows here after Chess Arcade reads it, within about 10 minutes.', done:1 };          // (delivered, its request not taken down yet)
+      if(Q && Q[1]==='asked' && Q[3]==='cap') return { t:'Asked '+dzWhen(at)+'. Today\u2019s Asks on your Mac are used up: it starts the next day.', wait:true };
+      if(H.st==='paused') return { t:'Asked '+dzWhen(at)+'.'+PZ, wait:true };
+      if(Q && Q[1]==='asked') return { t:'Asked '+dzWhen(at)+'. In line for your Mac.', wait:true };
+      // (not read by the Mac yet, but it checked in within its idle beat and isn't paused: it is in line at once; decision 1, 2026-11-30)
+      if(Date.now() - H.at < DZ_IDLE) return { t:'Asked '+dzWhen(at)+'. In line for your Mac.', wait:true };
+      return { t:'Asked '+dzWhen(at)+'. Your Mac starts it when it is on.', wait:true };
+    }
+    if(!Q || ['queued', 'working', 'done'].indexOf(Q[1]) < 0) return null;
+    // a review here already that is this one or newer (letters alone don't count): the lines of before. A done entry's ms is when it
+    // was delivered, after its packet was made: its delivery's x in the check-in says which packet it is
+    const R = P && !dzLet(P) && !P.bad ? P : null, dx = Q[1]==='done' ? (H.d.find(y=> y[0]===gid) || [])[1] : 0;
+    if(R && (Q[1]==='done' ? R.x >= (dx || Q[2] - 6*3600e3) : R.x >= Q[2])) return null;
+    if(Q[1]==='working' && H.st==='working' && H.g===gid) return { t:'Your Mac is on it, since '+T+'. A '+(Q[4]==='deep' ? 'deep review takes about 70' : 'light review takes about 25')+' minutes.', wait:true };
+    if(Q[1]==='working' && H.st==='paused') return { t:'Your Mac started it at '+T+'.'+PZ, wait:true };
+    if(Q[1]==='queued' && Q[3]==='cap') return { t:'In line for your Mac. Today\u2019s automatic reviews on your Mac are used up: it starts the next day.', wait:true };
+    if(Q[1]==='queued') return { t:'In line for your Mac.'+PZ, wait:true };
+    if(Q[1]==='done') return { t:'Your Mac finished it '+dzWhen(Q[2])+'. It shows here after Chess Arcade reads it, within about 10 minutes.', done:1 };
+    return null;
+  }
   // the line at the top of the tab: { t, wait }, null: nothing to say
   function dzLine(gid, game){
     if(!dzOn() || !DZ.user || !getLichessToken()) return null;
     const v = dzState(gid, game), M = DZ.m || {}, hb = M.hb, rq = DZ.rq.get(gid), q = hb ? hb.q.find(x=> x[0]===gid) : null, newRq = rq && (!v.P || rq.at > v.P.x);
     if(v.st==='newer') return { t:'A newer Larry-Duet review: reload to update Chess Arcade.' };
+    { const H = dzHb3(), L3 = H ? dzLine3(gid, H, rq, q, newRq) : null; if(L3) return L3; }
     if(newRq){
       const deep = rq.pk==='deep';
       if(hb && hb.g===gid && hb.st==='working') return { t:'Your Mac is on it, since '+dzClock(hb.since || hb.at)+'. A '+(deep ? 'deep' : 'light')+' review takes about '+(deep ? 70 : 25)+' minutes.', wait:true };
@@ -68997,6 +69194,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(v.st==='check') return { t:'A Larry-Duet review is here. Chess Arcade is checking it.' };
     if(v.st==='wait') return { t:v.why==='conflict' ? 'A Larry-Duet review is here. It is added once you have chosen between the two versions of your notes on this game.' : 'A Larry-Duet review is here. Chess Arcade adds it after reading your notes.' };
     if(v.st==='long') return { t:'Larry-Duet\u2019s marks were not added: with them, this game\u2019s analysis would leave fewer than 2,000 of its 10,000 characters for yours. Nothing was changed.' };
+    if(v.st==='rvonly') return { t:'Larry-Duet\u2019s review is on this tab. This review\u2019s marks are not added yet: with them, this game\u2019s analysis would leave fewer than 2,000 of its 10,000 characters for yours. They are added once there is room.' };          // ("This review's": the bar may count an earlier delivery's marks; decision 9, 2026-11-30)
     if(v.st==='storage') return { t:'Larry-Duet\u2019s review could not be added: this browser\u2019s storage is full.' };
     if(v.st==='odd') return { t:'Larry-Duet\u2019s review was not added: this game\u2019s analysis could not be read here. Nothing was changed.' };
     const LK = (k)=> k==='mine' ? 'letters of yours' : 'letters of theirs';          // (the Mine backfill's words mirror the approved Theirs ones, 2026-11-27)
@@ -69016,53 +69214,99 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   // something of yours waits on the Mac, and it hasn't checked in for an hour
   function dzLateText(wait){
-    const hb = DZ.m && DZ.m.hb;
-    if(!wait || (hb && Date.now() - hb.at < DZ_LATE)) return '';
+    const hb = DZ.m && DZ.m.hb, now = Date.now();
+    if(!wait || (hb && now - hb.at < DZ_LATE)) return '';
+    // (phase 3: none while the Mac adds the night's letters, its check-ins wait then; CONTRACT 5)
+    if(hb && hb.cv >= 1 && ((hb.nw[1] && now >= hb.nw[0] && now <= hb.nw[1] + 900e3) || (hb.st==='paused' && hb.pr==='night' && now < hb.pu + 900e3))) return '';
     return hb ? 'Your Mac last checked in '+relTime(hb.at)+'. It makes this review when it is on.' : 'Your Mac hasn\u2019t checked in yet. It makes this review when it is on.';
   }
   // may this game be asked for (phase 3): finished, against a person, no deep review yet, nothing asked; annotated or not (it adds)
   function dzAskable(gid, game){
     if(!DZ_ASK || !dzOn() || !DZ.user || !DZ.m || !DZ.m.desk.length || !game || game._summary || !ghIsStd(game) || ghVsComputer(game) || ['created', 'started', 'aborted', 'noStart'].indexOf(String(game.status || 'started')) >= 0) return false;
-    const P = DZ.p.get(gid), rq = DZ.rq.get(gid);
-    return !(P && P.pk==='deep' && !P.bad && !(P.door && !P.door.ok)) && !(rq && (!P || rq.at > P.x));
+    const P = DZ.p.get(gid), rq = DZ.rq.get(gid), H = dzHb3(), Q = H ? H.q.find(x=> x[0]===gid) : null;
+    if(Q && (Q[1]==='asked' || Q[1]==='working') && Q[4]==='deep') return false;          // (asked on another device: the Mac has it, CONTRACT 4)
+    // (a deep one the Mac finished, its delivery listed and not read here yet: on its way, never asked for again; the review of ba37a37)
+    if(Q && Q[1]==='done' && Q[4]==='deep' && H.d.some(y=> y[0]===gid && !(P && P.x >= y[1]))) return false;
+    const failed = !!Q && !!rq && Q[1]==='failed' && Q[2] >= rq.at;          // (the Mac could not finish the one asked: it may be asked again, CONTRACT 4)
+    return !(P && P.pk==='deep' && !P.bad && !(P.door && !P.door.ok)) && !(rq && (!P || rq.at > P.x) && !failed);
   }
   async function dzAsk(gid, game){
-    if(!dzAskable(gid, game) || DZ.busy) return;
-    const at = Date.now(), by = gnFnv(dzTk()+navigator.userAgent).slice(0, 6), h = gnFnv(gid+'|'+at+'|deep');
-    DZ.run = dzTk();
+    if(!dzAskable(gid, game) || DZ.asking) return;
+    DZ.asking = gid;          // (a second press while the first is on its way, or waits, is not taken)
+    let ok = false, sent = false, late = false;
     try{
-      const r = await dzCall('/api/study/'+DZ.m.desk[0]+'/import-pgn', { method:'POST', body:new URLSearchParams({ pgn:'[Event "Larry-Duet"]\n[Result "*"]\n[ChapterName "rq-'+gid+'"]\n\n{ duet-request v=1 id='+gid+' at='+at+' pk=deep by='+by+' h='+h+' end=1 } *', orientation:'white' }) });
-      if(!r.ok) throw dzErr('('+r.status+')');
-      DZ.rq.set(gid, { at, pk:'deep' });
-      hvSay('Asked. Your Mac makes it when it is on.');
-    }catch(e){ hvSay('That didn\u2019t go through. Try again in a minute.'); }
-    hvLrDraw();
+      // a look running (one starts about 2 s after a game's review opens): the press waits for it, as the pause switch does, then is
+      // sent; never dropped without a word (the review of ba37a37, 2026-11-30). The look may have read this game's Ask from another
+      // device meanwhile: then nothing is sent and the tab says that line
+      for(let i = 0; i < 150 && DZ.busy; i++) await pdbNap(200);
+      if(DZ.busy){ late = true; return; }
+      if(!dzAskable(gid, game)) return;
+      const at = Date.now(), by = gnFnv(dzTk()+navigator.userAgent).slice(0, 6), h = gnFnv(gid+'|'+at+'|deep');
+      DZ.busy = true;          // (no look starts while it is written: one would put back a request list without it)
+      DZ.run = dzTk();
+      sent = true;
+      try{
+        const r = await dzCall('/api/study/'+DZ.m.desk[0]+'/import-pgn', { method:'POST', body:new URLSearchParams({ pgn:'[Event "Larry-Duet"]\n[Result "*"]\n[ChapterName "rq-'+gid+'"]\n\n{ duet-request v=1 id='+gid+' at='+at+' pk=deep by='+by+' h='+h+' end=1 } *', orientation:'white' }) });
+        if(!r.ok) throw dzErr('('+r.status+')');
+        DZ.rq.set(gid, { at, pk:'deep' });
+        ok = true;
+      }catch(e){}
+      finally{
+        DZ.busy = false;
+        // (a look asked for meanwhile: after it; one that came due meanwhile found it busy and stopped: the looks go on, as after a look)
+        if(DZ.again){ DZ.again = false; dzSoon(1500, true); } else if(!DZ.timer && dzOnScreen()) dzSoon(Math.max(5000, dzWait() + 500));
+      }
+    } finally {
+      DZ.asking = '';
+      hvLrDraw();          // (the keyboard goes to the new line, or stays on the Ask: dzDrawTab)
+      const L = dzLine(gid, game);
+      if(sent ? !ok : late) hvSay('That didn\u2019t go through. Try again in a minute.');          // (the write failed, or the look still ran after 30 s)
+      else if(ok || L) hvSay(L ? L.t : 'Asked.');          // (screen readers hear the new line: decision 12, 2026-11-30)
+    }
   }
+  // the tab's lines and the Ask. Returns true while the Mac has the game (its paste box is hidden then: decision 10, 2026-11-30)
   function dzDrawTab(gid, game){
     const box = document.getElementById('dz-state');
-    if(!box) return;
-    const L = gid ? dzLine(gid, game) : null, ask = gid ? dzAskable(gid, game) : false, late = gid ? dzLateText((L && L.wait) || ask) : '', sig = JSON.stringify([L, ask, late, gid]);
+    if(!box) return false;
+    const L = gid ? dzLine(gid, game) : null, ask = gid ? dzAskable(gid, game) : false, late = gid ? dzLateText((L && L.wait) || ask) : '';
+    // (a light review in line or on its way here: the Ask is for the deep one; decision 2, 2026-11-30)
+    // (and one the Mac finished, delivered but not read here yet: it is on its way too; the review of ba37a37, 2026-11-30)
+    const H = ask ? dzHb3() : null, Q = H ? H.q.find(x=> x[0]===gid) : null, lite = !!Q && Q[4]!=='deep' && (Q[1]==='queued' || Q[1]==='working' || (Q[1]==='done' && !!L && !!L.done && !!L.mac));
+    const sig = JSON.stringify([L, ask, late, gid, lite]);
     box.hidden = !L && !ask;
-    if(box._s===sig) return;
+    if(box._s===sig) return !!(L && L.mac);
     box._s = sig;
+    // (the keyboard was in the box: it stays there, on the Ask drawn again or the new line, never the page's body; decision 12)
+    const a = document.activeElement, had = !!a && a!==document.body && box.contains(a), onAsk = had && !!a.closest('.dz-ask');
     box.textContent = '';
     if(L){
       const p = hvEl('div', 'dz-line');
+      p.tabIndex = -1;
       p.appendChild(hvEl('span', '', L.t));
       box.appendChild(p);
     }
     if(ask){
-      const P = DZ.p.get(gid), p = hvEl('div', 'dz-line dz-ask'), b = hvEl('button', 'btn btn-ghost', P ? 'Ask for a deep one' : 'Ask Larry and Duet');
+      const P = DZ.p.get(gid), p = hvEl('div', 'dz-line dz-ask'), b = hvEl('button', 'btn btn-ghost', P || lite ? 'Ask for a deep one' : 'Ask Larry and Duet');
       b.type = 'button';
       b.addEventListener('click', ()=> dzAsk(gid, game));
       p.append(b, hvEl('span', 'dz-sub', 'A deep review of this game. Your Mac makes it, about 70 minutes.'));
       box.appendChild(p);
     }
     if(late) box.appendChild(hvEl('div', 'dz-late', late));
+    if(had){
+      // (from the Ask: the Ask drawn again, else the new line; from a line: the line, else the tab's button. Never onto the Ask from
+      // anywhere else: an Enter there asks for a 70-minute review; the review of ba37a37, 2026-11-30)
+      const tab = document.getElementById('hv-lr-tab'), line = box.querySelector('.dz-line:not(.dz-ask)'), ab = box.querySelector('.dz-ask button');
+      const to = box.hidden ? tab : onAsk ? ab || line : line || tab;
+      if(to) try{ to.focus({ preventScroll:true }); }catch(e){}
+    }
+    return !!(L && L.mac);
   }
   // the review tab's view: what it held before, the divider, Larry-Duet's review and its foot (each part read as its own review)
   function dzLrView(view, gid, t){
-    const D = dzLrParts(gid), foot = D ? dzFoot(D.P) : '', k = (D ? foot+'|'+D.before.length : '')+'\n'+t;
+    // (drawn again whenever any of it differs: the game, its parts, the foot. Two games' reviews of one day used to share a key, so the
+    // tab kept the other game's review: 2026-11-30)
+    const D = dzLrParts(gid), foot = D ? dzFoot(D.P) : '', k = JSON.stringify([gid, D ? [foot, D.before, D.duet] : null, t]);
     if(view._t===k) return false;
     view._t = k;
     if(!D){ hvLrBlocks(view, t); return true; }
@@ -69099,13 +69343,121 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     else if(st==='bad') msg += 'Lichess doesn\u2019t recognize your sign-in anymore.';
     else msg += ghoN(DZ.n, 'review')+(M.seen ? ', read from Lichess '+dzWhen(M.seen) : '')+'.'
       +(st==='busy' ? ' Reading now\u2026' : st==='error' ? ' The last try didn\u2019t work'+(DZ.err ? ' ('+DZ.err+')' : '')+'; it\u2019ll try again.' : st==='cap' ? ' It waits a while: many reviews were read this hour.' : '');
-    if(M.hb && (st==='ok' || st==='' || st==='busy' || st==='none')) msg += ' Your Mac checked in '+relTime(M.hb.at)+'.';
+    if(M.hb && (st==='ok' || st==='' || st==='busy' || st==='none')){
+      msg += ' Your Mac checked in '+relTime(M.hb.at)+'.';
+      const H = dzHb3();          // (phase 3: paused and why, on a review, how many wait: CONTRACT 5)
+      if(H){
+        if(H.st==='paused') msg += ' '+dzPaused(H, true);          // (the switch is right here: decision 4, 2026-11-30)
+        else if(H.st==='working') msg += ' It is on a review.';
+        const n = H.q.filter(x=> x[1]==='asked' || x[1]==='queued').length;
+        if(n) msg += ' '+ghoN(n, 'game')+' in line.';
+      }
+    }
+    // the pause switch (CONTRACT 3): what this device's flip waits for (a game on: its end, decision 13), or that it failed
+    const ps = dzPauseOk(), H5 = dzHb3(), pzd = !!H5 && H5.st==='paused';
+    // (the Mac paused for another reason (a sign-in, a usage limit, the night ...): the switch keeps it paused after that, and never
+    // says it "pauses" when the line beside it says it is paused; the review of ba37a37, 2026-11-30, CONTRACT 5 (15))
+    const other = pzd && H5.pr!=='user';
+    let pzs = '';
+    if(ps && DZ.pzLater!=null) pzs = DZ.pzLater===1 ? (other ? ' Waits until your game ends, then keeps reviews paused.' : ' Waits until your game ends, then pauses.') : ' Waits until your game ends, then turns reviews back on.';
+    else if(ps && DZ.pzErr && Date.now() - DZ.pzErr < 60e3) pzs = ' That didn\u2019t go through. Try again in a minute.';
+    else if(ps && M.pz && M.pz.at > M.hb.pz[0]) pzs = M.pz.on===1 ? (other ? ' Your Mac stays paused until you turn reviews back on.' : ' Your Mac pauses at its next look.') : other ? '' : ' Your Mac goes on at its next look.';
+    msg += pzs;
+    DZ.pzLine = pzs;
     const bad = [];
     DZ.p.forEach(P=>{ if(P.bad || (P.door && !P.door.ok)) bad.push(P); });
     if(bad.length) msg += ' '+bad.length+' did not pass a check: '+bad.sort((a, b)=> b.x - a.x).slice(0, 3).map(P=>{ const g = dzGame(P.id); return (g ? 'vs '+ghOppName(ghPlayers(g, ghMe()).opp)+' ('+dzDay(g.createdAt || P.at)+')' : 'a game not loaded here'); }).join(', ')+(bad.length > 3 ? ' and '+(bad.length - 3)+' more' : '')+'.';
     if(t.textContent!==msg) t.textContent = msg;
-    box.dataset.state = st==='error' || st==='bad' || st==='scope' ? 'error' : st==='busy' ? 'busy' : st==='csp' || st==='off' ? 'off' : 'ok';
-    document.getElementById('dz-sync-now').style.display = st==='busy' || st==='csp' || st==='off' ? 'none' : '';
+    // (the dot: amber while the Mac says it is paused, whatever the reason, as the other lines' dots do; decision 5, 2026-11-30)
+    box.dataset.state = st==='error' || st==='bad' || st==='scope' ? 'error' : st==='busy' ? 'busy' : st==='csp' || st==='off' ? 'off' : pzd ? 'paused' : 'ok';
+    // (a button going away while it has the keyboard: the keyboard goes to the line it sits in, never the page's body, never the other
+    // button: an Enter there would do something else)
+    const keep = (b)=>{ if(b && document.activeElement===b){ t.tabIndex = -1; try{ t.focus({ preventScroll:true }); }catch(e){} } };
+    // Sync now: while it reads, it stays where it is, off (aria-disabled), so the keyboard stays on it after Enter (the review of
+    // ba37a37, 2026-11-30: hidden, the keyboard fell to the page's body); gone only where it cannot read at all
+    const sn = document.getElementById('dz-sync-now'), snGone = st==='csp' || st==='off';
+    if(snGone) keep(sn);
+    sn.style.display = snGone ? 'none' : '';
+    if((sn.getAttribute('aria-disabled')==='true')!==(st==='busy')){ if(st==='busy') sn.setAttribute('aria-disabled', 'true'); else sn.removeAttribute('aria-disabled'); }
+    const pb = document.getElementById('dz-pause');
+    if(pb){
+      const will = DZ.pzLater!=null ? DZ.pzLater : M.pz && M.pz.on===1 ? 1 : 0;          // (a flip waiting for the game's end: its words already)
+      const show = ps && ['csp', 'off', 'bad', 'scope'].indexOf(st) < 0, w = will===1 ? 'Turn reviews back on' : other ? 'Keep reviews paused' : 'Pause reviews', wait = Date.now() - DZ.pzAt < 30e3 || !!DZ.pzGo;
+      if(!show) keep(pb);
+      if(pb.hidden!==!show) pb.hidden = !show;
+      if(pb.textContent!==w) pb.textContent = w;
+      // (one flip every 30 s. aria-disabled, not disabled: the keyboard stays on the button after Enter, never the page's body; decision 12)
+      if((pb.getAttribute('aria-disabled')==='true')!==wait){ if(wait) pb.setAttribute('aria-disabled', 'true'); else pb.removeAttribute('aria-disabled'); }
+    }
+  }
+  // ---- the pause switch (phase 3, CONTRACT 3): a chapter pz-mac in the desk; the Mac reads it at its next look and says it obeyed (pz) ----
+  function dzPauseOk(){ return dzOn() && !!getLichessToken() && !!DZ.user && !!DZ.m && DZ.m.desk.length > 0 && !!DZ.m.hb && DZ.m.hb.cv >= 1 && DZ.m.luser===DZ.user; }
+  // w: the button's words when it was pressed. The way it goes is the one those words said, decided at the press: a look running then
+  // may read another device's newer chapter, and a second press while the first waits is not taken (2026-11-30)
+  async function dzPause(w){
+    if(!dzPauseOk() || Date.now() - DZ.pzAt < 30e3 || DZ.pzGo) return;
+    const pb = document.getElementById('dz-pause'), seen = typeof w==='string' ? w : pb ? pb.textContent : '';
+    const on = seen==='Turn reviews back on' ? 0 : seen==='Pause reviews' || seen==='Keep reviews paused' ? 1 : DZ.m.pz && DZ.m.pz.on===1 ? 0 : 1;
+    // a game on (Play Online): nothing goes to Lichess then. The flip waits for the game's end, said plainly, and is written after it; a
+    // press while it waits takes it back (decision 13, 2026-11-30)
+    if(dzGameOn() || DZ.pzLater!=null){
+      const cur = DZ.m.pz && DZ.m.pz.on===1 ? 1 : 0;
+      DZ.pzLater = on===cur ? null : on;
+      DZ.pzErr = 0;
+      if(DZ.pzLater!=null) dzPzWait(); else { clearTimeout(DZ.pzT); DZ.pzT = 0; }
+      dzRenderSet();
+      dzPzSay();
+      return;
+    }
+    DZ.pzAt = Date.now(); DZ.pzErr = 0; DZ.pzGo = 1;          // (the 30 s start at the press: the button is off while it waits)
+    dzRenderSet();
+    try{
+      for(let i = 0; i < 150 && DZ.busy; i++) await pdbNap(200);          // (a look running: after it)
+      if(DZ.busy || !dzPauseOk()){ DZ.pzErr = Date.now(); return; }
+      const M = DZ.m;
+      if((M.pz && M.pz.on===1 ? 1 : 0)===on) return;          // (the switch says so already: another device's chapter, read by that look)
+      const at = Math.max(Date.now(), (M.pz ? M.pz.at : 0) + 1), by = gnFnv(dzTk()+navigator.userAgent).slice(0, 6), h = gnFnv('pause|'+on+'|'+at);
+      DZ.busy = true;
+      DZ.run = dzTk();
+      try{
+        const r = await dzCall('/api/study/'+M.desk[0]+'/import-pgn', { method:'POST', body:new URLSearchParams({ pgn:'[Event "Larry-Duet"]\n[Result "*"]\n[ChapterName "pz-mac"]\n\n{ duet-pause v=1 on='+on+' at='+at+' by='+by+' h='+h+' end=1 } *', orientation:'white' }) });
+        if(!r.ok) throw dzErr('('+r.status+')');
+        M.pz = { at, on, me:1 };
+        dzSaveM();
+      }catch(e){ if(dzGameOn()){ DZ.pzLater = on; dzPzWait(); } else DZ.pzErr = Date.now(); }          // (a game began meanwhile: after it)
+      finally{
+        DZ.busy = false;
+        if(DZ.again){ DZ.again = false; dzSoon(1500, true); }
+      }
+    } finally {          // (also after a press the look made needless, or one that could not wait: the button and the line said again)
+      DZ.pzGo = 0;
+      dzRenderSet();
+      dzPzSay();
+      setTimeout(dzRenderSet, 30500); setTimeout(dzRenderSet, 60500);
+      try{ hvLrDraw(); }catch(e){}
+    }
+  }
+  // a flip waiting for the game's end: tried every 5 s, written once the game is over (and 30 s after the last flip); dropped on a sign-out
+  function dzPzWait(){
+    clearTimeout(DZ.pzT);
+    DZ.pzT = setTimeout(()=>{
+      DZ.pzT = 0;
+      if(DZ.pzLater==null) return;
+      if(!dzPauseOk()){ DZ.pzLater = null; dzRenderSet(); return; }
+      if(dzGameOn() || DZ.pzGo || Date.now() - DZ.pzAt < 30e3){ dzPzWait(); return; }
+      const on = DZ.pzLater;
+      DZ.pzLater = null;
+      dzPause(on===1 ? 'Pause reviews' : 'Turn reviews back on');
+    }, 5000);
+  }
+  // screen readers hear what the press changed: the switch's own sentence, else the whole line (decision 12, 2026-11-30)
+  function dzPzSay(){
+    const e = document.getElementById('dz-say'), t = document.getElementById('dz-sync-text');
+    if(!e) return;
+    const say = (DZ.pzLine || '').trim() || (t ? t.textContent : '');
+    clearTimeout(DZ.sayT);
+    e.textContent = '';
+    DZ.sayT = setTimeout(()=>{ e.textContent = say; }, 60);
   }
   function dzTokenChanged(){
     if(!dzOn() || !DZ.m) return;
@@ -69117,7 +69469,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   (function dzBoot(){
     hvOnGame(hvTabWords);          // (Repertoire Lab's words too: before anything else)
     const b = document.getElementById('dz-sync-now');
-    if(b) b.addEventListener('click', ()=>{ DZ.badc.clear(); DZ.failAt = 0; dzSoon(200, true); });
+    if(b) b.addEventListener('click', ()=>{ if(b.getAttribute('aria-disabled')==='true') return; DZ.badc.clear(); DZ.failAt = 0; dzSoon(200, true); });          // (off while it reads)
+    const pz = document.getElementById('dz-pause');
+    if(pz) pz.addEventListener('click', (e)=> dzPause(e.currentTarget.textContent));          // (the pause switch, phase 3: the way its words said when pressed)
     document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) dzShown(); });
     document.addEventListener('securitypolicyviolation', (e)=>{ try{ if(e.originalPolicy && !rlCspAllows(e.originalPolicy, 'lichess.org')) DZ.csp = true; }catch(x){} });
     setTimeout(async ()=>{
@@ -72162,14 +72516,19 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const gid = id ? id.slice(3) : '', G = HV_STATE && HV_STATE.game;
     if(!id){ dzDrawTab('', G); hvLrShow(false, true); return; }
     const t = gnNoteText(id), lv = dzOn() ? gnNoteText('lv-'+gid) : '', inp = $('hv-lr-in'), view = $('hv-lr');          // lv: Larry-Duet's review below yours
-    dzDrawTab(gid, G);          // Larry-Duet's line at the top (waiting, off, did not pass a check ...)
+    const mac = dzDrawTab(gid, G);          // Larry-Duet's line at the top (waiting, off, did not pass a check ...); mac: the Mac has the game
     tab.classList.toggle('has-lr', !!t || !!lv);
     if(hvLr.gid!==id){ hvLr.gid = id; hvLr.editing = false; inp.value = ''; $('hv-lr-msg').textContent = ''; }
-    const edit = hvLr.editing || (!t && !lv);
-    inp.hidden = !edit; view.hidden = edit;
-    if(!edit && dzLrView(view, gid, t)) hvMvSoon();          // (Larry-Duet's added below what the tab held, after the divider)
-    if(edit) view._t = null;
-    $('hv-lr-edit').hidden = $('hv-lr-del').hidden = edit;
+    // (nothing here yet: the box to paste a review into, but not while the Mac has the game: decision 10, 2026-11-30)
+    const empty = !t && !lv, edit = hvLr.editing || (empty && !mac);
+    // (the keyboard on one of the tab's own controls that this draw hides: the box after a paste or Save, Save, Cancel, Remove. Moved
+    // below, once the buttons are drawn, never to the page's body and never onto the Ask: an Enter right after a paste must not ask
+    // for a 70-minute review. The review of ba37a37, 2026-11-30)
+    const fo = document.activeElement, wrap = $('hv-lr-wrap'), dzs = $('dz-state'), held = !!fo && fo!==document.body && !!wrap && wrap.contains(fo) && !(dzs && dzs.contains(fo));
+    inp.hidden = !edit; view.hidden = edit || empty;
+    if(!view.hidden && dzLrView(view, gid, t)) hvMvSoon();          // (Larry-Duet's added below what the tab held, after the divider)
+    if(view.hidden) view._t = null;
+    $('hv-lr-edit').hidden = $('hv-lr-del').hidden = edit || empty;
     $('hv-lr-undo').hidden = hvLr.editing || !(dzN(gid) || dzLrParts(gid));          // while anything of Larry-Duet's is on this game as it wrote it
     { const u = $('hv-lr-undo'), lv0 = !u.hidden && dzOn() ? dzLive(gid) : null, st = lv0 && lv0.sets ? dzState(gid, G) : null, k = st && st.two ? 'mine' : st && st.one ? st.one : '';          // (two sets of letters: Undo yours, Undo theirs, 2026-11-27)
       u.textContent = k ? (k==='mine' ? 'Undo yours' : 'Undo theirs') : 'Undo';
@@ -72178,6 +72537,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       $('hv-lr-undo2').hidden = !(st && st.two); }
     $('hv-lr-cancel').hidden = !hvLr.editing || (!t && !lv);
     $('hv-lr-save').hidden = !edit || !inp.value.trim();
+    // (the line only when the box went because the Mac has the game, decision 10; else Edit, by what was just kept, or the tab's button)
+    if(held && (fo.hidden || !fo.getClientRects().length)){
+      const l = mac ? document.querySelector('#dz-state:not([hidden]) .dz-line[tabindex]:not(.dz-ask)') : null, e = $('hv-lr-edit');
+      try{ (l || (!e.hidden && e.getClientRects().length ? e : tab)).focus({ preventScroll:true }); }catch(x){}
+    }
   }
   function hvLrShow(on, quiet){
     const pane = document.getElementById('hv-pane-notes'), tab = document.getElementById('hv-lr-tab');
