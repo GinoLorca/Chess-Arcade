@@ -10506,13 +10506,33 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .ga-endh{ font-weight:700; font-size:13.5px; }
   .ga-endc{ grid-column:2; margin:0; font-size:13.5px; line-height:1.6; }
   .ga-endk{ white-space:nowrap; }
-  .gho-bar.ga-kbar{ --c:var(--bad); max-width:none; }
-  .gho-bar.ga-kbar.is-w, .ga-sw.is-w{ --c:var(--gho-win, var(--good)); }
-  .ga-sw{ --c:var(--bad); display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
-  .ga-k0{ background:var(--c); }
-  .ga-k1{ background:repeating-linear-gradient(135deg, var(--c) 0 3px, color-mix(in srgb, var(--c) 35%, var(--surface)) 3px 5px); }
-  .ga-k2{ background:radial-gradient(circle, var(--c) 1.4px, color-mix(in srgb, var(--c) 35%, var(--surface)) 1.8px) 0 0 / 4px 4px; }
-  .ga-k3{ background:repeating-linear-gradient(90deg, var(--c) 0 2px, color-mix(in srgb, var(--c) 35%, var(--surface)) 2px 4px); }
+  /* How games end: a color of its own for each kind (the user, 2026-11-26: "Different colors are the best way for me to see the
+     differences"). Losses lean warm (red, orange, pink, and one purple: on time), wins cool (green, teal, blue, violet); the loss purple
+     and the win violet share a hue, so each row's own key names its parts. The old patterns stay on top, faint, as a second cue. Every
+     color 3:1 on the card, every pair apart in normal vision and as protan / deutan see it (kit analytics/t_colors) */
+  :is(.ga-kbar, .ga-sw){ --ga-lm:#8e2420; --ga-lr:#c06a12; --ga-lt:#4b2a8c; --ga-ll:#bf3f95; --ga-wm:#1d6427; --ga-wr:#0a918a; --ga-wt:#1f55a8; --ga-wl:#8a63e0;
+    --ga-kp:color-mix(in srgb, var(--surface) 40%, transparent); }
+  :root[data-skin="hustler"] :is(.ga-kbar, .ga-sw), :root[data-skin="gameboy"] :is(.ga-kbar, .ga-sw){ --ga-lm:#7a1c19; --ga-lr:#a65a0a; --ga-ll:#b8358c; --ga-wm:#164d1f; --ga-wr:#077d76; }      /* their gray-green cards: deeper, still 3:1 */
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]) :is(.ga-kbar, .ga-sw){ --ga-lm:#e8584a; --ga-lr:#f8b27a; --ga-lt:#8f7ad6; --ga-ll:#f78fd0; --ga-wm:#52b85f; --ga-wr:#7fe0d4; --ga-wt:#4687dc; --ga-wl:#b7a3f5; }
+  }
+  :root[data-theme="dark"] :is(.ga-kbar, .ga-sw), :root[data-skin="outerspace"] :is(.ga-kbar, .ga-sw){ --ga-lm:#e8584a; --ga-lr:#f8b27a; --ga-lt:#8f7ad6; --ga-ll:#f78fd0; --ga-wm:#52b85f; --ga-wr:#7fe0d4; --ga-wt:#4687dc; --ga-wl:#b7a3f5; }
+  .gho-bar.ga-kbar{ max-width:none; gap:2px; }
+  .ga-kbar.is-l, .ga-sw.is-l{ --c0:var(--ga-lm); --c1:var(--ga-lr); --c2:var(--ga-lt); --c3:var(--ga-ll); }
+  .ga-kbar.is-w, .ga-sw.is-w{ --c0:var(--ga-wm); --c1:var(--ga-wr); --c2:var(--ga-wt); --c3:var(--ga-wl); }
+  /* won by checkmate keeps the skin's own win color (the card's Ended in bars say won in it), no other kind takes it: Bauhaus wins in
+     blue (checkmate and on time swap colors), Outer Space and Rose at night in teal / mint (checkmate and resignation swap) */
+  :root[data-skin="bauhaus"] :is(.ga-kbar, .ga-sw).is-w{ --c0:var(--ga-wt); --c2:var(--ga-wm); }
+  :root[data-skin="outerspace"] :is(.ga-kbar, .ga-sw).is-w{ --c0:var(--ga-wr); --c1:var(--ga-wm); }
+  @media (prefers-color-scheme: dark){
+    :root[data-skin="rose"]:not([data-theme="light"]) :is(.ga-kbar, .ga-sw).is-w{ --c0:var(--ga-wr); --c1:var(--ga-wm); }
+  }
+  :root[data-skin="rose"][data-theme="dark"] :is(.ga-kbar, .ga-sw).is-w{ --c0:var(--ga-wr); --c1:var(--ga-wm); }
+  .ga-sw{ display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+  .ga-kbar .ga-k0, .ga-sw.ga-k0{ --c:var(--c0); background:var(--c); }
+  .ga-kbar .ga-k1, .ga-sw.ga-k1{ --c:var(--c1); background:repeating-linear-gradient(135deg, transparent 0 3px, var(--ga-kp) 3px 4px) var(--c); }
+  .ga-kbar .ga-k2, .ga-sw.ga-k2{ --c:var(--c2); background:radial-gradient(circle, var(--ga-kp) .8px, transparent 1.2px) 0 0 / 4px 4px var(--c); }
+  .ga-kbar .ga-k3, .ga-sw.ga-k3{ --c:var(--c3); background:repeating-linear-gradient(90deg, transparent 0 3px, var(--ga-kp) 3px 4px) var(--c); }
   .ga-acb{ display:flex; flex-direction:column; gap:4px; min-width:0; }
   .ga-acr{ display:grid; grid-template-columns:minmax(92px,auto) 44px minmax(94px,auto) minmax(70px,auto) minmax(0,1fr); align-items:baseline; gap:4px 12px; font-size:13.5px; }
   .ga-acr.is-thin .ga-acv{ color:var(--ink-soft); }
@@ -47536,7 +47556,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     md.say['ga-end'] = C[0] || { t:fb, kind:'fact', bold:false };
   }
-  // a stacked bar of how games ended (shades and patterns of one color); its parts open their games by mouse or touch
+  // a stacked bar of how games ended (a color for each kind, its old pattern faint on top); its parts open their games by mouse or touch
   function gaKBar(parts, label, fid, cls){
     const b = ghEl('span', 'gho-bar is-live ga-bar ga-kbar '+cls);
     b.setAttribute('role', 'img');
