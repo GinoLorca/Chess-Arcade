@@ -10458,6 +10458,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   span.ga-recv{ cursor:default; color:color-mix(in srgb, var(--ink-soft) 70%, transparent); }      /* a 0: nothing to open */
   .ga-recd{ grid-row:1; font-size:40px; font-weight:300; line-height:1.3; color:var(--ink-soft); }
   .ga-recl{ grid-row:2; display:inline-flex; align-items:center; gap:5px; font-size:12.5px; line-height:1.2; color:var(--ink-soft); white-space:nowrap; }
+  .ga-recp{ grid-row:4; grid-column:1 / -1; justify-self:start; margin:2px 0 0; font-size:14px; line-height:1.3; color:var(--ink-soft); white-space:nowrap; }
+  .ga-recp b{ color:var(--ink); font-weight:700; font-variant-numeric:tabular-nums; }
   .ga-recn .gho-bar{ grid-row:3; grid-column:1 / -1; justify-self:stretch; height:8px; gap:2px; border-radius:min(var(--rb-r), 4px); overflow:hidden; margin-top:3px; }
   .ga-rec .gho-seg-w{ background:var(--rb-win); }
   .ga-rec .gho-seg-d{ background:var(--rb-draw); }
@@ -10466,7 +10468,6 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .ga-recs .ga-recsv{ font:inherit; font-size:30px; font-weight:700; line-height:1; letter-spacing:-.01em; color:var(--ink); background:none; border:0; padding:0; margin:0; text-decoration:none; border-radius:4px; }
   button.ga-recsv{ cursor:pointer; }
   .ga-recs .ga-recsl{ font-size:12.5px; line-height:1.3; color:var(--ink-soft); white-space:nowrap; }
-  .ga-recs .ga-recsr{ margin-top:-3px; font-size:12.5px; line-height:1.3; color:var(--ink-soft); white-space:nowrap; font-variant-numeric:tabular-nums; }      /* the range you played at */
   .ga-recf{ margin:0; font-size:12.5px; line-height:1.5; color:var(--ink-soft); }
   /* as White / as Black: in the card's free room on the right; a line of its own on phones */
   .ga-recc{ margin-left:auto; align-self:center; display:grid; grid-template-columns:auto auto minmax(96px, 170px) auto; align-items:center; gap:10px 14px; }
@@ -44298,7 +44299,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // the last; most games first, then the one played last; two at most)
   function gaRecModel(base, v){
     const u = ghMe(), now = gaNow(), W = GA_REC_WINS.map(w=> ({ v:w[0], from:now - w[3]*864e5, t:gaT() })), cur = W.find(x=> x.v===v) || W[0];
-    const R = new Map(), first = W[W.length - 1].from, C = { white:gaT(), black:gaT() };
+    const R = new Map(), first = W[W.length - 1].from, C = { white:gaT(), black:gaT() }, PF = new Map();
     base.forEach(g=>{
       if(!gaInBase(g)) return;
       const at = Number(g.createdAt) || 0;
@@ -44306,6 +44307,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const e = gaEntry(g, u, at);
       W.forEach(x=>{ if(at >= x.from) gaAdd(x.t, e.res); });
       if(at >= cur.from) gaAdd(C[e.color], e.res);          // as White / as Black, in the window shown
+      // the rating you played at (performance rating, 2026-11-30): rated games, the opponent's rating before the game (gaOpp), per site
+      if(at >= cur.from && g.rated){ const o = gaOpp(g, u); if(o.ok){ const f = PF.get(e.site) || { site:e.site, n:0, sum:0, wl:0, last:0 };
+        f.n++; f.sum += o.opp; f.wl += e.res==='win' ? 1 : e.res==='loss' ? -1 : 0; f.last = Math.max(f.last, at); PF.set(e.site, f); } }
       if(at >= cur.from && g.rated){ const k = e.site+'|'+e.speed; if(!R.has(k)) R.set(k, []); R.get(k).push(e); }
     });
     const rt = Array.from(R.values()).map(L=>{
@@ -44314,16 +44318,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       let end = null;
       if(b.site==='cc'){ const x = b.g.ccAfter && b.g.ccAfter[b.color]; if(typeof x==='number') end = x; }
       else if(typeof P1.mine.ratingDiff==='number' && P1.mine.rating!=null && isFinite(Number(P1.mine.rating))) end = Number(P1.mine.rating) + P1.mine.ratingDiff;
-      // the range you played at in the window (2026-11-30, the user: "display the rating range that I played in"): every rating of
-      // yours there, before each game and after it, lowest and highest
-      const seen = [start, end];
-      L.forEach(e=>{ const P = ghPlayers(e.g, u), r0 = P.mine.rating==null ? NaN : Number(P.mine.rating); seen.push(r0);
-        if(e.site==='cc'){ const x = e.g.ccAfter && e.g.ccAfter[e.color]; if(typeof x==='number') seen.push(x); }
-        else if(typeof P.mine.ratingDiff==='number' && isFinite(r0)) seen.push(r0 + P.mine.ratingDiff); });
-      const ok = seen.filter(x=> typeof x==='number' && isFinite(x));
-      return { site:a.site, speed:a.speed, n:L.length, start, end, last:b.at, lo:ok.length ? Math.min.apply(null, ok) : null, hi:ok.length ? Math.max.apply(null, ok) : null };
+      return { site:a.site, speed:a.speed, n:L.length, start, end, last:b.at };
     }).filter(r=> isFinite(r.start) && r.end!=null).sort((a, b)=> b.n - a.n || b.last - a.last).slice(0, 2);
-    return { v:cur.v, now, W, cur, rt, C, part:gaPartialAt(gaLoaded(), cur.from) };
+    const pf = Array.from(PF.values()).map(f=> ({ site:f.site, n:f.n, last:f.last, r:Math.round(f.sum/f.n + 400*f.wl/f.n) })).sort((a, b)=> b.n - a.n || b.last - a.last);
+    return { v:cur.v, now, W, cur, rt, C, pf, part:gaPartialAt(gaLoaded(), cur.from) };
   }
   // from when it counts: "9:00 AM yesterday", else "Thu, Nov 26, 9:00 AM" (this device's time)
   function gaRecSince(from, now){
@@ -44344,7 +44342,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(c.hidden!==!show) c.hidden = !show;
     if(!show){ GA_REC.sig = ''; return; }
     const K = gaRecModel(base, GA_REC.v), t = K.cur.t, w = gaRecWin(K.v), words = 'in '+w[2];
-    const sig = [GH_UI.site, K.v, K.now, gaRecWords(K), JSON.stringify(K.rt), JSON.stringify(K.C), K.part ? 1 : 0].join('|');
+    const sig = [GH_UI.site, K.v, K.now, gaRecWords(K), JSON.stringify(K.rt), JSON.stringify(K.C), JSON.stringify(K.pf), K.part ? 1 : 0].join('|');
     if(sig===GA_REC.sig && c.firstChild) return;
     GA_REC.sig = sig;
     const fa = document.activeElement, fid = fa && c.contains(fa) && fa.dataset ? fa.dataset.fid || '' : '', frag = document.createDocumentFragment();
@@ -44392,6 +44390,17 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         n.appendChild(l);
       });
       n.appendChild(gaBar(t, patch(), 'Won, drawn and lost in '+w[2]+': '+t.W+', '+t.D+', '+t.L, 'rec|bar'));
+      // "Played at 1400 Elo" (the user, 2026-11-30: "based on your opponent's rating and your head to head, you have a certain rating that
+      // you're playing at"): the performance rating of the window's rated games, each site on its own (both shown on the All tab)
+      if(K.pf.length){
+        const pl = ghEl('p', 'ga-recp'), two = K.pf.length > 1, sw = (s)=> s==='cc' ? 'chess.com' : 'Lichess';
+        pl.appendChild(document.createTextNode('Played at '));
+        K.pf.forEach((f, i)=>{ if(i) pl.appendChild(document.createTextNode(' \u00b7 '));
+          pl.appendChild(ghEl('b', '', String(f.r)));
+          pl.appendChild(document.createTextNode(' Elo'+(two ? ' on '+sw(f.site) : ''))); });
+        pl.title = K.pf.map(f=> 'Your performance rating in '+ghoN(f.n, 'rated game')+(two ? ' on '+sw(f.site) : '')+': '+f.r).join('; ');
+        n.appendChild(pl);
+      }
       body.appendChild(n);
       const stat = (val, lab, q, fid, al)=>{
         const s = ghEl('div', 'ga-recs');
@@ -44407,9 +44416,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       K.rt.forEach(r=>{
         const pw = (r.site==='cc' ? 'chess.com' : 'Lichess')+' '+gaSpeedW(r.speed).toLowerCase(), d = r.end - r.start;
         const q = patch(Object.assign({ speed:r.speed, rated:'rated' }, GH_UI.site==='all' ? { site:r.site==='cc' ? 'chesscom' : 'lichess' } : {}));
-        const sr = stat(gaSign(d), pw+' '+r.start+' \u2192 '+r.end, q, 'rec|rt|'+r.site+'|'+r.speed, gaOpenLab(r.n, 'rated, '+pw, words)+': your rating '+r.start+' to '+r.end);
-        sr.dataset.k = 'rt|'+r.site+'|'+r.speed;
-        if(r.lo!=null && r.hi!=null) sr.appendChild(ghEl('span', 'ga-recsr', r.lo===r.hi ? 'played at '+r.lo : 'played between '+r.lo+' and '+r.hi));
+        stat(gaSign(d), pw+' '+r.start+' \u2192 '+r.end, q, 'rec|rt|'+r.site+'|'+r.speed, gaOpenLab(r.n, 'rated, '+pw, words)+': your rating '+r.start+' to '+r.end).dataset.k = 'rt|'+r.site+'|'+r.speed;
       });
       // as White and as Black (2026-11-30, the user: "I don't see what was my record as black and white ... in that white space ... display
       // the win-loss rate with the colors"): each row its won-drawn-lost (each number opens those games), a results bar and the score
@@ -44442,7 +44449,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     if(K.part) frag.appendChild(ghEl('p', 'ct-vs ga-part', 'Partly loaded: games not loaded yet are left out.'));
     frag.appendChild(ghEl('p', 'ct-src ga-src', 'Your record: every game on this tab against people (no bots, no Lichess AI), standard chess, that started in '+w[2]
-      +', counted back from the start of this hour. Its chips are its own: the Filters, the Window and the Speed don\u2019t change it. Score: wins plus half the draws. Rating: yours before the first rated game of that stretch and after the last, each site and speed on its own.'));
+      +', counted back from the start of this hour. Its chips are its own: the Filters, the Window and the Speed don\u2019t change it. Score: wins plus half the draws. Rating: yours before the first rated game of that stretch and after the last, each site and speed on its own. Played at: your performance rating in its rated games, your opponents\u2019 average rating before each game plus 400 \u00d7 (wins \u2212 losses) \u00f7 games, each site on its own.'));
     c.textContent = '';
     c.appendChild(frag);
     if(fid){
