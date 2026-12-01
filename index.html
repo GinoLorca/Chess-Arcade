@@ -70276,7 +70276,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      in silver (dzSilverTags). Never while a game is on; nothing in Repertoire Lab's frame (dzOn). */
   var DZ_ASK = true;              // Ask Larry-Duet (phase 3, 2026-11-29: the Mac's watcher answers it)
   var DZ_DESK = 'Chess Arcade Larry-Duet', DZ_REV = 'Chess Arcade Larry-Duet reviews', DZ_DBN = 'wavyChessPrepDuet';
-  var DZ_DOOR = 1, DZ_ID = /^(?:\w{8}|cc-d?\d{1,15})$/, DZ_SID = /^\w{8}$/, DZ_U = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
+  var DZ_DOOR = 2, DZ_ID = /^(?:\w{8}|cc-d?\d{1,15})$/, DZ_SID = /^\w{8}$/, DZ_U = /^[a-h][1-8][a-h][1-8][qrbn]?$/;          // (door 2, 2026-11-30: up to 60 letters, was 20; a verdict of door 1 is checked again, so what an older build refused for its letters is added)
   var DZ_TTL = 600e3, DZ_OPEN = 120e3, DZ_FAIL = 120e3, DZ_LIST = 6*3600e3, DZ_GAP = 1500, DZ_HOUR = 40, DZ_ONE = 8, DZ_PARTS = 10, DZ_LATE = 3600e3;
   var DZ_MAX = 19800, DZ_PART = 3400, DZ_RAW = 40000, DZ_SLOTS = 9000;
   var DZ_ROOM = 2000;             // what an add of Larry-Duet's leaves free of a game's 10,000 characters of analysis, for yours (2026-11-26)
@@ -71253,7 +71253,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       }
     }
     const nA = D.m.map(x=> dzToks(x[1]).length), nQ = D.m.map(x=> dzToks(x[2]).length), sum = (a)=> a.reduce((x, y)=> x + y, 0);
-    if(D.c.length > 20 || nA.some(x=> x > 3) || nQ.some(x=> x > 4) || sum(nA) + sum(nQ) > 40 || D.b.length > 20 || D.k.length + D.o.length > 20 || D.t.length > 8 || D.l.length > 10) return bad('count');
+    if(D.c.length > 20 || nA.some(x=> x > 3) || nQ.some(x=> x > 4) || sum(nA) + sum(nQ) > 40 || D.b.length > 20 || D.k.length + D.o.length > 60 || D.t.length > 8 || D.l.length > 10) return bad('count');          // (CLAMP letters, Mine + Theirs together: up to 60, was 20; the user, 2026-11-30)
     // the words
     const com = D.c.map(x=> x[1]), notes = D.k.concat(D.o).map(x=> x[2] || '').concat(tl.list.map(c=> c.note)).filter(Boolean), all = com.concat(notes);
     if(!DZ_RV_RE.test(rv) || rv!==hvLrNorm(rv) || all.some(s=> !DZ_RV_RE.test(s) || s.indexOf('\n') >= 0) || com.some(s=> s.length > 600 || s!==s.trim()) || D.k.concat(D.o).some(x=> (x[2] || '')!==gnClampNote(x[2] || '')) || D.t.some(x=> (x[6] || '')!==gnTacNote(x[6] || ''))) return bad('text');
@@ -72321,6 +72321,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
             const r = await new Promise(res=>{ try{ const q = d.transaction('p').objectStore('p').get(user+'/'+id); q.onsuccess = ()=> res(q.result || null); q.onerror = ()=> res(null); }catch(x){ res(null); } });
             const P = r && r.o===user && DZ.user===user ? dzKept(r) : null, cur = P && DZ.p.get(P.id);
             if(P && dzHoldTh(P, cur)){ n++; continue; }          // (letters of theirs alone beside a review here: held, dzHolder)
+            if(P && cur && P.x===cur.x && P.door && cur.door && P.door.v < cur.door.v) continue;          // (an older build's verdict from another tab never replaces this one's: else each checks again what the other wrote, without end; 2026-12-01)
             if(P && (!cur || P.x > cur.x || (P.x===cur.x && JSON.stringify([P.door, P.nok])!==JSON.stringify([cur.door, cur.nok])))){ DZ.p.set(P.id, P); DZ.dq.add(P.id); n++; }
           }
           DZ.n = DZ.p.size;
