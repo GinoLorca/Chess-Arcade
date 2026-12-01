@@ -18443,20 +18443,23 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function sgMoonUri(p, lit){
     const k = Math.cos(2 * Math.PI * p), rx = Math.abs(k) * 46, wax = p < .5;
     const litD = 'M50 4A46 46 0 0 ' + (wax ? 1 : 0) + ' 50 96A' + rx.toFixed(1) + ' 46 0 0 ' + ((k > 0) === wax ? 0 : 1) + ' 50 4Z';
-    const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><radialGradient id='l' cx='.42' cy='.4' r='.62'><stop offset='0' stop-color='#fbfaf3'/><stop offset='1' stop-color='#d9dbe0'/></radialGradient><clipPath id='c'><path d='" + litD + "'/></clipPath>"
+    // (2026-12-01: seen through the glass its edge is soft: the whole face blurred a little (feathered limb and terminator),
+    // a breath of the glass through it; drawn in a larger box (-16..116) so the blur is never cut off by the picture's edge)
+    const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 132 132'><defs><filter id='f' x='-16' y='-16' width='132' height='132' filterUnits='userSpaceOnUse'><feGaussianBlur stdDeviation='1.4'/></filter><radialGradient id='l' cx='.42' cy='.4' r='.62'><stop offset='0' stop-color='#fbfaf3'/><stop offset='1' stop-color='#d9dbe0'/></radialGradient><clipPath id='c'><path d='" + litD + "'/></clipPath>"
       + "<radialGradient id='m'><stop offset='0' stop-color='#8e94a4' stop-opacity='.5'/><stop offset='.6' stop-color='#8e94a4' stop-opacity='.28'/><stop offset='1' stop-color='#8e94a4' stop-opacity='0'/></radialGradient></defs>"
-      + (lit < .4 ? "<circle cx='50' cy='50' r='46' fill='#9aa3b8' opacity='.14'/>" : '')
-      + "<g clip-path='url(#c)'><circle cx='50' cy='50' r='46' fill='url(#l)'/><g fill='url(#m)'><ellipse cx='37' cy='35' rx='15' ry='11' transform='rotate(-20 37 35)'/><ellipse cx='61' cy='31' rx='9' ry='7'/><ellipse cx='56' cy='58' rx='17' ry='12' transform='rotate(25 56 58)'/><ellipse cx='33' cy='63' rx='8' ry='9'/><ellipse cx='70' cy='47' rx='6' ry='9'/></g></g></svg>";
+      + "<g filter='url(#f)' opacity='.88'>" + (lit < .4 ? "<circle cx='50' cy='50' r='46' fill='#9aa3b8' opacity='.14'/>" : '')
+      + "<g clip-path='url(#c)'><circle cx='50' cy='50' r='46' fill='url(#l)'/><g fill='url(#m)'><ellipse cx='37' cy='35' rx='15' ry='11' transform='rotate(-20 37 35)'/><ellipse cx='61' cy='31' rx='9' ry='7'/><ellipse cx='56' cy='58' rx='17' ry='12' transform='rotate(25 56 58)'/><ellipse cx='33' cy='63' rx='8' ry='9'/><ellipse cx='70' cy='47' rx='6' ry='9'/></g></g></g></svg>";
     return sgUri(svg);
   }
-  // the sun: a white-gold disc of about 60 px and its glow, warm near the horizon; high in the sky the glow spreads wider
-  // (sc, the element's scale), the disc's stops drawn smaller by the same factor so it keeps its size. The moon: its face
-  // for the phase and a cool glow, never scaled.
+  // the sun: a white-gold disc of about 76 px (2026-12-01: was 60) and its glow, warm near the horizon; high in the sky
+  // the glow spreads wider (sc, the element's scale), the disc's stops drawn smaller by the same factor so it keeps its
+  // size. The moon: its face for the phase and a cool glow, never scaled; a supermoon (2026-12-01, the user's wish: was
+  // 56 px): 11% of the screen's width, 84 to 176 px (about 166 on a 1512 screen), its glow widened with it
   function sgSunImg(s){
-    if(s.night) return { sc:1, img:sgMoonUri(s.phase, s.lit) + ' 50% 50% / 56px 56px no-repeat, radial-gradient(circle closest-side, rgba(200,214,255,.55), rgba(160,182,240,.24) 16%, rgba(140,160,230,.09) 40%, transparent 70%)' };
+    if(s.night) return { sc:1, img:sgMoonUri(s.phase, s.lit) + ' 50% 50% / clamp(111px, 14.52vw, 232px) clamp(111px, 14.52vw, 232px) no-repeat, radial-gradient(circle closest-side, rgba(200,214,255,.55), rgba(176,196,246,.4) 20%, rgba(160,182,240,.22) 34%, rgba(140,160,230,.08) 58%, transparent 88%)' };
     const warm = Math.pow(1 - s.el, 1.5), sc = 1 + .9 * s.el * s.el, q = (v)=> (v / sc).toFixed(1) + '%';
     const core = sgMix([255, 251, 236], [255, 176, 92], warm), mid = sgMix([255, 238, 196], [255, 140, 70], warm);
-    return { sc, img:'radial-gradient(circle closest-side, ' + sgRgba(core, 1) + ' 0 ' + q(8.5) + ', ' + sgRgba(mid, .96) + ' ' + q(10.5) + ', ' + sgRgba(mid, .72) + ' ' + q(17) + ', '
+    return { sc, img:'radial-gradient(circle closest-side, ' + sgRgba(core, 1) + ' 0 ' + q(10.6) + ', ' + sgRgba(mid, .96) + ' ' + q(13.1) + ', ' + sgRgba(mid, .72) + ' ' + q(20) + ', '
       + sgRgba(mid, .46) + ' 31%, ' + sgRgba(mid, .24) + ' 52%, ' + sgRgba(mid, .09) + ' 76%, transparent 100%)' };
   }
   // where the disc stands (vw, vh): wide screens (desktop, an iPad on its side) cross the whole sky, the side margins in
