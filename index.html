@@ -5264,10 +5264,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .ps-brk{ grid-column:2; grid-row:1 / span 2; }
   .ps-board{ width:100%; max-width:380px; }
   .ps-board .sq{ position:relative; }
-  .ps-board .ghp-coord{ position:absolute; font:700 9px/1 "JetBrains Mono",monospace; opacity:.8; pointer-events:none; }
-  :is(.ps-board, .ghp-board) .sq.light .ghp-coord{ color:#1a1a1a; } :is(.ps-board, .ghp-board) .sq.dark .ghp-coord{ color:#fff; text-shadow:0 0 2px rgba(0,0,0,.75); }
-  :root[data-skin="chessbook"] :is(.ps-board, .ghp-board) .sq.dark .ghp-coord{ color:#1a1a1a; text-shadow:0 0 2px #fff, 0 0 2px #fff; }      /* its dark squares are hatched paper */
-  .ps-board .ghp-coord.f{ right:2px; bottom:1px; } .ps-board .ghp-coord.r{ left:2px; top:2px; }
+  :is(.ps-board, .pl-bd) .ghp-coord{ position:absolute; font:700 9px/1 "JetBrains Mono",monospace; opacity:.8; pointer-events:none; }
+  :is(.ps-board, .ghp-board, .pl-bd) .sq.light .ghp-coord{ color:#1a1a1a; } :is(.ps-board, .ghp-board, .pl-bd) .sq.dark .ghp-coord{ color:#fff; text-shadow:0 0 2px rgba(0,0,0,.75); }
+  :root[data-skin="chessbook"] :is(.ps-board, .ghp-board, .pl-bd) .sq.dark .ghp-coord{ color:#1a1a1a; text-shadow:0 0 2px #fff, 0 0 2px #fff; }      /* its dark squares are hatched paper */
+  :is(.ps-board, .pl-bd) .ghp-coord.f{ right:2px; bottom:1px; } :is(.ps-board, .pl-bd) .ghp-coord.r{ left:2px; top:2px; }
   .ps-ctl{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px; }
   .btn.ps-flip, .btn.ps-px-b{ padding:7px 14px; font-size:12.5px; }
   .ghv-chips.ps-ori .toggle{ flex:1 1 150px; min-width:0; white-space:normal; text-align:left; line-height:1.3; }
@@ -5318,6 +5318,63 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .ps-moves{ font-family:"JetBrains Mono",monospace; font-size:12.5px; line-height:1.5; color:var(--ink); }
   .ps-gm-f{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 14px; font-size:12.5px; color:var(--ink-soft); }
   .ps-src{ margin:4px 0 0; font-size:12px; line-height:1.45; color:var(--ink-soft); }
+  /* Plans (Plan Explorer, 2026-12-01): "Plans for" a side, the plans as a radio list, the key point under it, the picked plan's card */
+  .pl-x{ display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .pl-sides{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+  .pl-sides .toggle{ display:inline-flex; align-items:center; gap:7px; white-space:normal; text-align:left; }
+  .pl-sides .toggle.active{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  .pl-sides .toggle .pl-sl{ font-weight:500; }
+  .pl-sides .toggle:disabled{ opacity:.6; cursor:default; }
+  .pl-grid{ display:grid; grid-template-columns:minmax(0, 290px) minmax(0, 1fr); grid-template-areas:'list dt' 'kp dt' 'x dt'; grid-template-rows:auto auto 1fr; gap:14px 22px; align-items:start; }
+  .pl-grid > .pl-lw{ grid-area:list; min-width:0; } .pl-grid > .pl-kpw{ grid-area:kp; min-width:0; } .pl-grid > .pl-dw{ grid-area:dt; min-width:0; }
+  .pl-kpw:empty{ display:none; }
+  .pl-list{ display:flex; flex-direction:column; gap:6px; min-width:0; }
+  .pl-it{ width:100%; display:grid; grid-template-columns:22px minmax(0, 1fr); gap:1px 8px; padding:9px 11px 10px; border:1px solid var(--line); border-radius:8px;
+    background:var(--surface); color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+  .pl-it:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  @media (hover:hover){ .pl-it:hover{ border-color:var(--ink-soft); } }
+  .pl-it .pl-rd{ grid-row:1 / span 2; width:16px; height:16px; margin-top:2px; border:2px solid var(--ink-soft); border-radius:50%; box-sizing:border-box; }
+  .pl-it[aria-checked="true"]{ border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
+  .pl-it[aria-checked="true"] .pl-rd{ border-color:var(--ink); background:radial-gradient(circle, var(--ink) 0 3.5px, transparent 4px); }
+  .pl-it .pl-t{ font-size:14px; font-weight:800; line-height:1.3; }
+  .pl-it .pl-d{ font-size:12.5px; line-height:1.4; color:var(--ink-soft); }
+  :root[data-skin="bauhaus"] :is(.pl-it, .pl-kp){ border-radius:0; }
+  .pl-cols{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0 18px; }
+  .pl-ul{ list-style:none; margin:2px 0 0; padding:0; display:flex; flex-direction:column; gap:5px; }
+  .pl-ul > li{ position:relative; padding-left:16px; font-size:13.5px; line-height:1.45; color:var(--ink); overflow-wrap:anywhere; }
+  .pl-ul > li::before{ content:''; position:absolute; left:2px; top:.6em; width:6px; height:6px; border-radius:50%; background:var(--ink-soft); }
+  .pl-hh{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
+  .ps-dt .pl-hh{ margin-top:8px; padding-top:8px; border-top:1px solid var(--line); }
+  .ps-dt .pl-hh .ps-k{ margin:0; padding:0; border:0; }
+  .pl-mv{ display:grid; grid-template-columns:minmax(0, 210px) minmax(0, 1fr); gap:10px 16px; align-items:start; margin-top:4px; }
+  .pl-bd{ width:100%; max-width:210px; }
+  .pl-bd .sq{ position:relative; }
+  .pl-mvr{ display:flex; flex-direction:column; gap:8px; min-width:0; }
+  .pl-mvs{ display:flex; flex-wrap:wrap; gap:2px 8px; font-family:"JetBrains Mono",monospace; font-size:13px; line-height:1.5; }
+  .pl-mvs .pl-n{ color:var(--ink-soft); } .pl-mvs .pl-g{ white-space:nowrap; }
+  .pl-mvs button{ padding:1px 4px; border:0; border-radius:4px; background:none; color:var(--ink); font:inherit; font-weight:700; cursor:pointer; }
+  .pl-mvs button.is-on{ background:var(--ink); color:var(--surface); }
+  .pl-mvs button:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+  .pl-meta{ margin:0; font-size:12.5px; line-height:1.45; color:var(--ink-soft); }
+  .pl-kp{ display:flex; flex-direction:column; gap:6px; padding:10px 12px 11px; border-radius:8px; background:var(--surface-2); }
+  .pl-kp-h{ margin:0; font-size:14.5px; font-weight:800; line-height:1.35; color:var(--ink); }
+  .pl-kp-r{ display:grid; grid-template-columns:auto auto minmax(0, 1fr); gap:3px 12px; align-items:baseline; font-size:13.5px; line-height:1.4; color:var(--ink); }
+  .pl-kp-r b{ font-family:"JetBrains Mono",monospace; white-space:nowrap; }
+  .pl-kp-r .pl-s{ font-family:"JetBrains Mono",monospace; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .pl-kp-r .pl-w{ color:var(--ink-soft); }
+  .pl-facts{ display:flex; flex-wrap:wrap; gap:5px; }
+  .pl-facts .ps-tag{ font-weight:500; white-space:normal; }
+  .pl-gm-b{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin-top:2px; }
+  .btn.pl-open{ padding:6px 12px; font-size:12.5px; }
+  .pl-note{ margin:2px 0 0; font-size:12.5px; line-height:1.45; color:var(--ink); }
+  .pl-note:empty{ display:none; }
+  .pl-src{ margin:2px 0 0; font-size:12px; line-height:1.45; color:var(--ink-soft); }
+  .ps-sd-x{ color:var(--ink); }
+  .pl-exp{ margin:0; font-size:11.5px; line-height:1.45; color:var(--ink-soft); }
+  @media (max-width:900px){ .pl-grid{ grid-template-columns:minmax(0, 1fr); grid-template-areas:'list' 'kp' 'dt'; grid-template-rows:none; } .pl-list{ display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); } }
+  @media (max-width:640px){ .pl-cols{ grid-template-columns:minmax(0, 1fr); } .pl-mv{ grid-template-columns:minmax(0, 1fr); } .pl-bd{ max-width:300px; margin:0 auto; }
+    .pl-list{ grid-template-columns:minmax(0, 1fr); } .pl-kp-r{ grid-template-columns:auto auto; } .pl-kp-r .pl-w{ grid-column:1 / -1; margin-bottom:3px; } }
+  @media (pointer:coarse){ .pl-it, .pl-sides .toggle, .btn.pl-open{ min-height:44px; } .pl-mvs button{ min-height:36px; min-width:36px; } }
   @media (max-width:700px){
     .ps-top{ grid-template-columns:minmax(0, 1fr); grid-template-rows:none; }
     .ps-brk{ grid-column:1; grid-row:auto; }
@@ -37208,6 +37265,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     });
   }
   /* end of PS_CARDS and their text functions */
+  /* ---- PS_PLANS (Plan Explorer, 2026-12-01): a structure's researched plans, by card id; written by plans-work/data/build-check/embed_plans.py
+     from plans_iqp.json (checked by plans_check.py: Stockfish 18 at depth 22); do not edit by hand. A card with none keeps
+     "What each side wants". Plans: { a:[...], b:[...] } for role a and role b, each { t, d, does, chk, ok, no, kp, bd, g }. ---- */
+  var PS_PLANS = {"v":1,"cards":{"isolated-d-pawn":{"src":"Plans: researched with ChatGPT and checked by Claude; every board, line and score by Stockfish 18 at depth 22. Scores: + is good for the side to move. Master games: Lichess masters database.","psrc":"Model games: Lichess masters database. Plans: checked by Stockfish 18 (see the Plans section); breaks and the other sections are training concepts.","a":[{"t":"Pieces first","d":"Use the squares the pawn gives you: [e5], the c- and e-files.","does":"Put each piece where the pawn helps it: a knight on [e5], rooks on the c- and e-files, the bishops toward {B}'s king.","chk":["Is any piece of mine attacked?","Is a minor piece still at home?","Is my king castled?"],"ok":["A piece of yours is still at home, or a rook is off the open files.","{B} holds [d5], so the push does not work yet."],"no":["A piece of yours is attacked, or {B} threatens something: deal with that first."],"kp":null,"bd":{"m":1,"fen":"r1bq1rk1/pp3ppp/2n2n2/2bp4/8/2PB1N1P/PP2QPP1/RNB2RK1 b - - 0 10","ar":[["f8","e8"]],"mv":["Re8","Be3","Bxe3","fxe3","Qb6"],"say":"The rook takes the open e-file and hits the queen. After 11.Be3 Bxe3 12.fxe3, the queen comes to b6 and hits b2 and e3.","src":"Tatai vs Korchnoi, 1978, after 10.c3. Stockfish 18, depth 22: Black +1.0; the line is the engine's."},"g":[{"id":"6YnkbyGF","w":"Tatai","b":"Korchnoi","ev":"Beersheba","yr":1978,"res":"0-1","m":1,"ply":20,"san":"Re8","what":"10...Re8: the rook takes the open e-file and hits the queen on e2.","at":"Move 10, Black","fen":"r1bq1rk1/pp3ppp/2n2n2/2bp4/8/2PB1N1P/PP2QPP1/RNB2RK1 b - -","mv":"e4 e6 d4 d5 exd5 exd5 Bd3 c5 Nf3 Nc6 Qe2+ Be7 dxc5 Nf6 h3 O-O O-O Bxc5 c3 Re8 Qc2 Qd6 Nbd2 Qg3 Bf5 Re2 Nd4 Nxd4"}]},{"t":"Push when the count is yours","d":"{d4-d5} trades the pawn off and opens the center.","does":"{d4-d5} trades your pawn off and opens the center while your pieces are the more active ones.","chk":["Is [d5] empty, or can its blocker be taken?","On [d5], is the last capture mine?","Is any piece of mine attacked?"],"ok":["The push hits a piece, or opens a file your rook already stands on.","Your rooks and queen stand on the center files."],"no":["The count on [d5] is equal and the last capture is {B}'s.","A piece of yours is attacked: the push does not answer it."],"kp":{"m":0,"fen":"2r1r1k1/1b3p1p/ppn1pbpB/7q/3P4/PB2QN2/1P3PPP/3RR1K1 w - - 4 21","h":"The push, now.","at":"Smyslov vs Karpov after 20...Qh5:","rows":[["d5","+4.0","hits the c6-knight"],["Bg5","+1.9","a piece move: keeps less"]],"why":"d5 is empty, the push hits the c6-knight, and White's queen and e1-rook stand behind the e6-pawn on the e-file.","facts":["d5: empty","The push hits: the c6-knight","On the e-file: Q and R v R"]},"bd":{"m":0,"fen":"2r1r1k1/1b3p1p/ppn1pbpB/7q/3P4/PB2QN2/1P3PPP/3RR1K1 w - - 4 21","ar":[["d4","d5"]],"mv":["d5","Nd8","Bg5"],"say":"The push hits the c6-knight, and the pawn cannot be taken: 21...exd5? 22.Qxe8+ Rxe8 23.Rxe8# down the e-file.","src":"Smyslov vs Karpov, 1971, after 20...Qh5. Stockfish 18, depth 22: White +4.0; the line is the engine's."},"g":[{"id":"d2r68XsM","w":"Smyslov","b":"Karpov","ev":"USSR championship","yr":1971,"res":"1-0","m":0,"ply":41,"san":"d5","what":"18.Nxd5 takes the blocker, 20.Bb3 chases the queen, 21.d5 breaks; the pawn later queens.","at":"Moves 18-21, White","fen":"2r1r1k1/1b3p1p/ppn1pbpB/7q/3P4/PB2QN2/1P3PPP/3RR1K1 w - -","mv":"c4 c5 Nf3 Nf6 Nc3 d5 cxd5 Nxd5 e3 e6 d4 cxd4 exd4 Be7 Bd3 O-O O-O Nc6 Re1 Nf6 a3 b6 Bc2 Bb7 Qd3 Rc8 Bg5 g6 Rad1 Nd5 Bh6 Re8 Ba4 a6 Nxd5 Qxd5 Qe3 Bf6 Bb3 Qh5 d5 Nd8 d6 Rc5 d7 Re7 Qf4 Bg7 Qb8 Qxh6 Qxd8+ Bf8 Re3 Bc6 Qxf8+ Qxf8 d8=Q"}]},{"t":"Keep the pieces; trade the blocker","d":"Avoid trades; the one you want removes the piece on [d5].","does":"Avoid trades, above all of minor pieces. The one trade you want removes the piece standing on [d5].","chk":["Is the trade {B}'s offer?","After the recapture, is [d5] still blocked?","How many minor pieces would be left?"],"ok":["{B}'s piece on [d5] can be taken so that a weaker piece, or nothing, blocks after the recapture."],"no":["Two or fewer minor pieces each would be left with the queens off."],"kp":null,"bd":null,"g":[{"id":"d2r68XsM","w":"Smyslov","b":"Karpov","ev":"USSR championship","yr":1971,"res":"1-0","m":0,"ply":35,"san":"Nxd5","what":"18.Nxd5: the one trade White wants takes the blocker; the queen that recaptures is chased.","at":"Move 18, White","mv":"c4 c5 Nf3 Nf6 Nc3 d5 cxd5 Nxd5 e3 e6 d4 cxd4 exd4 Be7 Bd3 O-O O-O Nc6 Re1 Nf6 a3 b6 Bc2 Bb7 Qd3 Rc8 Bg5 g6 Rad1 Nd5 Bh6 Re8 Ba4 a6 Nxd5 Qxd5 Qe3 Bf6 Bb3 Qh5 d5 Nd8 d6 Rc5 d7 Re7 Qf4 Bg7 Qb8 Qxh6 Qxd8+ Bf8 Re3 Bc6 Qxf8+ Qxf8 d8=Q"}]}],"b":[{"t":"Block [d5], with a second guard","d":"A piece on [d5] stops the pawn; a second one covers [d5].","does":"A piece on [d5] stops the pawn for good, and a second piece covers [d5] so a trade does not lift the block.","chk":["Which piece reaches [d5] in one move, safely?","Which piece covers [d5] if the first is traded?","Is the piece I want to move pinned or holding something?"],"ok":["[d5] is empty, and a pawn of yours ([e6]) guards it.","{A} aims pieces at [d5]: then you need the second guard."],"no":["Moving the blocker leaves something loose behind it."],"kp":null,"bd":{"m":0,"fen":"3r1rk1/pp3p1p/q1b1pbp1/5n2/P1NP1Q2/3BB3/1P3PPP/R2R2K1 b - - 2 21","ar":[["c6","d5"]],"mv":["Bd5"],"say":"The bishop blocks the pawn and hits the c4-knight.","src":"Kamsky vs Karpov, 1996, after 21.Qf4. Stockfish 18, depth 22: 21...Bd5, Black +0.4."},"g":[{"id":"1jreNFe7","w":"Kamsky","b":"Karpov","ev":"Elista, game 4","yr":1996,"res":"0-1","m":0,"ply":42,"san":"Bd5","what":"20...Bc6 and 21...Bd5: the bishop blocks the pawn and hits the c4-knight.","at":"Moves 20-21, Black","fen":"3r1rk1/pp3p1p/q1b1pbp1/5n2/P1NP1Q2/3BB3/1P3PPP/R2R2K1 b - -","mv":"e4 c6 d4 d5 exd5 cxd5 c4 Nf6 Nc3 e6 Nf3 Bb4 cxd5 Nxd5 Bd2 Nc6 Bd3 Be7 O-O O-O Qe2 Nf6 Ne4 Qb6 a3 Bd7 Rfd1 Rad8 Nxf6+ Bxf6 Qe4 g6 Be3 Ne7 Ne5 Nf5 Nc4 Qa6 a4 Bc6 Qf4 Bd5 Ne5 Qb6 Bxf5 exf5 Rd2 Bg7 h4 Rfe8 Qg3 Rc8 Nd7 Qc6 Nc5 b6 Nd3 Qd7 a5 Re4 Nf4 b5 Rdd1 Bc4 Rac1 h6 Rc3 b4 Rc2 Rc6 Rdc1 Bb5 Kh2 Kh7 Rxc6 Bxc6 Rc4 Bf8 Nd3 Qe6 d5 Bxd5 Rxe4 Bxe4 Bxa7 Bd6 Nf4 Qe5 Nh3 Qe7"}]},{"t":"Trade the attackers","d":"Each minor-piece trade takes an attacker off. Never repair the pawn.","does":"Each minor-piece trade removes an attacker and brings the endgame closer, where the pawn is weak.","chk":["Which of {A}'s pieces aims at my king or sits on [e5]?","After the trade, does a recapture put a pawn on [c3] or [e3]?","Is my king castled?"],"ok":["Your king is not castled, or {A}'s bishop aims at it."],"no":["The recapture puts a {A} pawn on [c3] or [e3], next to [d4]."],"kp":null,"bd":{"m":0,"fen":"r1bq1rk1/pp2bpp1/2n1pn1p/8/2BP3B/2N2N2/PP3PPP/2RQ1RK1 b - - 2 11","ar":[["f6","h5"]],"mv":["Nh5","Bxe7","Nxe7"],"say":"The knight hits the h4-bishop. After 12.Bxe7 Nxe7, a pair of minor pieces is off and the e7-knight covers d5.","src":"Korchnoi vs Karpov, 1981, after 11.O-O. Stockfish 18, depth 22: Black -0.1, about equal; the line is the game's."},"g":[{"id":"p0eZAYC5","w":"Korchnoi","b":"Karpov","ev":"Merano, game 9","yr":1981,"res":"0-1","m":0,"ply":22,"san":"Nh5","what":"11...Nh5 12.Bxe7 Nxe7: the h4-bishop is traded off, and the knight on e7 covers d5.","at":"Moves 11-12, Black","fen":"r1bq1rk1/pp2bpp1/2n1pn1p/8/2BP3B/2N2N2/PP3PPP/2RQ1RK1 b - -","mv":"c4 e6 Nc3 d5 d4 Be7 Nf3 Nf6 Bg5 h6 Bh4 O-O Rc1 dxc4 e3 c5 Bxc4 cxd4 exd4 Nc6 O-O Nh5 Bxe7 Nxe7 Bb3 Nf6 Ne5 Bd7 Qe2 Rc8 Ne4 Nxe4 Qxe4 Bc6 Nxc6 Rxc6 Rc3 Qd6 g3 Rd8 Rd1 Rb6 Qe1 Qd7 Rcd3 Rd6 Qe4 Qc6 Qf4 Nd5 Qd2 Qb6 Bxd5 Rxd5 Rb3 Qc6 Qc3 Qd7 f4 b6 Rb4 b5 a4 bxa4 Qa3 a5 Rxa4 Qb5 Rd2 e5 fxe5 Rxe5 Qa1 Qe8 dxe5 Rxd2 Rxa5 Qc6 Ra8+ Kh7 Qb1+ g6 Qf1 Qc5+ Kh1 Qd5+"}]},{"t":"Then win the pawn: count first","d":"Rooks and queen against the pawn, once the attack is gone.","does":"Once the attack is gone, rooks and queen go after the pawn and take it when the last capture is yours.","chk":["How many of mine attack the pawn, how many defend it?","Who makes the last capture?","Is any attacker of mine pinned or loose?"],"ok":["Queens are off, or two minor pieces each are traded, and the pawn cannot advance."],"no":["The count is equal and the last capture is {A}'s."],"kp":null,"bd":null,"g":[{"id":"ttEtoGRr","w":"Fischer","b":"Petrosian","ev":"Buenos Aires, game 7","yr":1971,"res":"1-0","m":1,"ply":58,"san":"d4","what":"The queens come off by move 14; White plays against the pawn, which only moves on move 29.","at":"Move 29, Black","mv":"e4 c5 Nf3 e6 d4 cxd4 Nxd4 a6 Bd3 Nc6 Nxc6 bxc6 O-O d5 c4 Nf6 cxd5 cxd5 exd5 exd5 Nc3 Be7 Qa4+ Qd7 Re1 Qxa4 Nxa4 Be6 Be3 O-O Bc5 Rfe8 Bxe7 Rxe7 b4 Kf8 Nc5 Bc8 f3 Rea7 Re5 Bd7 Nxd7+ Rxd7 Rc1 Rd6 Rc7 Nd7 Re2 g6 Kf2 h5 f4 h4 Kf3 f5 Ke3 d4+ Kd2 Nb6 Ree7 Nd5 Rf7+ Ke8 Rb7 Nxf4 Bc4"}]}]}}};
+  /* end of PS_PLANS */
   /* ---- A game's pawn structures (2026-11-24): the named structures its pawns stood in, found by the rules above in the
      game's pawn boards (ghpIndex), kept by game id for the session. psOf(g) reads one game now; psGet(g) is what's known
      (null: not read yet) and never does any work, so a row can ask it while it is drawn. The reading is the background's
@@ -37401,6 +37463,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(p && (p.v==='o' || p.v==='s')) PS_PREF.v = p.v;
       if(p && PSN_RANKS.indexOf(p.r) >= 0) PS_PREF.r = p.r;
       if(p && (p.l==='o' || p.l==='c')) PS_PREF.l = p.l;
+      // pl (2026-12-01): Plans' pick, per card: { s: the side shown, a, b: the plan picked on each side (0-based) }
+      if(p && p.pl && typeof p.pl==='object') Object.keys(p.pl).forEach(k=>{
+        const x = p.pl[k], n = (v)=> Number.isInteger(v) && v >= 0 && v < 9 ? v : 0;
+        if(psIdOk(k) && x && typeof x==='object' && (x.s==='a' || x.s==='b')){ PS_PREF.pl = PS_PREF.pl || {}; PS_PREF.pl[k] = { s:x.s, a:n(x.a), b:n(x.b) }; }
+      });
     }catch(e){}
     return PS_PREF;
   }
@@ -37584,7 +37651,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   function psPageBuild(body, r, c, m){
     body.textContent = '';
-    PS_UI.cur = null;
+    PS_UI.cur = null; PS_UI.pl = null;
     const head = ghEl('div', 'ps-head');
     body.appendChild(head);
     if(!c){
@@ -37607,7 +37674,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const aka = m && akaM.length ? akaM : akaA, rest = m && akaM.length ? akaA : akaM;
     const at = (aka.length ? 'Also called '+aka.join(', ') : '')+(rest.length ? (aka.length ? '; the other way round, ' : 'Also called, the other way round, ')+rest.join(', ') : '');
     if(at) head.appendChild(ghEl('p', 'ps-aka', at+'.'));
-    const tm = psBtn('btn-link ps-lk ps-tomine', 'Your games in this structure');          // (psnPage adds how many)
+    const tm = psBtn('btn-link ps-lk ps-tomine', 'How you play it');          // (psnPage adds how many; "Your games in this structure" until 2026-12-01)
     tm.id = 'ps-tomine'; tm.dataset.fid = 'ps-tomine';
     head.appendChild(tm);
     // the board and its controls, under them the rest of its column | what it is, the breaks (a phone: the board, the breaks, then that rest)
@@ -37690,7 +37757,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const S = ghEl('div', 'ps-secs');
     body.appendChild(S);
     const two = (x, fill)=>{ const g = ghEl('div', 'ps-two'); sides.forEach(role=>{ const col = ghEl('div', 'ps-col'); col.appendChild(psWho(id, role, m)); fill(col, role); g.appendChild(col); }); x.appendChild(g); };
-    psSec(S, 'plans', 'What each side wants', 0, x=> two(x, (col, role)=>{
+    // researched plans (PS_PLANS, 2026-12-01) take the place of "What each side wants"; every other card keeps it as it is
+    const PL = plOf(id);
+    if(PL) psSec(S, 'plans', 'Plans', 0, x=> psPlans(x, id, m, PL));
+    else psSec(S, 'plans', 'What each side wants', 0, x=> two(x, (col, role)=>{
       const ul = ghEl('ul', 'ps-ul');
       c.p[role].forEach(p=>{ const li = ghEl('li', ''); li.appendChild(ghEl('b', '', psSay(p[0], m, c.fen)+'.')); li.appendChild(document.createTextNode(' '+psSay(p[1], m, c.fen))); ul.appendChild(li); });
       col.appendChild(ul);
@@ -37747,7 +37817,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       });
       x.appendChild(ul);
     });
-    body.appendChild(ghEl('p', 'ps-src', 'Model games: Lichess masters database. Plans and breaks are training concepts, not checked by the engine for a given position.'));
+    body.appendChild(ghEl('p', 'ps-src', PL ? PL.psrc : 'Model games: Lichess masters database. Plans and breaks are training concepts, not checked by the engine for a given position.'));
     psTie(body);
     const mine = ghEl('div', 'ps-mine'); mine.id = 'ps-mine'; mine.hidden = true;        // your games in this structure, last (psnPage fills it)
     body.appendChild(mine);
@@ -37867,6 +37937,423 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       else if(b.dataset.f!=null){ psPref().f = b.dataset.f; psPrefSave(); psLibShow(lib); }
     });
   })();
+  /* ---- Plans (Plan Explorer, first cut, 2026-12-01): on the page of a structure with researched plans (PS_PLANS: the
+     Isolated d-pawn first) the Plans section takes the place of "What each side wants". "Plans for" picks a side (yours first
+     when the page came from a game of yours, else role a's); its plans are a radio list; the picked plan's key point, when
+     it has one, sits under the list (a position where the plan is right or not yet, with the engine's two moves and the
+     board facts behind it); every board is a master game's position, never one of the user's games (2026-12-01); its card says what it does, what to check first, right when / wrong when, shows a typical maneuver on a small board
+     with its letters (each move a button that steps the board) and its master games, each opened on the review board at the
+     plan's move (plOpenGame). A board is shown as it was played, never mirrored: one from the other orientation says
+     "Colors reversed"; only the general text follows the page's colors (psSay). The pick is remembered per card on this
+     device (PS_PREF.pl) and rides in the link (pl=a2) when it is not the page's first. Keys, Magic Keyboard first: P the
+     list; in it Up, Down, Home, End and 1-3 pick, Left and Right the side, Enter opens the picked plan's master game (G too,
+     anywhere on the page); M the maneuver (one Tab stop), Left and Right along its moves. Nothing is written but the pick
+     (a review run on a master game stays in memory, hrSave); nothing is fetched but a master game's moves
+     the first time it opens without them in the app (plGameMoves). ---- */
+  function plOf(id){ return typeof PS_PLANS==='object' && PS_PLANS && PS_PLANS.cards && Object.prototype.hasOwnProperty.call(PS_PLANS.cards, id) ? PS_PLANS.cards[id] : null; }
+  // the side a page shows first: yours when it came from a game of yours, else role a (a side with no plans never)
+  function plFirst(id, m){ const PL = plOf(id), L = psSides(m).filter(r=> PL && PL[r] && PL[r].length); return L[0] || 'a'; }
+  // the pick: { s, a, b } (a link's pl= first, then what this device remembers, else the first plan of the first side)
+  function plPick(id, m){
+    const PL = plOf(id), P = psPref(), was = P.pl && P.pl[id], ok = (r, i)=> !!(PL && PL[r] && i >= 0 && i < PL[r].length);
+    const x = was ? { s:was.s, a:was.a, b:was.b } : { s:plFirst(id, m), a:0, b:0 };
+    if(!ok(x.s, 0)) x.s = plFirst(id, m);
+    ['a', 'b'].forEach(r=>{ if(!ok(r, x[r])) x[r] = 0; });
+    return x;
+  }
+  function plSave(id, x){ const P = psPref(); P.pl = P.pl || {}; P.pl[id] = { s:x.s, a:x.a, b:x.b }; psPrefSave(); }
+  // the page opened from a game of yours (psOpen with your color, a link with as= and no pl=): your side's plans first, the
+  // plan picked on each side kept (2026-12-01: a side remembered from before never wins over yours then)
+  function plArrive(id, m){
+    const mm = m && psFlips(id) ? 1 : 0;
+    if(!plOf(id) || !GH_UI.pc) return;
+    const x = plPick(id, mm), s = plFirst(id, mm);
+    if(x.s===s) return;
+    x.s = s; plSave(id, x);
+    if(PS_UI.pl && PS_UI.pl.id===id && PS_UI.pl.m===mm) plDraw();
+  }
+  // pl=a2 for the link, or '' when the page shows its first plan
+  function plLink(id, m){
+    if(!plOf(id)) return '';
+    const x = plPick(id, m);
+    return x.s===plFirst(id, m) && !x[x.s] ? '' : x.s+(x[x.s] + 1);
+  }
+  // a link's pl= (ghApplyViewParams): kept for that card, drawn at once when its page is the one open
+  function plFromLink(id, v){
+    const PL = plOf(id), k = /^([ab])([1-9])$/.exec(String(v || ''));
+    if(!PL || !k || !PL[k[1]] || Number(k[2]) > PL[k[1]].length) return;
+    const x = plPick(id, GH_UI.pm ? 1 : 0); x.s = k[1]; x[k[1]] = Number(k[2]) - 1;
+    plSave(id, x);
+    if(PS_UI.pl && PS_UI.pl.id===id) plDraw();
+  }
+  function plScore(s){ return String(s).replace(/^-/, '\u2212'); }
+  function plSay(t){ return String(t).replace(/'/g, '\u2019'); }      // a board's own text: its squares as played
+  function plNum(fen, ply){ const f = String(fen).split(' '), n = Number(f[5]) || 1, b = f[1]==='b' ? 1 : 0, i = ply + b; return Math.floor(i/2 + n)+(i % 2 ? '...' : '.'); }
+  // a list of SAN from a position, numbered as a book writes it: [[number or '', san], ...]
+  function plNumbered(fen, L){ return L.map((s, i)=>{ const f = String(fen).split(' '), b = f[1]==='b' ? 1 : 0; return [(i + b) % 2 && i ? '' : plNum(fen, i), s]; }); }
+  // the plan side's color on a board of orientation bm (1: Black has the pawn there)
+  function plColor(role, bm){ const pawn = bm ? 'black' : 'white'; return role==='a' ? pawn : (pawn==='white' ? 'black' : 'white'); }
+  function psPlans(x, id, m, PL){
+    const w = ghEl('div', 'pl-x'), sd = ghEl('div', 'pl-sides'), lab = ghEl('span', 'ghv-k', 'Plans for'), row = ghEl('div', 'toggle-row ghv-chips pl-for');
+    PS_UI.pl = { id, m, PL, step:-1, root:w };          // (the section is filled before it is on the page: its parts are found from root)
+    lab.id = 'pl-for-k';
+    row.setAttribute('role', 'group'); row.setAttribute('aria-labelledby', 'pl-for-k');
+    psSides(m).forEach(r=>{
+      const col = psColor(r, m), has = !!(PL[r] && PL[r].length), b = psBtn('toggle', '');
+      b.dataset.plSide = r; b.dataset.fid = 'pl-side-'+r;
+      const i = ghEl('i', 'ps-sw is-'+r); i.setAttribute('aria-hidden', 'true');
+      b.appendChild(i);
+      b.appendChild(ghEl('b', '', col+(GH_UI.pc===col.toLowerCase() ? ' (you)' : '')));
+      b.appendChild(ghEl('span', 'pl-sl', '\u00b7 '+(has ? psRoleIs(id, r, m) : 'plans not written yet')));
+      if(!has) b.disabled = true;
+      row.appendChild(b);
+    });
+    sd.appendChild(lab); sd.appendChild(row);
+    w.appendChild(sd);
+    const g = ghEl('div', 'pl-grid'), lw = ghEl('div', 'pl-lw'), list = ghEl('div', 'pl-list'), kp = ghEl('div', 'pl-kpw'), dt = ghEl('div', 'pl-dw ps-dt');
+    list.id = 'pl-list'; list.setAttribute('role', 'radiogroup'); list.setAttribute('aria-keyshortcuts', 'P');
+    kp.id = 'pl-kp'; dt.id = 'pl-dt';
+    lw.appendChild(list);
+    g.appendChild(lw); g.appendChild(kp); g.appendChild(dt);
+    w.appendChild(g);
+    w.appendChild(ghEl('p', 'pl-src', PL.src));
+    x.appendChild(w);
+    plDraw();
+  }
+  // the side's toggles, its list, the key point and the card, for the pick as it is now
+  function plDraw(){
+    const U = PS_UI.pl, list = U && U.root.querySelector('.pl-list');
+    if(!U || !list) return;
+    const { id, m, PL } = U, x = plPick(id, m), role = x.s, L = PL[role] || [], k = x[role];
+    U.root.querySelectorAll('.pl-for .toggle').forEach(b=>{ const on = b.dataset.plSide===role; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    list.setAttribute('aria-label', psColor(role, m)+'\u2019s plans');
+    const fa = list.contains(document.activeElement);
+    list.textContent = '';
+    L.forEach((p, i)=>{
+      const b = psBtn('pl-it', '');
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', i===k ? 'true' : 'false'); b.tabIndex = i===k ? 0 : -1;
+      b.dataset.plI = String(i); b.dataset.fid = 'pl-it-'+i;
+      const rd = ghEl('span', 'pl-rd'); rd.setAttribute('aria-hidden', 'true');
+      b.appendChild(rd);
+      b.appendChild(ghEl('span', 'pl-t', psSay(p.t, m, psLib(id).fen)));
+      b.appendChild(ghEl('span', 'pl-d', psSay(p.d, m, psLib(id).fen)));
+      list.appendChild(b);
+    });
+    psTie(list);
+    if(fa){ const b = list.querySelector('[aria-checked="true"]'); if(b) try{ b.focus({ preventScroll:true }); }catch(e){} }
+    U.step = -1;
+    const X = { id, m, role, i:k, plan:L[k], fen:psLib(id).fen };
+    U.X = X;
+    plKeyPoint(U.root.querySelector('.pl-kpw'), X);
+    plCard(U.root.querySelector('.pl-dw'), X);
+    ghSyncHash();
+  }
+  // the key point: a position where the plan is right, or not yet; the engine's moves there, why, the facts behind it
+  function plKeyPoint(box, X){
+    box.textContent = '';
+    const k = X.plan && X.plan.kp;
+    if(!k) return;
+    const d = ghEl('div', 'pl-kp'), hh = ghEl('div', 'pl-hh');
+    hh.appendChild(ghEl('span', 'ps-k', 'The key point'));
+    if(k.m!==X.m) hh.appendChild(ghEl('span', 'ps-tag', 'Colors reversed'));
+    d.appendChild(hh);
+    d.appendChild(ghEl('p', 'pl-kp-h', plSay(k.h)));
+    d.appendChild(ghEl('p', 'pl-meta', plSay(k.at)));
+    const r = ghEl('div', 'pl-kp-r');
+    k.rows.forEach(x=>{ r.appendChild(ghEl('b', '', plNum(k.fen, 0)+x[0])); r.appendChild(ghEl('span', 'pl-s', plScore(x[1]))); r.appendChild(ghEl('span', 'pl-w', plSay(x[2]))); });
+    d.appendChild(r);
+    d.appendChild(ghEl('p', 'ps-p', plSay(k.why)));
+    const f = ghEl('div', 'pl-facts');
+    k.facts.forEach(t=> f.appendChild(ghEl('span', 'ps-tag', plSay(t))));
+    d.appendChild(f);
+    box.appendChild(d);
+    psTie(box);
+  }
+  // the picked plan's card
+  function plCard(box, X){
+    const p = X.plan, m = X.m, t = (s)=> psSay(s, m, X.fen);
+    box.textContent = '';
+    box.className = 'pl-dw ps-dt is-'+X.role;
+    if(!p) return;
+    const h = ghEl('h4', 'ps-dt-h', t(p.t));
+    h.appendChild(ghEl('span', '', psColor(X.role, m)+(X.role==='a' ? ', with ' : ', against ')+psRoleIs(X.id, 'a', m)));
+    box.appendChild(h);
+    box.appendChild(ghEl('p', 'ps-p', t(p.does)));
+    const ul = (L)=>{ const u = ghEl('ul', 'pl-ul'); L.forEach(s=> u.appendChild(ghEl('li', '', t(s)))); return u; };
+    if(p.chk.length){ box.appendChild(ghEl('div', 'ps-k', 'Check first')); box.appendChild(ul(p.chk)); }
+    if(p.ok.length || p.no.length){
+      const c = ghEl('div', 'pl-cols'), A = ghEl('div', ''), B = ghEl('div', '');
+      A.appendChild(ghEl('div', 'ps-k', 'Right when')); A.appendChild(ul(p.ok));
+      B.appendChild(ghEl('div', 'ps-k', 'Wrong when')); B.appendChild(ul(p.no));
+      c.appendChild(A); c.appendChild(B);
+      box.appendChild(c);
+    }
+    if(p.bd){
+      const bd = p.bd, hh = ghEl('div', 'pl-hh');
+      hh.appendChild(ghEl('span', 'ps-k', 'Typical maneuver'));
+      if(bd.m!==m) hh.appendChild(ghEl('span', 'ps-tag', 'Colors reversed'));
+      box.appendChild(hh);
+      const mv = ghEl('div', 'pl-mv'), b = ghEl('div', 'pl-bd'), r = ghEl('div', 'pl-mvr'), ms = ghEl('div', 'pl-mvs');
+      b.id = 'pl-bd';
+      ms.setAttribute('role', 'group'); ms.setAttribute('aria-label', 'The maneuver, move by move: each move shows the board after it; Left and Right step'); ms.setAttribute('aria-keyshortcuts', 'M');
+      let grp = null;
+      plNumbered(bd.fen, bd.mv).forEach((y, i)=>{
+        if(y[0] || !grp){ grp = ghEl('span', 'pl-g'); ms.appendChild(grp); }
+        if(y[0]) grp.appendChild(ghEl('span', 'pl-n', y[0]));
+        const s = psBtn('', y[1]);
+        s.dataset.plStep = String(i); s.dataset.fid = 'pl-step-'+i; s.setAttribute('aria-pressed', 'false'); s.tabIndex = i ? -1 : 0;          // (one Tab stop: plBoard moves it)
+        s.setAttribute('aria-label', (y[0] || plNum(bd.fen, i))+y[1]);
+        grp.appendChild(s);
+      });
+      r.appendChild(ms);
+      r.appendChild(ghEl('p', 'ps-p', plSay(bd.say)));
+      r.appendChild(ghEl('p', 'pl-meta', plSay(bd.src)));
+      mv.appendChild(b); mv.appendChild(r);
+      box.appendChild(mv);
+      plBoard(-1);
+    }
+    if(p.g.length){
+      box.appendChild(ghEl('div', 'ps-k', p.g.length===1 ? 'Master game' : 'Master games'));
+      const gl = ghEl('ul', 'ps-ul ps-gms');
+      p.g.forEach((g, i)=>{
+        const li = ghEl('li', ''), hh = ghEl('div', 'ps-from-h');
+        hh.appendChild(ghEl('b', '', g.w+' vs '+g.b));
+        hh.appendChild(ghEl('span', '', g.ev+', '+g.yr+' \u00b7 '+(g.res==='1/2-1/2' ? '\u00bd-\u00bd' : g.res)));
+        if(g.m!==m) hh.appendChild(ghEl('span', 'ps-tag', 'Colors reversed'));
+        li.appendChild(hh);
+        li.appendChild(ghEl('p', 'ps-p', plSay(g.what)));
+        const f = ghEl('div', 'pl-gm-b'), mvn = Math.ceil(g.ply/2);
+        // (Repertoire Lab's copy has no Lichess connection: there a game opens here only with its moves in the app or kept)
+        if(!hrRl() || g.mv || plMgLoad()[g.id]){
+          const o = psBtn('btn btn-ghost pl-open', 'Open at move '+mvn);
+          o.dataset.plG = String(i); o.dataset.fid = 'pl-open-'+X.role+X.i+'-'+i;
+          o.setAttribute('aria-label', 'Open '+g.w+' vs '+g.b+' on the board at move '+mvn+', '+(g.ply % 2 ? 'White' : 'Black')+'\u2019s '+g.san);
+          if(!i){ o.setAttribute('aria-keyshortcuts', 'G'); o.title = 'Open at move '+mvn+' (G)'; }
+          f.appendChild(o);
+        }
+        f.appendChild(ghEl('span', 'ps-gm-f', g.at));
+        const a = ghEl('a', 'btn-link ps-lk', 'Lichess');
+        a.href = 'https://lichess.org/import/master/'+g.id+'/'+plColor(X.role, g.m)+'#'+g.ply;
+        a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.setAttribute('aria-label', 'Open '+g.w+' vs '+g.b+' on Lichess, in a new tab');
+        f.appendChild(a);
+        li.appendChild(f);
+        const n = ghEl('p', 'pl-note'); n.setAttribute('role', 'status');
+        li.appendChild(n);
+        gl.appendChild(li);
+      });
+      box.appendChild(gl);
+    }
+    psTie(box);
+  }
+  // the maneuver's board after its first n+1 moves (-1: the start, with the plan's arrows), the plan's side at the bottom
+  function plBoard(n){
+    const U = PS_UI.pl, X = U && U.X, bd = X && X.plan && X.plan.bd, box = U && U.root.querySelector('.pl-bd');
+    if(!bd || !box) return;
+    let st = hvStateFromFen(bd.fen), last = null;
+    for(let i = 0; i <= n && i < bd.mv.length; i++){ const f = hvFindMoveBySan(st, bd.mv[i]); if(!f) break; last = f.move; st = f.next; }
+    U.step = n;
+    const col = X.role==='a' ? 'G' : 'B', flip = plColor(X.role, bd.m)==='black';
+    const ar = last ? [{ f:idxToAlg(last.from), t:idxToAlg(last.to), c:col }] : bd.ar.map(a=> ({ f:a[0], t:a[1], c:col }));
+    const fen = last ? pzStateToFEN(st) : bd.fen, el = nbMiniBoard({ fen, flip, arrows:ar, squares:[], label:'', ply:null, line:null, extra:[], coords:true });
+    const mv = n >= 0 ? plNum(bd.fen, n)+bd.mv[n] : '';
+    el.setAttribute('aria-label', (mv ? 'After '+mv : 'The position')+', '+(flip ? 'Black' : 'White')+' at the bottom'+(mv ? '' : '; arrows for '+bd.ar.map(a=> a[0]+'-'+a[1]).join(', ')));
+    box.textContent = '';
+    box.appendChild(el);
+    U.root.querySelectorAll('.pl-mvs button').forEach(b=>{ const k = Number(b.dataset.plStep), on = k===n; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.tabIndex = k===Math.max(0, n) ? 0 : -1; });
+  }
+  // a part of Plans its key brings on screen (P, M): from top down, under the page's top bar, when el isn't all on the screen
+  function plShow(top, el){
+    const r = el.getBoundingClientRect(), pad = gaTopPad(top);
+    if(r.top >= pad && r.bottom <= window.innerHeight) return;
+    try{ window.scrollTo({ top:Math.max(0, Math.round(window.scrollY + top.getBoundingClientRect().top - pad)) }); }catch(e){}
+  }
+  function plSide(r){
+    const U = PS_UI.pl;
+    if(!U || !U.PL[r] || !U.PL[r].length) return;
+    const x = plPick(U.id, U.m);
+    if(x.s===r) return;
+    x.s = r; plSave(U.id, x); plDraw();
+  }
+  function plSet(i, focus){
+    const U = PS_UI.pl;
+    if(!U) return;
+    const x = plPick(U.id, U.m), L = U.PL[x.s] || [];
+    if(i < 0 || i >= L.length) return;
+    if(x[x.s]!==i){ x[x.s] = i; plSave(U.id, x); plDraw(); }
+    if(focus){ const b = document.querySelector('#pl-list [data-pl-i="'+i+'"]'); if(b) try{ b.focus({ preventScroll:false }); }catch(e){} }
+  }
+  // ---- a master game on the review board: never the source id (notes, reviews and marks never land on a game that isn't
+  // yours: 'pm-'+id, the pzaOpen rule), the marker _model (as _puzzle: no notes, no structures header or tab, no phase card,
+  // no per-game cards), its moves checked against the plan's position first, the plan's side at the bottom, Back to the page ----
+  var PL_MG_KEY = 'wavyChessPrepMasterGames', PL_MG = null;          // on this device: { v:1, g:{ id: its SAN moves } }, a master game's moves once fetched
+  function plMgLoad(){
+    if(PL_MG) return PL_MG;
+    PL_MG = Object.create(null);
+    try{ const o = JSON.parse(localStorage.getItem(PL_MG_KEY) || 'null'); if(o && o.v===1 && o.g && typeof o.g==='object') Object.keys(o.g).forEach(k=>{ if(/^[A-Za-z0-9]{8}$/.test(k) && typeof o.g[k]==='string' && o.g[k].length < 8000) PL_MG[k] = gnCleanSan(o.g[k]); }); }catch(e){}
+    return PL_MG;
+  }
+  function plMgKeep(id, mv){
+    const G = plMgLoad(), ks = Object.keys(G);
+    G[id] = mv;
+    while(ks.length >= 24) delete G[ks.shift()];
+    try{ localStorage.setItem(PL_MG_KEY, JSON.stringify({ v:1, g:G })); }catch(e){}
+  }
+  // its moves: the app's own copy (embed_plans.py: every game of the Isolated d-pawn's plans has them, 2026-12-01), the one
+  // kept here, else once from the Lichess masters database by id (the explorer's host, hxFetch: only the id is sent, with your
+  // Lichess token as every explorer call; a card whose games are not in the app yet). { mv } or { why }
+  async function plGameMoves(g){
+    if(g.mv) return { mv:g.mv };
+    const k = plMgLoad()[g.id];
+    if(k) return { mv:k };
+    if(hrRl()) return { why:'rl' };
+    if(!getLichessToken()) return { why:'token' };
+    if(Date.now() < hxBackoffUntil) return { why:'429' };
+    try{
+      const r = await hxFetch(HX_HOST+'/masters/pgn/'+encodeURIComponent(g.id));
+      if(r.status===429){ hxBackoffUntil = Math.max(hxBackoffUntil, Date.now() + 60000); return { why:'429' }; }
+      if(r.status===404) return { why:'gone' };
+      if(!r.ok) return { why:'net' };
+      const t = await r.text(), mv = gnSanFromMovetext(String(t).split('\n').filter(l=> !/^\s*\[/.test(l)).join(' ').replace(/\{[^}]*\}/g, ' '));
+      if(!mv || !plGameOk(g, mv)) return { why:'bad' };          // (kept only once it is known to reach the plan's position)
+      plMgKeep(g.id, mv);
+      return { mv };
+    }catch(e){ return { why:'net' }; }
+  }
+  var PL_WHY = { token:'Opening a master game on the board takes your Lichess connection (Settings). The Lichess link opens it there.',
+    rl:'The Lichess link opens this game.', '429':'Lichess asked to slow down. Try again in a minute.',
+    net:'Couldn\u2019t reach Lichess for this game\u2019s moves. Check the connection and try again.',
+    gone:'Lichess didn\u2019t send this game\u2019s moves, so it can\u2019t open here. Try the Lichess link.',
+    bad:'This game\u2019s moves don\u2019t reach the plan\u2019s position, so it can\u2019t open here. The Lichess link opens it.' };
+  // the moves reach the plan's position (when it is known) and play its move at its ply
+  function plGameOk(g, mv){
+    const T = String(mv).split(' ').filter(Boolean);
+    if(T.length < g.ply) return false;
+    const st = hvBuildPlyStates(T, pzStartPosition());
+    if(st.sanMoves.length!==T.length) return false;
+    if(g.fen && pzStateToFEN(st.plyStates[g.ply - 1]).split(' ').slice(0, 3).join(' ')!==g.fen.split(' ').slice(0, 3).join(' ')) return false;
+    return String(T[g.ply - 1]).replace(/[+#!?]+$/, '')===g.san;
+  }
+  function plNote(btn, t){ const n = btn.closest('li') && btn.closest('li').querySelector('.pl-note'); if(n && n.textContent!==t) n.textContent = t; }
+  async function plOpenGame(i, btn){
+    const U = PS_UI.pl, X = U && U.X, g = X && X.plan && X.plan.g[i];
+    if(!g || !btn || btn.dataset.busy) return;
+    plNote(btn, '');
+    if(olBusy()){ plNote(btn, 'Finish your game first.'); return; }
+    const far = !g.mv && !plMgLoad()[g.id];
+    if(far) pzaBusy(btn, true);
+    const r = await plGameMoves(g);
+    if(far) pzaBusy(btn, false);
+    if(currentView!=='history' || !PS_UI.pl || PS_UI.pl.X!==X) return;          // moved on while it fetched
+    if(!r.mv){ plNote(btn, PL_WHY[r.why] || PL_WHY.net); return; }
+    if(!plGameOk(g, r.mv)){ plNote(btn, PL_WHY.bad); return; }
+    if(olBusy()){ plNote(btn, 'Finish your game first.'); return; }
+    const side = plColor(X.role, g.m);
+    const game = { id:'pm-'+g.id, variant:'standard', moves:r.mv, players:{ white:{ user:{ name:g.w } }, black:{ user:{ name:g.b } } },
+      winner:g.res==='1-0' ? 'white' : g.res==='0-1' ? 'black' : undefined,
+      _model:{ id:g.id, color:side, ev:g.ev, yr:g.yr, res:g.res, back:psName(X.id), ret:{ y:window.scrollY, top:btn.getBoundingClientRect().top, fid:btn.dataset.fid } } };
+    hvOpen(game, null, { at:{ ply:g.ply }, flip:side==='black' });
+  }
+  // Back (the link, Escape): the structure's page as it was, the keyboard on the same Open button
+  function plReturn(){
+    const Z = HV_STATE ? HV_STATE.game._model : null;
+    showView('history');
+    if(!Z) return;
+    const r = Z.ret;
+    const put = ()=>{
+      if(currentView!=='history') return;
+      const el = r.fid ? document.querySelector('#ps-page-body [data-fid="'+CSS.escape(r.fid)+'"]') : null;
+      if(el && r.top!=null) window.scrollTo({ top:Math.max(0, window.scrollY + el.getBoundingClientRect().top - r.top) });
+      else if(r.y!=null) window.scrollTo({ top:r.y });
+      if(el) try{ el.focus({ preventScroll:true }); }catch(e){}
+    };
+    put();
+    requestAnimationFrame(put);
+  }
+  // the review's header for a master game: its players, event and year, its result; no opening, no prep
+  function plRenderHead(S){
+    const Z = S.game._model;
+    document.getElementById('hv-title').textContent = S.whiteName+' vs '+S.blackName;
+    const res = document.getElementById('hv-result');
+    res.textContent = '';
+    res.appendChild(hvEl('span', 'hv-result-text', Z.res==='1/2-1/2' ? '\u00bd-\u00bd' : Z.res));
+    document.getElementById('hv-meta').textContent = Z.ev+', '+Z.yr+' \u00b7 Lichess masters database';
+    const op = document.getElementById('hv-opening');
+    op.textContent = ''; op.hidden = true; op.removeAttribute('title');
+    document.getElementById('hv-pgn').value = S.sanMoves.length ? gnMovetext(S.sanMoves.join(' ')) : '';
+  }
+  function plMasterUrl(Z, ply){ return 'https://lichess.org/import/master/'+Z.id+'/'+Z.color+(ply ? '#'+ply : ''); }
+  (function(){
+    const body = document.getElementById('ps-page-body');
+    body.addEventListener('click', (e)=>{
+      const b = e.target.closest('button');
+      if(!b || !PS_UI.pl || !b.closest('#ps-x-plans')) return;
+      if(b.dataset.plSide) plSide(b.dataset.plSide);
+      else if(b.dataset.plI!=null) plSet(Number(b.dataset.plI), false);
+      else if(b.dataset.plStep!=null){ const n = Number(b.dataset.plStep); plBoard(PS_UI.pl.step===n ? -1 : n); }
+      else if(b.dataset.plG!=null) plOpenGame(Number(b.dataset.plG), b);
+    });
+    body.addEventListener('keydown', (e)=>{
+      const U = PS_UI.pl, t = e.target;
+      if(!U || e.metaKey || e.ctrlKey || e.altKey || !t.closest || e.isComposing) return;
+      const it = t.closest('#pl-list .pl-it'), st = t.closest('#pl-dt .pl-mvs button');
+      if(it){
+        const L = Array.from(document.querySelectorAll('#pl-list .pl-it')), i = L.indexOf(it), k = e.key;
+        let j = -1;
+        // Left and Right: the side on the left or on the right of "Plans for" (2026-12-01: iPad Safari's Tab can skip buttons)
+        if(k==='ArrowLeft' || k==='ArrowRight'){
+          const R = Array.from(U.root.querySelectorAll('.pl-for .toggle')).filter(b=> !b.disabled).map(b=> b.dataset.plSide), to = R[R.indexOf(plPick(U.id, U.m).s) + (k==='ArrowRight' ? 1 : -1)];
+          e.preventDefault();
+          if(to) plSide(to);          // (plDraw puts the keyboard on that side's picked plan)
+          return;
+        }
+        if(k==='ArrowDown') j = (i + 1) % L.length;
+        else if(k==='ArrowUp') j = (i + L.length - 1) % L.length;
+        else if(k==='Home') j = 0;
+        else if(k==='End') j = L.length - 1;
+        else if(/^[1-9]$/.test(k) && Number(k) <= L.length) j = Number(k) - 1;
+        else if(k==='Enter'){ e.preventDefault(); const o = document.querySelector('#pl-dt .pl-open'); if(o) o.click(); return; }
+        if(j < 0) return;
+        e.preventDefault();
+        plSet(j, true);
+      }
+      else if(st && U.X && U.X.plan && U.X.plan.bd){
+        const n = U.X.plan.bd.mv.length, k = e.key;
+        const j = k==='ArrowRight' ? Math.min(n - 1, U.step + 1) : k==='ArrowLeft' ? Math.max(-1, U.step - 1) : k==='Home' ? -1 : k==='End' ? n - 1 : null;
+        if(j==null) return;
+        e.preventDefault();
+        plBoard(j);
+        const b = document.querySelector('#pl-dt .pl-mvs button[data-pl-step="'+Math.max(0, j)+'"]');
+        if(b) try{ b.focus({ preventScroll:true }); }catch(err){}
+      }
+    });
+    // P: the plan list (its section opened first); M: the picked plan's maneuver (2026-12-01); G: its master game. On a
+    // structure's page with plans only, never in a text field, a menu, a dialog or with a modifier (the pen keys only count a
+    // held letter: these are pressed). P and M bring what they put the keyboard on under the page's top bar when it isn't all there
+    document.addEventListener('keydown', (e)=>{
+      const k = e.key;
+      if(!(k==='p' || k==='P' || k==='g' || k==='G' || k==='m' || k==='M') || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || e.defaultPrevented || e.repeat) return;
+      if(currentView!=='history' || GH_UI.view!=='positions' || ghpSub()!=='structures' || !GH_UI.pcard || !PS_UI.pl || PS_UI.pl.id!==GH_UI.pcard) return;
+      const T = e.target;
+      if(T && (/^(INPUT|TEXTAREA|SELECT)$/.test(T.tagName) || T.isContentEditable)) return;
+      if(document.querySelector('.modal-overlay.active') || (T && T.closest && T.closest('[role="menu"], [role="dialog"]'))) return;
+      const x = document.getElementById('ps-x-plans'), f = document.getElementById('ps-f-plans'), mv = document.querySelector('#pl-dt .pl-mv');
+      if(!x || !f || ((k==='m' || k==='M') && !mv)) return;          // (a plan with no maneuver: M is nobody's)
+      e.preventDefault();
+      if(x.hidden){ x.hidden = false; f.setAttribute('aria-expanded', 'true'); psPref().s.plans = 1; psPrefSave(); }
+      if(k==='p' || k==='P'){ const b = document.querySelector('#pl-list [aria-checked="true"]'); if(b){ try{ b.focus({ preventScroll:true }); }catch(err){} plShow(f.closest('.ps-sec') || f, document.getElementById('pl-list')); } }
+      else if(k==='m' || k==='M'){ const b = mv.querySelector('.pl-mvs button[tabindex="0"]') || mv.querySelector('.pl-mvs button'); if(b){ try{ b.focus({ preventScroll:true }); }catch(err){} plShow(mv.previousElementSibling || mv, mv); } }
+      else { const o = document.querySelector('#pl-dt .pl-open'); if(o){ try{ o.scrollIntoView({ block:'nearest' }); }catch(err){} o.click(); } }
+    });
+    // the review board's Back link while a master game is open (capture: ahead of its own data-nav listener, which it stops)
+    const back = document.querySelector('#view-play-history .back-link');
+    document.addEventListener('click', (e)=>{
+      if(!back.contains(e.target) || !HV_STATE || !HV_STATE.game._model) return;
+      e.preventDefault();
+      e.stopPropagation();
+      plReturn();
+    }, true);
+  })();
   /* ---- your own numbers (psn*, 2026-11-24): Your structures (#ps-you, By structure | By opening) and, on a structure's
      page, your games in it (#ps-mine). Counted from what psAll has read: your standard games against people on the site
      tab, at the Filters' own Speed and Color, as Openings counts them (the other filters never apply in Positions). The
@@ -37887,6 +38374,14 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     return { n:L.length, W, D, L:L.length - W - D, score:L.length ? Math.round(100*(W + D/2)/L.length) : null };
   }
   function psnScore(m){ return m.score==null ? '\u2014' : m.score+'%'; }
+  // what both ratings expected over a side's games (2026-12-01, How you play it): the Elo formula at each game with both
+  // ratings, as Openings counts it (ghoMetrics' xexp; the ratings as ghPlayers gives them), a whole percent; '' with none
+  function psnExp(L){
+    const u = ghMe();
+    let n = 0, x = 0;
+    L.forEach(y=>{ const P = ghPlayers(y.e.g, u), o = Number(P.opp && P.opp.rating), me = Number(P.mine && P.mine.rating); if(P.opp && P.mine && P.opp.rating!=null && P.mine.rating!=null && isFinite(o) && isFinite(me)){ n++; x += 1 / (1 + Math.pow(10, (o - me) / 400)); } });
+    return n ? 'The ratings expected '+Math.round(100*x/n)+'%'+(n < L.length ? ' ('+n+' of '+L.length+' games have both ratings)' : '') : '';
+  }
   // which side of it you are on: 'a' (you have it) or 'b' (your opponent has it); a symmetric one: White or Black
   function psnSide(e, x, sym){ return sym ? (e.c==='white' ? 'a' : 'b') : ((e.c==='white')===!x.m ? 'a' : 'b'); }
   // m 2 | 3: its games stood both ways round (mostly as written | with the colors reversed): both, where the words differ ("the c3-d4 or c6-d5 chain")
@@ -38124,6 +38619,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     d.appendChild(c);
     if(t.n){ const b = ghEl('span', 'ps-sd-b'); b.appendChild(ghoBar(t)); d.appendChild(b); }
+    if(o.xp && t.n) d.appendChild(ghEl('span', 'ps-sd-r ps-sd-x', o.xp));          // How you play it (2026-12-01): what the ratings expected
     if(t.n) d.appendChild(ghEl('span', 'ps-sd-r ps-sd-wdl', 'W\u00a0'+t.W+' \u00b7 D\u00a0'+t.D+' \u00b7 L\u00a0'+t.L));
     if(o.sub && t.n) d.appendChild(ghEl('span', 'ps-sd-r', o.sub));
     if(o.rk){ d.classList.add('is-rk'); d.appendChild(ghEl('span', 'ps-tag ps-sd-k', 'Ranked by this side')); }
@@ -38132,7 +38628,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       d.setAttribute(o.press ? 'aria-pressed' : 'aria-expanded', o.on ? 'true' : 'false');
       d.classList.toggle('is-open', !!o.on);
       const s = psnSideSay(id, k, m);
-      d.setAttribute('aria-label', psName(id)+', '+s+': '+ghoN(t.n, 'game')+', score '+psnScore(t)+(t.n < GHO_MIN ? ', a small sample' : '')+'. '+t.W+' won, '+t.D+' drawn, '+t.L+' lost'+(o.sub ? '; '+o.sub.replace(/ \u00b7 /g, ', ') : '')+'. '
+      d.setAttribute('aria-label', psName(id)+', '+s+': '+ghoN(t.n, 'game')+', score '+psnScore(t)+(t.n < GHO_MIN ? ', a small sample' : '')+(o.xp ? '; '+o.xp.charAt(0).toLowerCase()+o.xp.slice(1) : '')+'. '+t.W+' won, '+t.D+' drawn, '+t.L+' lost'+(o.sub ? '; '+o.sub.replace(/ \u00b7 /g, ', ') : '')+'. '
         +(o.rk ? 'Ranked by this side. ' : '')+(o.press ? (o.on ? 'Show both sides\u2019 games' : 'Show only these games') : o.on ? 'Hide its games' : 'Show its games'));
     }
     return d;
@@ -38327,7 +38823,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(!box || !X) return;
     if(PSN.pg.id!==X.id) PSN.pg = { id:X.id, f:'', n:0, more:false };
     if(!box.firstChild){
-      const h = ghEl('h3', 'ps-mine-h', 'Your games in this structure'); h.id = 'ps-mine-h'; h.tabIndex = -1;
+      const h = ghEl('h3', 'ps-mine-h', 'How you play it'); h.id = 'ps-mine-h'; h.tabIndex = -1;          // ("Your games in this structure" until 2026-12-01)
       box.appendChild(h);
       const ctl = ghEl('div', 'ghv-ctl'); psnCtl(ctl, 'ps-mine'); box.appendChild(ctl);
       const pr = ghEl('p', 'ct-sub ps-prog'); pr.id = 'ps-mine-prog'; pr.setAttribute('role', 'status'); box.appendChild(pr);
@@ -38338,7 +38834,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     psnCtlSync('ps-mine', M);
     if(pr.textContent!==W.wait) pr.textContent = W.wait;
     if(pr.hidden!==!W.wait) pr.hidden = !W.wait;
-    const t = M ? M.by.get(X.id) : null, id = X.id, m = X.m, tm = document.getElementById('ps-tomine'), tt = 'Your games in this structure'+(M ? ': '+(t ? t.n.toLocaleString('en-US') : 'none yet') : '');
+    const t = M ? M.by.get(X.id) : null, id = X.id, m = X.m, tm = document.getElementById('ps-tomine'), tt = 'How you play it'+(M ? ': '+(t ? ghoN(t.n, 'game') : 'no games yet') : '');
     if(tm && tm.textContent!==tt) tm.textContent = tt;
     if(!M){ if(bd.firstChild) bd.textContent = ''; bd.dataset.sig = ''; return; }
     const O = t ? psnOps(M, 'c') : null, ops = O ? O.list.filter(o=> o.by.has(id)).map(o=> ({ o, L:o.by.get(id) })).sort((p, q)=> q.L.length - p.L.length || q.L.length/q.o.all.length - p.L.length/p.o.all.length || psnOpName(p.o).localeCompare(psnOpName(q.o))) : [];
@@ -38354,13 +38850,16 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       bd.textContent = '';
       if(!t){ bd.appendChild(ghEl('p', 'ps-p ps-hint', M.E.length ? (part ? 'Not in the games loaded so far'+psnOnly()+'.' : 'Not in your games'+psnOnly()+' yet.') : 'No games'+psnOnly()+' yet.')); return; }
       const sp = ghEl('div', 'ps-split');
+      let xp = false;
       ['a', 'b'].forEach(s=>{
-        const wc = { white:0, black:0 };
+        const wc = { white:0, black:0 }, x = psnExp(t[s]);
         t[s].forEach(y=>{ wc[y.e.c]++; });
-        sp.appendChild(psnSideEl(id, s, t[s].length ? t.ms[s] : m, t.T[s], { gk:s, fid:'mine|'+s, on:P.f===s, press:true, sub:t.sym ? '' : wc.white && wc.black ? wc.white+' as White \u00b7 '+wc.black+' as Black' : 'all as '+(wc.white ? 'White' : 'Black') }));
+        if(x) xp = true;
+        sp.appendChild(psnSideEl(id, s, t[s].length ? t.ms[s] : m, t.T[s], { gk:s, fid:'mine|'+s, on:P.f===s, press:true, xp:x, sub:t.sym ? '' : wc.white && wc.black ? wc.white+' as White \u00b7 '+wc.black+' as Black' : 'all as '+(wc.white ? 'White' : 'Black') }));
       });
       psTie(sp);
       bd.appendChild(sp);
+      if(xp) bd.appendChild(ghEl('p', 'pl-exp', 'Expected: from both ratings at each game (the Elo formula), as in Openings.'));
       if(ops.length){
         const hh = ghEl('h4', 'ps-bh2', 'How you get here'), ul = ghEl('ul', 'ps-get');
         bd.appendChild(hh);
@@ -38433,7 +38932,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   })();
   // ---- the review's header: the game's structures, each a button to the move it first stands at (the row's own line) ----
   function psHead(S){
-    const el = document.getElementById('hv-ps'), g = S && S.std && S.game && !S.game._puzzle && !S.game._practice && gnIdOk(String(S.game.id || '')) ? S.game : null;
+    const el = document.getElementById('hv-ps'), g = S && S.std && S.game && !S.game._puzzle && !S.game._practice && !S.game._model && gnIdOk(String(S.game.id || '')) ? S.game : null;
     if(!el) return;
     let L = [];
     if(g && !olBusy()) try{ L = psLabel(psOf(g)); }catch(e){ L = []; }
@@ -38473,6 +38972,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(id && !GH_UI.pcard) PS_UI.back = { y:window.scrollY, fid:o.fid || '' };
     if(!id){ PS_UI.back = null; PS_UI.sig = ''; PS_UI.rv = null; }
     GH_UI.pcard = id; GH_UI.pm = m; GH_UI.pc = pc;
+    if(id && pc) plArrive(id, m);          // from a game of yours: your side's plans first (before the link is written)
     if(id) GH_UI.psub = 'structures';
     ghSaveFilters();
     ghSyncHash();
@@ -38626,7 +39126,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     else if(GH_UI.view==='positions'){
       // the sub-tab, a structure's page (Pawn structures only), then the board
       p.set('view', 'positions'); p.set('sub', ghpSub());
-      if(ghpSub()==='structures' && psIdOk(GH_UI.pcard)){ p.set('ps', GH_UI.pcard); if(GH_UI.pm && psFlips(GH_UI.pcard)) p.set('m', '1'); if(GH_UI.pc) p.set('as', GH_UI.pc); }
+      if(ghpSub()==='structures' && psIdOk(GH_UI.pcard)){ p.set('ps', GH_UI.pcard); if(GH_UI.pm && psFlips(GH_UI.pcard)) p.set('m', '1'); if(GH_UI.pc) p.set('as', GH_UI.pc); const pl = plLink(GH_UI.pcard, GH_UI.pm ? 1 : 0); if(pl) p.set('pl', pl); }
       const f = ghpPlacement(); if(f!=='8/8/8/8/8/8/8/8') p.set('fen', f);
     }
     return p;
@@ -38656,6 +39156,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const tabSet = want==='positions' && psub!==ghpSub();
     const subSet = tabSet || (want==='positions' && (pcard!==(GH_UI.pcard || '') || pm!==(GH_UI.pm ? 1 : 0) || pc!==(GH_UI.pc || '')));
     if(want==='positions'){ GH_UI.psub = psub; GH_UI.pcard = pcard; GH_UI.pm = pm; GH_UI.pc = pc; }
+    if(want==='positions' && pcard && p && p.get('pl')) plFromLink(pcard, p.get('pl'));          // a structure's plan (pl=a2): that page's pick
+    else if(want==='positions' && pcard && pc && subSet) plArrive(pcard, pm);          // as= and no pl=: your side's plans first
     let fenSet = false;            // a link's position: shown and searched (the first call can come before GHP exists)
     if(want==='positions' && p && p.get('fen')){ const was = ghpPlacement(); fenSet = ghpLoadFen(p.get('fen')) && ghpPlacement()!==was; }
     const grp = want==='groups' && p && /^gp-[0-9a-f]{8}$/.test(p.get('group') || '') ? p.get('group') : (want==='groups' && v==='groups' ? '' : GH_UI.group || '');
@@ -50021,7 +50523,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // the graph). The move is a button that goes to it ----
   function gaWyReview(S, R){
     const g = S && S.game, me = S && S.me ? String(S.me).charAt(0) : '';
-    if(!g || !me || !S.std || !R || R.partial || g._puzzle || g._practice || g.initialFen || !Array.isArray(R.ev)) return null;
+    if(!g || !me || !S.std || !R || R.partial || g._puzzle || g._practice || g._model || g.initialFen || !Array.isArray(R.ev)) return null;
     const n = S.main.length, win = g.winner || '', st = g.status || '';
     if(win ? win.charAt(0)===me : !(GA_DRAWN.has(st) || st==='outoftime' || st==='timeVsInsufficient' || (!st && g._me))) return null;      // (Repertoire Lab's own games say who won, or a draw by neither, and never how)
     if(n <= GA_WY_PLY || R.ev.length!==n + 1) return null;
@@ -50375,7 +50877,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   var HR_AH_NEWS = null;
   function hrAhOf(S, R){
     const g = S && S.game, me = S && S.me ? String(S.me).charAt(0) : '';
-    if(!g || !me || !S.std || !R || R.partial || g._puzzle || g._practice || g.initialFen || !Array.isArray(R.ev)) return null;
+    if(!g || !me || !S.std || !R || R.partial || g._puzzle || g._practice || g._model || g.initialFen || !Array.isArray(R.ev)) return null;
     const n = S.main.length;
     if(n <= GA_WY_PLY || R.ev.length!==n + 1) return null;
     const s = Int16Array.from(R.ev, gevNum);
@@ -51868,7 +52370,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // (a game with only Lichess's analysis has no ?? badge in the review: there its ?? are the section's, by the review's rule on Lichess's scores)
   function bfFpAt(S, n){
     const g = S && S.game, p = n && n.main ? n.ply : 0, b = p ? hvShownBadge(n) : null;
-    if(!g || !p || (b && b.id!=='blunder') || g._practice || g._puzzle || !hvAnnId() || !n.parent || !n.move || !hvPrefs.cards.comment) return null;
+    if(!g || !p || (b && b.id!=='blunder') || g._practice || g._puzzle || g._model || !hvAnnId() || !n.parent || !n.move || !hvPrefs.cards.comment) return null;
     const E = gevOf(g);
     if(!E || E.quick || E.n!==S.main.length || !gevMove(g, p)) return null;
     if(!b && (n.noBadge || E.src!=='lichess' || !bfMarks(g, E)[p])) return null;
@@ -58095,13 +58597,13 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // the back link (to where Analyze was pressed), Notes (a puzzle has nowhere
   // to keep them; hidden also hides the pinned pane) and the clocks (none).
   function hvModeUi(){
-    const Z = HV_STATE ? HV_STATE.game._puzzle : null, P = HV_STATE ? HV_STATE.game._practice : null;
-    document.querySelector('#hv-head .eyebrow').textContent = P ? (P.gz ? 'Win it again' : 'Play it out') : Z ? 'Puzzle analysis' : 'Game review';
-    document.getElementById('hv-head').classList.toggle('is-game', !P && !Z);       // (in the Game review tab its eyebrow would be the tab's name again)
+    const Z = HV_STATE ? HV_STATE.game._puzzle : null, P = HV_STATE ? HV_STATE.game._practice : null, M = HV_STATE ? HV_STATE.game._model : null;
+    document.querySelector('#hv-head .eyebrow').textContent = P ? (P.gz ? 'Win it again' : 'Play it out') : Z ? 'Puzzle analysis' : M ? 'Master game' : 'Game review';
+    document.getElementById('hv-head').classList.toggle('is-game', !P && !Z && !M);       // (in the Game review tab its eyebrow would be the tab's name again)
     const back = document.querySelector('#view-play-history .back-link');
-    back.textContent = '\u2190 '+(P ? pxBackText(P) : Z ? Z.back : 'Game History');
+    back.textContent = '\u2190 '+(P ? pxBackText(P) : Z ? Z.back : M ? M.back : 'Game History');      // (a master game: back to its structure's page, plReturn)
     back.dataset.nav = Z && !P ? Z.view : 'history';
-    ['hv-top-clock', 'hv-bottom-clock', 'hv-groups'].forEach(id=>{ document.getElementById(id).hidden = !!(Z || P); });
+    ['hv-top-clock', 'hv-bottom-clock', 'hv-groups'].forEach(id=>{ document.getElementById(id).hidden = !!(Z || P || M); });
     pxModeClass();
     ['hv-tab-notes', 'hv-pane-notes', 'hv-notes-card'].forEach(id=>{ document.getElementById(id).hidden = hvNotesOff(); });
   }
@@ -58110,6 +58612,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     psHead(S);
     if(g._practice) return pxRenderHead(S);
     if(g._puzzle) return hvRenderPuzzleHead(S);
+    if(g._model) return plRenderHead(S);          // a master game from a structure's Plans (2026-12-01)
     document.getElementById('hv-title').textContent = S.whiteName+' vs '+S.blackName;
     const res = document.getElementById('hv-result');
     res.textContent = '';
@@ -58146,6 +58649,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(S && S.game._practice){ a.hidden = true; a.removeAttribute('href'); return; }     // played out here: no page anywhere
     // a puzzle: its own page (the source game's id is never this board's)
     if(S && S.game._puzzle){ if(a.textContent!=='Open on Lichess') a.textContent = 'Open on Lichess'; a.hidden = false; a.href = 'https://lichess.org/training/'+S.game._puzzle.id; return; }
+    // a master game: the masters database's own page of it, at the move shown (its id is never this board's)
+    if(S && S.game._model){ if(a.textContent!=='Open on Lichess') a.textContent = 'Open on Lichess'; const b = hvBranchBase(S.cur); a.hidden = false; a.href = plMasterUrl(S.game._model, b ? b.ply : 0); return; }
     if(cu){ if(a.textContent!=='Open on chess.com') a.textContent = 'Open on chess.com'; a.hidden = false; a.href = cu; return; }
     if(a.textContent!=='Open on Lichess') a.textContent = 'Open on Lichess';
     if(!S || !/^[A-Za-z0-9]{8}$/.test(id)){ a.hidden = true; a.removeAttribute('href'); return; }
@@ -59826,7 +60331,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // one from this game (gpNewDialog: its name, this game, the position on the board if you like) ----
   function hvGroupsMenu(btn){
     const S = HV_STATE;
-    if(!S || S.game._puzzle || S.game._practice) return;
+    if(!S || S.game._puzzle || S.game._practice || S.game._model) return;
     gpMenu(btn, S.game, hvGroupFrom);
   }
   // A game's groups, from the board's Groups button or a Game History row's: a tick beside the
@@ -59998,7 +60503,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function hvNotesPinned(){ return !!hvMqWide.matches; }
   // A puzzle on the board (pzaOpen) or a position played out (px*) has no Notes: its id isn't a game's.
   let hvTabAway = null;      // the tab a puzzle or a played-out position stood in for: hvOpen gives it back to the next game
-  function hvNotesOff(){ return !!(HV_STATE && (HV_STATE.game._puzzle || HV_STATE.game._practice)) || !hvPrefs.cards.notes; }      // a puzzle, played out, or Notes off in Settings
+  function hvNotesOff(){ return !!(HV_STATE && (HV_STATE.game._puzzle || HV_STATE.game._practice || HV_STATE.game._model)) || !hvPrefs.cards.notes; }      // a puzzle, played out, a master game, or Notes off in Settings
   // ---- the two tabbed cards (under three columns, 2026-11-02) ----
   // The same elements as the three columns' cards, moved (their ids and listeners kept): the header
   // goes to the top of the Review pane (the tab is "Game review"), the engine card into card 2's
@@ -62490,7 +62995,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     // N: the card of the move on the board's CLAMP letters, all of them (yours, then theirs); N again closes it (2026-11-28)
     else if((k==='n' || k==='N') && !e.shiftKey){ e.preventDefault(); if(!e.repeat) hvLcKey(); }
     else if(k==='Escape' && hvCalcOn()){ e.preventDefault(); hvCalcToggle(); }      // Esc ends the Capture Calculator first
-    else if(k==='Escape'){ e.preventDefault(); if(HV_STATE.game._practice) pxBack(); else if(HV_STATE.game._puzzle) pzaReturn(); else showView('history'); }
+    else if(k==='Escape'){ e.preventDefault(); if(HV_STATE.game._practice) pxBack(); else if(HV_STATE.game._puzzle) pzaReturn(); else if(HV_STATE.game._model) plReturn(); else showView('history'); }
   });
   onLeavePlay(()=>{ try{ hvNoteFlush(); }catch(e){} try{ hvMenuClose(); }catch(e){} });   // before HV_STATE goes (and a menu open on the page goes with it)
   onLeavePlay(()=>{
@@ -63185,6 +63690,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(bm){ entry.bm = bm; if(hrgOk(R.gaps, entry.n)) entry.bg = R.gaps; }          // the engine's best moves (hrb*), and how close the next two are (hrg*); a review from before has none
     HR_MEM.set(gid, { sig:entry.h, n:entry.n, review:R });
     while(HR_MEM.size > 30) HR_MEM.delete(HR_MEM.keys().next().value);
+    if(S.game._model) return false;          // a master game from a structure's Plans (2026-12-01): shown this session, never kept
     if(!hrValidEntry(gid, entry)) return false;
     const st = hrReadLocal();
     st.g[gid] = entry;
@@ -66812,7 +67318,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     return bits.length ? bits.join(', ') : 'No mistakes';
   }
   function hpfMine(S){ return String(S.me || (S.flipped ? 'black' : 'white')).charAt(0); }
-  function hpfOn(S){ return !!(hvPrefs.cards.phase && S && S.std && S.game && !S.game._puzzle && !S.game._practice && S.main.length > 0 && Array.isArray(S.plyStates)); }
+  function hpfOn(S){ return !!(hvPrefs.cards.phase && S && S.std && S.game && !S.game._puzzle && !S.game._practice && !S.game._model && S.main.length > 0 && Array.isArray(S.plyStates)); }
   function hpfGraded(S){ const R = S.review; return !!(R && !R.partial && Array.isArray(R.ev) && R.ev.length===S.main.length + 1); }
   // ---- drawing ----
   function hpfSvg(tag, attrs, parent){ const el = hrSvgEl(tag, attrs); parent.appendChild(el); return el; }
@@ -67130,7 +67636,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      never moved by a game that has nothing for it: that tab says so. Phase of the game off in Settings: no tab, the card
      on Game review meanwhile. Three columns: the strip is the card's first line; under them the top of the Game review
      tab. Only the shown tab is drawn. Key 4 on the card goes along them. ---- */
-  function hctGame(){ return !!(HV_STATE && HV_STATE.game && !HV_STATE.game._puzzle && !HV_STATE.game._practice); }
+  function hctGame(){ return !!(HV_STATE && HV_STATE.game && !HV_STATE.game._puzzle && !HV_STATE.game._practice && !HV_STATE.game._model); }
   function hctTabs(){ return HCT.filter(t=> t!=='phase' || hvPrefs.cards.phase); }
   function hctTab(){ return hctGame() && hvPrefs.cards.head && hctTabs().indexOf(hvPrefs.ctab) >= 0 ? hvPrefs.ctab : 'review'; }
   function hctName(){ return document.getElementById('hct-'+hctTab()).getAttribute('aria-label') || 'Game review'; }
@@ -67295,7 +67801,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     });
   }
   hvOnNode(()=> hctNow());
-  hvOnGame((S)=>{ if(S && S.game && !S.game._practice) PS_UI.rv = null; document.querySelectorAll('.hct-pane').forEach(p=>{ p.scrollTop = 0; }); hctPawns(); });
+  // (the page's own Play it out and a master game from its Plans (2026-12-01) keep its Back to the game)
+  hvOnGame((S)=>{ if(S && S.game && !S.game._practice && !S.game._model) PS_UI.rv = null; document.querySelectorAll('.hct-pane').forEach(p=>{ p.scrollTop = 0; }); hctPawns(); });
   // a structure's page in Positions (its Back to the game comes back here, at this move)
   function hctPage(x, me, k){
     const S = HV_STATE;
@@ -72467,7 +72974,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(document.hidden) return false;
     if(currentView==='history') return true;
     const S = HV_STATE;
-    return currentView==='play-history' && !!S && !!S.game && !S.game._puzzle && !S.game._practice;
+    return currentView==='play-history' && !!S && !!S.game && !S.game._puzzle && !S.game._practice && !S.game._model;
   }
   function dzErr(msg, f){ const e = new Error(msg); Object.assign(e, f || {}); return e; }
   async function dzCall(path, opts){
@@ -73649,6 +74156,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         const w = nbEl('span', 'piece-wrap');
         w.innerHTML = PIECE_SVG[p.color+p.type.toUpperCase()];     // an app constant
         sq.appendChild(w);
+      }
+      // dg.coords (2026-12-01, Plans' maneuver board): the rank numbers down the left edge, the file letters along the bottom,
+      // as the structure page's board has them (its CSS places .ghp-coord)
+      if(dg.coords){
+        if(col===0) sq.appendChild(nbEl('span', 'ghp-coord r', String(r + 1)));
+        if(row===7) sq.appendChild(nbEl('span', 'ghp-coord f', 'abcdefgh'.charAt(c)));
       }
       grid.appendChild(sq);
     }
@@ -76073,8 +76586,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     clearTimeout(hvMvTimer);
     hvMvLinks = [];
     const S = HV_STATE, play = [], alt = [], playOwn = [], altOwn = [];
-    if(S && !S.game._puzzle && !S.game._practice && hvViewActive()) hvWlDraw(playOwn, altOwn);
-    if(S && S.std && !S.game._puzzle && !S.game._practice && hvViewActive()){
+    if(S && !S.game._puzzle && !S.game._practice && !S.game._model && hvViewActive()) hvWlDraw(playOwn, altOwn);
+    if(S && S.std && !S.game._puzzle && !S.game._practice && !S.game._model && hvViewActive()){
       HV_MV_EDS.forEach(id=>{
         const ed = document.getElementById(id);
         if(!ed || !ed.isConnected) return;
@@ -76167,7 +76680,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   const HV_LR_VIEW = 'wavyChessPrepNotesView';
   function hvLrId(){
     const S = HV_STATE, g = S && S.game;
-    if(!g || g._puzzle || g._practice) return null;
+    if(!g || g._puzzle || g._practice || g._model) return null;
     const id = 'lr-'+String(g.id);
     return gnIsLr(id) ? id : null;
   }
@@ -78334,7 +78847,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(currentView==='puzzle-dash') return { el:$('view-puzzle-dash'), name:'Puzzle Dashboard', key:'pzd' };
       if(currentView==='play-history'){
         const g = HV_STATE && HV_STATE.game;
-        return g && !g._practice && !g._puzzle ? { el:$('view-play-history'), name:'Game review', key:'rv|'+g.id, rv:true } : null;
+        return g && !g._practice && !g._puzzle && !g._model ? { el:$('view-play-history'), name:'Game review', key:'rv|'+g.id, rv:true } : null;
       }
       return null;
     }
@@ -79945,6 +80458,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const at = base && base.parent ? hvNodeLabel(base) : '', here = node && node.parent ? hvNodeLabel(node) : '';
     const items = [];
     if(g._puzzle) items.push(['The puzzle on Lichess', { title:'Lichess puzzle #'+g._puzzle.id, url:'https://lichess.org/training/'+g._puzzle.id, text:'Lichess puzzle #'+g._puzzle.id }]);
+    else if(g._model) items.push(['The game on Lichess', { title:who, url:plMasterUrl(g._model, base && base.parent ? base.ply : 0), text:who+(at ? ' \u00b7 look at '+at : '') }]);
     else if(!g._practice && ccIsId(String(g.id)) && g.url) items.push(['The game on chess.com', { title:who, url:String(g.url), text:who+(at ? ' \u00b7 look at '+at : '') }]);
     else if(!g._practice && /^[A-Za-z0-9]{8}$/.test(String(g.id))) items.push(['The game, at this move', { title:who, url:'https://lichess.org/'+g.id+'/'+color+(base && base.parent ? '#'+((g.initialFen ? rpPlyOffset(g.initialFen) : 0) + base.ply) : ''), text:who+(at ? ' \u00b7 at '+at : '') }]);
     if(S.std && !bare && node && node.fen) items.push(['This position', { title:here ? 'After '+here : 'A position', url:shareLiPos(node.fen, color),
