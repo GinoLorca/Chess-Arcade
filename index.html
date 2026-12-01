@@ -10761,12 +10761,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      standing rule): every one 3:1 or more on the card in every skin, day and night, and apart in normal, protan and deutan vision
      (kit wd-card, t_card's colors group; the palette of ~/weakness-work/mock/palette.py). The engine's move is drawn in its idea's color,
      yours dashed in the card's soft ink */
-  #ga-wd, #gz, #view-play-puzzle, #next-overlay{ --wd-breaks:#0a918a; --wd-activity:#9065f0; --wd-king:#c4501e; --wd-exchanges:#0b4da8; --wd-passed:#8f0d6a; }          /* (passed pawns berry, not the mock's green: green sat too close to the teal and, for red-green color blindness, to the orange) */
+  #ga-wd, #gz, #view-play-puzzle, #next-overlay{ --wd-breaks:#0a918a; --wd-activity:#9065f0; --wd-king:#c4501e; --wd-exchanges:#0b4da8; --wd-passed:#8f0d6a; --wd-halo:rgba(255,255,255,.6); }          /* (passed pawns berry, not the mock's green: green sat too close to the teal and, for red-green color blindness, to the orange) */
   :root[data-skin="hustler"] :is(#ga-wd, #gz, #view-play-puzzle, #next-overlay), :root[data-skin="gameboy"] :is(#ga-wd, #gz, #view-play-puzzle, #next-overlay){ --wd-breaks:#077d76; --wd-activity:#864fd8; --wd-king:#a74909; --wd-exchanges:#0825a3; --wd-passed:#73075e; }      /* their gray-green cards: deeper, still 3:1 */
   @media (prefers-color-scheme: dark){
-    :root:not([data-theme="light"]) :is(#ga-wd, #gz, #view-play-puzzle, #next-overlay){ --wd-breaks:#7fe0d4; --wd-activity:#b7a3f5; --wd-king:#ffb595; --wd-exchanges:#4687dc; --wd-passed:#f96da6; }
+    :root:not([data-theme="light"]) :is(#ga-wd, #gz, #view-play-puzzle, #next-overlay){ --wd-breaks:#7fe0d4; --wd-activity:#b7a3f5; --wd-king:#ffb595; --wd-exchanges:#4687dc; --wd-passed:#f96da6; --wd-halo:rgba(0,0,0,.45); }
   }
-  :root[data-theme="dark"] :is(#ga-wd, #gz, #view-play-puzzle, #next-overlay), :root[data-skin="outerspace"] :is(#ga-wd, #gz, #view-play-puzzle, #next-overlay){ --wd-breaks:#7fe0d4; --wd-activity:#b7a3f5; --wd-king:#ffb595; --wd-exchanges:#4687dc; --wd-passed:#f96da6; }
+  :root[data-theme="dark"] :is(#ga-wd, #gz, #view-play-puzzle, #next-overlay), :root[data-skin="outerspace"] :is(#ga-wd, #gz, #view-play-puzzle, #next-overlay){ --wd-breaks:#7fe0d4; --wd-activity:#b7a3f5; --wd-king:#ffb595; --wd-exchanges:#4687dc; --wd-passed:#f96da6; --wd-halo:rgba(0,0,0,.45); }
   .wd-c-breaks{ --c:var(--wd-breaks); } .wd-c-activity{ --c:var(--wd-activity); } .wd-c-king{ --c:var(--wd-king); }
   .wd-c-exchanges{ --c:var(--wd-exchanges); } .wd-c-passed{ --c:var(--wd-passed); } .wd-c-rest{ --c:var(--ink-soft); }
   #ga-wd .wd-top{ flex-direction:row; flex-wrap:wrap; align-items:center; gap:6px 16px; width:100%; margin:2px 0 0; }
@@ -10797,6 +10797,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .wd-bd{ width:152px; align-self:start; }
   .wd-bd:empty::before{ content:''; display:block; padding-top:100%; background:var(--surface-2); border-radius:2px; }
   .wd-bd .wd-ar-eng{ color:var(--c); }
+  .wd-bd .wd-ar-eng > :is(path, polygon):nth-child(-n+2){ stroke:var(--wd-halo, rgba(255,255,255,.6)); }          /* its halo: light around the day colors, dark around the night ones (the arrow profiles' rule), so it reads on blue boards too */
   .wd-bd .wd-ar-you{ color:var(--ink-soft); }
   .wd-bd .wd-ar-you > path:nth-child(3){ stroke-dasharray:24 18; }
   .wd-mt{ display:flex; flex-direction:column; gap:3px; min-width:0; font-size:13px; line-height:1.35; color:var(--ink); }
@@ -10833,10 +10834,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .wdp-links .btn-link:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; border-radius:3px; }
   :root[data-skin="bauhaus"] .wdp-cat{ border-radius:0; }
   @media (pointer:coarse){ .wdp-links .btn-link{ min-height:44px; display:inline-flex; align-items:center; } }
-  /* under WD_THIN games with lines: counts only, faint */
-  .wd-thin .wd-fs, .wd-thin .wd-thinc{ opacity:.72; }
+  /* under WD_THIN games with lines: counts only, faint: the chips' words in the soft ink and their swatches pale, the count line in the soft
+     ink (never see-through: every word keeps 4.5:1 in every skin, day and night) */
+  .wd-thin .wd-f{ color:var(--ink-soft); }
+  .wd-thin .wd-f .wd-sw{ opacity:.55; }
   #ga-wd.wd-thin .wd-top{ flex-direction:column; align-items:flex-start; }
-  @media (pointer:coarse){ .wd-f, .wd-acts .ga-b{ min-height:44px; } }
+  @media (pointer:coarse){ .wd-f, .wd-acts .ga-b, .wd-train .btn{ min-height:44px; } }
   @media (max-width:640px){
     .wd-grid{ grid-template-columns:1fr; }
     .wd-bd{ width:136px; }
@@ -46263,6 +46266,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(GA.unf) delete GA.unf[id];
     ghSaveFilters();
     gaApplyFold(document.getElementById(id));
+    if(id==='ga-wd') wdFoldNews(f);          // (the Weakness Detector's card reads only while it is unfolded)
   }
   // a What stands out line: its card unfolded, scrolled to (its title showing) and the keyboard on its title
   function gaOutGo(id){
@@ -52929,11 +52933,14 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      the five categories as filter chips in a fixed order, counts only (nothing is ranked: the evidence shows no category ahead). It reads
      only games whose review keeps the engine's lines (gevHasLines: a review since 2026-11-30, or one "Add best moves to older reviews"
      did); under WD_THIN of them it shows counts only, faint. Analytics never starts the engine for it. Never in Repertoire Lab (its
-     player pages show no Analytics). Each game is read once a session (WD.c, by the review it read), a few milliseconds at a time ---- */
-  var WD = { c:new Map(), job:null, cat:'', all:false };          // c: game id -> { E: the scores it read (gevOf), col, r: wdRules' answer or null }
+     player pages show no Analytics). Each game is read once a session (WD.c, by the review it read), off the page in a worker of its own
+     (wdWk*), only while the card is unfolded ---- */
+  var WD = { c:new Map(), job:null, cat:'', lim:0, jmd:null, io:null, iox:null };          // c: game id -> { E: the scores it read (gevOf), col, r: wdRules' answer or null }; lim: positions shown past the first ones (Show more); jmd: the model the reading serves; io, iox: the boards drawn as they come near the screen
   var WD_NAMES = { activity:'Piece activity', breaks:'Pawn breaks', king:'King safety', exchanges:'Exchanges', passed:'Passed pawns' };
-  var WD_THIN = 20, WD_TRAIN = 10;
+  var WD_THIN = 20, WD_TRAIN = 10, WD_PAGE = 100;          // WD_PAGE: a long list shows this many more at a press (a few thousand boards at once would hold the page)
   var WD_RULE = {
+    tac:'Your costly moves where something concrete happened: the move cost 15 points or more, the reply wins material, or material changes hands in the engine\u2019s lines (up to 10 half-moves). They aren\u2019t quiet misses, so they aren\u2019t counted above. The ?? blunders have their own card, How often do I blunder?, with its own rule.',
+    open:'Your costly moves before the middlegame (Chess Arcade\u2019s phases) with no material changing hands: a matter for your opening prep, so they aren\u2019t counted above. Openings shows how your lines do.',
     activity:'The engine\u2019s move put a piece to work (more squares, a rook to an open or half-open file, your least active piece, the king in an endgame), and you played something else. Also: in a queenless ending you took your king to the wing.',
     breaks:'The engine\u2019s move was a pawn break: a pawn move that hits an enemy pawn (now or a move later), a pawn trade that opens the position, or a break your structure\u2019s card lists. Also: you pushed a pawn past its trade, or took a pawn too early.',
     king:'The engine castled, stepped your king away from their pawn storm, or took a pawn that hits your king\u2019s cover, and you didn\u2019t. Also: your pawn move in front of your king opened a line to it or gave their pawns a hook.',
@@ -52966,6 +52973,123 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     WD.c.set(String(g.id), { E, col, r });
     return r;
   }
+  /* ---- the reading, off the page (2026-12-01, the card's review round): one game's rules take tens of milliseconds on a slow device
+     and can't be cut in the middle, so they run in a Web Worker made from their own source text (the same functions and tables, so its
+     answers are the page's to the letter: t_card checks both on 240 games). The page only gathers each game's input (wdInputOf: what
+     the review keeps, already decoded) for a few games at a time, under WD_SLICE ms a slice, and keeps the answers (WD.c). A game the
+     worker can't answer is read on the page; where no worker can be made, the page reads a game at a time as before. No engine, no
+     storage, no requests: the worker reads what it is sent ---- */
+  var WD_WK = { w:null, id:0, wait:new Map(), fly:new Set() };          // w: the worker (null: not made yet, false: none here); wait: batch id -> { L, fin, t }; fly: game ids sent
+  var WD_SLICE = 8, WD_BATCH = 24;
+  function wdWkSrc(){
+    const F = [psPop, psMask, psSwap, psFlip, psForm, psTest, psCompile, psFindAt, psMatchAt, psReady, psCard, psName, psLib, gevNum, hpfMixScore,
+      wdbStart, wdCo, wdSq, wdRank, wdDist, wdAtt, wdAttackers, wdHit, wdKing, wdCheck, wdPush, wdNull, wdPseudo, wdLegal, wdSame, wdIsLegal, wdUci, wdMv, wdEp,
+      wdCap, wdCastle, wdGives, wdSan, wdParseSan, wdVarSan, wdFen, wdEpLegal, wdKey, wdRep, wdInsufficient, wdOver, wdPiece, wdPieces, wdBetween, wdPySet, wdF,
+      wdWc, wdPw, wdSeeSq, wdSeeMove, wdMat, wdBestCap, wdThreatOf, wdForcing, wdRecap, wdLineRead, wdSwing, wdHasPromo, wdPlay, wdLineFull, wdPassed,
+      wdPassers, wdLever, wdMob, wdOwnPawnOn, wdCandidate, wdTotMob, wdFrees, wdFlipSq, wdStruct, wdCardBreak, wdKingZone, wdPawnHits, wdLineHitsKing,
+      wdCheckThrough, wdLineGoesFor, wdPushIn, wdShelter, wdQueensOn, wdNoQueens, wdCd, wdCd2, wdNearPawn, wdEven, wdSanLine, wdFileWord, wdHangBefore,
+      wdStillHang, wdReplyThreat, wdPieceThreat, wdRealThreat, wdAnswers, wdTradedAnyway, wdStorm, wdHook, wdLaterLever, wdPremature, wdBForcing, wdBCat,
+      wdPushStatic, wdPushedPast, wdYCat, wdStopTheirs, wdSharedIdea, wdOwnDecision, wdSameIdea, wdSharedTwo, wdKeptTension, wdLeverNow, wdKingWalk, wdDecide,
+      wdPhases, wdRules];
+    const V = { PS_RULES, PS_CARDS, PS_FILES, GEV_NONE, GEV_MATE, WD_P, WD_N, WD_B, WD_R, WD_Q, WD_K, WD_VAL, WD_NAME, WD_SYM, WD_FILES, WD_T,
+      WD_MIN, WD_MAX, WD_OPEN, WD_CLEAR, WD_CLEAR_CP, WD_FLAT, WD_SH_PTS, WD_SH_CP, WD_Y, WD_BEHIND, WD_PLY, WD_H, WD_V4, WD_LINE, WD_PUSH, WD_KW, WD_QP, WD_ANY,
+      WD_CATS, WD_WEAK };
+    return '"use strict";\n'+Object.keys(V).map(k=> 'var '+k+' = '+JSON.stringify(V[k])+';').join('\n')+'\nvar PS_C = null, PS_BY = null, PS_LB = null;\n'
+      +F.map(String).join('\n')+'\nself.onmessage = '+String(wdWkOn)+';\n';
+  }
+  // (in the worker) a batch: [{ k: the game's id, col, I: wdInputOf's }] -> [{ k, r: wdRules' answer or null, err }]
+  function wdWkOn(e){
+    const d = e.data || {}, out = [];
+    (d.L || []).forEach(x=>{
+      let r = null, err = '';
+      try{ r = wdRules(x.I, x.col); if(r && r.bad!=null) r = null; }catch(er){ r = null; err = String((er && er.name) || 'Error')+': '+String((er && er.message) || er).slice(0, 160); }
+      out.push({ k:x.k, r, err });
+    });
+    postMessage({ id:d.id, out });
+  }
+  function wdWorker(){
+    if(WD_WK.w!==null) return WD_WK.w || null;
+    let w = null;
+    try{ w = new Worker(URL.createObjectURL(new Blob([wdWkSrc()], { type:'text/javascript' }))); }catch(e){ w = null; }
+    if(!w){ WD_WK.w = false; return null; }
+    w.onmessage = wdWkGot;
+    w.onerror = (e)=>{ try{ e.preventDefault(); }catch(x){} wdWkDrop('error'); };
+    WD_WK.w = w;
+    return w;
+  }
+  // the worker can't be used (it failed, stalled, or missed a part of the rules): its batches go back to their jobs, read on the page
+  function wdWkDrop(why){
+    const w = WD_WK.w;
+    WD_WK.w = false;
+    try{ if(w) w.terminate(); }catch(e){}
+    try{ console.warn('Weakness Detector: reading on the page ('+why+')'); }catch(e){}
+    const B = Array.from(WD_WK.wait.values());
+    WD_WK.wait.clear();
+    B.forEach(b=>{ clearTimeout(b.t); b.L.forEach(x=> WD_WK.fly.delete(x.k)); b.fin(); });
+  }
+  // send a batch ([{ k, col, E, g, I }]); fin() runs once its answers are kept (or it came back unread)
+  function wdWkPost(L, fin){
+    const w = wdWorker();
+    if(!w) return false;
+    const id = ++WD_WK.id, b = { L, fin, t:0 };
+    WD_WK.wait.set(id, b);
+    L.forEach(x=> WD_WK.fly.add(x.k));
+    try{ w.postMessage({ id, L:L.map(x=> ({ k:x.k, col:x.col, I:x.I })) }); }
+    catch(e){ WD_WK.wait.delete(id); L.forEach(x=> WD_WK.fly.delete(x.k)); wdWkDrop('post'); return false; }
+    b.t = setTimeout(()=>{ if(WD_WK.wait.get(id)===b) wdWkDrop('no answer'); }, 30000);
+    return true;
+  }
+  function wdWkGot(e){
+    const d = e.data || {}, b = WD_WK.wait.get(d.id);
+    if(!b) return;
+    WD_WK.wait.delete(d.id);
+    clearTimeout(b.t);
+    let miss = false;
+    (d.out || []).forEach((o, i)=>{
+      const x = b.L[i];
+      if(!x || !o || o.k!==x.k) return;
+      WD_WK.fly.delete(x.k);
+      if(o.err){                                                  // (read on the page instead: its answer, whatever it is, is the page's)
+        if(/^ReferenceError/.test(o.err)) miss = true;
+        try{ console.warn('Weakness Detector worker: '+o.err); }catch(er){}
+        if(gevOf(x.g)===x.E) wdRead(x.g, x.col);
+        return;
+      }
+      WD.c.set(x.k, { E:x.E, col:x.col, r:o.r });
+    });
+    b.L.forEach(x=> WD_WK.fly.delete(x.k));
+    if(miss) wdWkDrop('a part missing');
+    b.fin();
+  }
+  // a reading job (the card's: owner WD; the Puzzles tab's: WDP): list() -> the games to read [{ g, col }] newest first; ok() whether it
+  // may go on (else it stops, picked up again by the next draw); step() after each batch; fin(n) at the end (n: games read by it)
+  function wdJob(owner, list, ok, step, fin){
+    const job = owner.job = { t:0, n:0, wait:false };
+    const tick = ()=>{
+      if(owner.job!==job || job.wait) return;
+      if(!ok()){ owner.job = null; return; }
+      const t = performance.now(), B = [], useW = WD_WK.w!==false;
+      let left = 0, fly = 0;
+      for(const x of list()){
+        const g = x.g, k = String(g.id);
+        if(!gevHasLines(g) || wdOf(g, x.col)!==undefined) continue;
+        if(WD_WK.fly.has(k)){ fly++; continue; }
+        if(performance.now() - t > (useW ? WD_SLICE : 12) || B.length >= WD_BATCH){ left++; break; }
+        if(!useW){ wdRead(g, x.col); job.n++; continue; }
+        const E = gevOf(g);
+        let I = null;
+        try{ I = wdInputOf(g); }catch(e){ I = null; }
+        if(!I){ WD.c.set(k, { E, col:x.col, r:null }); job.n++; continue; }
+        B.push({ k, col:x.col, E, g, I });
+      }
+      if(B.length && wdWkPost(B, ()=>{ job.wait = false; job.n += B.length; if(owner.job!==job) return; if(step) try{ step(); }catch(e){} job.t = setTimeout(tick, 0); })){ job.wait = true; return; }
+      if(B.length){ job.t = setTimeout(tick, 0); return; }          // (no worker after all: read on the page from the next slice)
+      if(left || fly){ job.t = setTimeout(tick, fly && !left ? 60 : 30); return; }          // (a batch another job sent is still out: wait for it)
+      owner.job = null;
+      fin(job.n);
+    };
+    job.t = setTimeout(tick, 0);
+  }
   function wdCol(e){ return e.color==='black' ? 1 : 0; }
   // the window's numbers (gaModel): md.wd = { lined, own, added, wait, items: your moments [{ m, e }], n, games, pts, tac, open, rest, cats } or null
   function gaModelWd(md){
@@ -52984,42 +53108,65 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     });
     const by = (a, b)=> b.m.pts - a.m.pts || b.e.at - a.e.at || a.m.p - b.m.p, gs = (L)=> new Set(L.map(x=> x.e.g.id)).size, sum = (L)=> L.reduce((s, x)=> s + x.m.loss, 0);          // (the points each position shows, to 0.1)
     K.quiet = K.items.filter(x=> WD_CATS.indexOf(x.m.label) >= 0).sort(by);
-    K.tac = K.items.filter(x=> x.m.label==='tactical');
-    K.open = K.items.filter(x=> x.m.label==='opening');
+    K.tac = K.items.filter(x=> x.m.label==='tactical').sort(by);
+    K.open = K.items.filter(x=> x.m.label==='opening').sort(by);
     K.rest = K.items.filter(x=> x.m.label==='several good moves' || x.m.label==='no category').sort(by);
     K.n = K.quiet.length; K.games = gs(K.quiet); K.pts = sum(K.quiet);
     WD_CATS.forEach(k=>{ const L = K.quiet.filter(x=> x.m.label===k); K.cats[k] = { n:L.length, games:gs(L), pts:sum(L), list:L }; });
     K.restGames = gs(K.rest); K.restPts = sum(K.rest);
+    K.tacGames = gs(K.tac); K.tacPts = sum(K.tac); K.openGames = gs(K.open); K.openPts = sum(K.open);
     md.wd = K;
     if(K.wait) wdKick(md);
   }
-  // the reading: the window's games newest first, 12 ms at a time while Analytics is on screen (picked up again by its next draw); at the
-  // end the card is drawn again in place
+  // a list the card opens (a chip, the not-sorted ones, the tactical ones, the opening ones): { L, n, games, pts } or null
+  function wdView(K, cat){
+    if(!cat) return { L:K.quiet, n:K.n, games:K.games, pts:K.pts };
+    if(cat==='rest') return { L:K.rest, n:K.rest.length, games:K.restGames, pts:K.restPts };
+    if(cat==='tac') return { L:K.tac, n:K.tac.length, games:K.tacGames, pts:K.tacPts };
+    if(cat==='open') return { L:K.open, n:K.open.length, games:K.openGames, pts:K.openPts };
+    const c = K.cats[cat];
+    return c ? { L:c.list, n:c.n, games:c.games, pts:c.pts } : null;
+  }
+  // the reading: the window's games newest first, off the page (wdJob) while Analytics is on screen with the card unfolded (picked up
+  // again by its next draw, or by unfolding it); the count on the card follows; at the end the card is drawn again in place
+  function wdReadOk(){ return currentView==='history' && gaOn() && !bfOn() && !olBusy() && !gaFolded('ga-wd'); }
   function wdKick(md){
-    if(WD.job || !md) return;
-    const list = md.W.slice().sort((a, b)=> b.at - a.at), job = WD.job = { t:0 };
-    const tick = ()=>{
-      if(WD.job!==job) return;
-      if(currentView!=='history' || !gaOn() || bfOn() || olBusy()){ WD.job = null; return; }          // (the card's next draw starts it again)
-      const t = performance.now();
-      let left = 0;
-      for(const e of list){
-        const g = e.g, col = wdCol(e);
-        if(!gevHasLines(g) || wdOf(g, col)!==undefined) continue;
-        if(performance.now() - t > 12){ left++; break; }
-        wdRead(g, col);
-      }
-      if(left){ job.t = setTimeout(tick, 30); return; }
-      WD.job = null;
-      if(GA.pm && GA.pm!==GA.model && GA.pm.wd && GA.pm.wd.wait) gaModelWd(GA.pm);          // (a model computed and not drawn yet: up to date when it is)
-      const M = GA.model;
-      if(!M || !M.wd || !M.wd.wait) return;
-      const fa = document.activeElement, fid = fa && fa.closest && fa.closest('#ga-wd') && fa.dataset ? fa.dataset.fid || '' : '';
-      gaModelWd(M);
-      gaDrawOne(M, 'ga-wd');
-      wdRefocus(fid);
-    };
-    job.t = setTimeout(tick, 0);
+    if(!md) return;
+    WD.jmd = md;                                                       // (the newest model the reading serves)
+    if(WD.job || !wdReadOk()) return;
+    let at = null, L = [];
+    const list = ()=>{ const M = WD.jmd; if(M!==at){ at = M; L = M.W.slice().sort((a, b)=> b.at - a.at).map(e=> ({ g:e.g, col:wdCol(e) })); } return L; };
+    wdJob(WD, list, wdReadOk, wdProgress, wdDone);
+  }
+  // the card's "Reading N of M games" as the answers come in (its words only: nothing else moves); folded, what is read so far
+  function wdCounts(M){
+    let n = 0, all = 0;
+    M.W.forEach(e=>{ if(!gevHasLines(e.g)) return; all++; if(wdOf(e.g, wdCol(e))!==undefined) n++; });
+    return { n, all };
+  }
+  function wdReadingW(M){
+    const c = wdCounts(M), N = (v)=> Number(v).toLocaleString('en-US');
+    return gaFolded('ga-wd') ? 'Unfold this card to read your reviews: '+N(c.n)+' of '+ghoN(c.all, 'game')+' read so far.' : 'Reading '+N(c.n)+' of '+ghoN(c.all, 'game')+'\u2026';
+  }
+  function wdProgress(){
+    const el = document.querySelector('#ga-wd .ga-reading'), M = GA.model && GA.model.wd ? GA.model : WD.jmd;
+    if(el && M) el.textContent = wdReadingW(M);
+  }
+  // the card folded (f) or unfolded while it still has reviews to read: unfolded, the reading goes on; folded, it stops and says so
+  function wdFoldNews(f){
+    const M = GA.model;
+    if(!M || !M.wd || !M.wd.wait) return;
+    if(!f) wdKick(M);
+    wdProgress();
+  }
+  function wdDone(){
+    if(GA.pm && GA.pm!==GA.model && GA.pm.wd && GA.pm.wd.wait) gaModelWd(GA.pm);          // (a model computed and not drawn yet: up to date when it is)
+    const M = GA.model;
+    if(!M || !M.wd || !M.wd.wait) return;
+    const fa = document.activeElement, fid = fa && fa.closest && fa.closest('#ga-wd') && fa.dataset ? fa.dataset.fid || '' : '';
+    gaModelWd(M);
+    gaDrawOne(M, 'ga-wd');
+    wdRefocus(fid);
   }
   function wdRefocus(fid){
     if(!fid) return;
@@ -53035,6 +53182,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const cap = (t)=> t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
     const bare = (s)=> String(s || '').replace(/^\d+\.(\.\.)?/, '');
     const d = m.detail || '';
+    if(m.label==='tactical'){                                          // (the rule's own words, asides and lines left out)
+      if(m.kind==='big') return 'Blunder size: your move cost 15 points or more.';
+      const w = cut(m.why).replace(/'/g, '\u2019');
+      return w ? w.replace(/\.?$/, '.') : 'Material changes hands in the engine\u2019s lines: concrete, not a quiet plan.';
+    }
+    if(m.label==='opening') return 'In the opening, with no material changing hands: a matter for your prep.';
     if(WD_CATS.indexOf(m.label) < 0){
       if(m.label==='several good moves') return m.kind==='unstable' ? 'The engine\u2019s two searches disagree on whether your move was costly.' : 'Several moves were fine here, and yours wasn\u2019t one of them.';
       if(m.kind==='kingwalk') return 'Your king walked into checks: forcing play, not a quiet plan.';
@@ -53062,9 +53215,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(m.struct && psName(m.struct)) out.push(psName(m.struct));
     return out;
   }
-  // one position: the board from your side (filled when it comes near the screen), what each side played, the reason, the actions
+  // one position: the board from your side (filled when it comes near the screen), what each side played, the reason, the actions (a
+  // tactical or opening one only opens the review: Find the plan's positions are the quiet misses and the not-sorted ones)
   function wdItem(x, i, set){
-    const m = x.m, e = x.e, g = e.g, cat = WD_CATS.indexOf(m.label) >= 0 ? m.label : 'rest', P = ghPlayers(g, ghMe());
+    const m = x.m, e = x.e, g = e.g, cat = WD_CATS.indexOf(m.label) >= 0 ? m.label : 'rest', P = ghPlayers(g, ghMe()), con = m.label==='tactical' || m.label==='opening';
     const box = ghEl('div', 'wd-m wd-c-'+cat), fid = 'wd|'+g.id+'|'+m.ply;
     box.dataset.gid = String(g.id); box.dataset.ply = String(m.ply);
     const bd = ghEl('div', 'wd-bd');
@@ -53073,9 +53227,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     box.appendChild(bd);
     const t = ghEl('div', 'wd-mt'), c = ghEl('span', 'wd-cat');
     c.appendChild(ghEl('i', 'wd-sw'));
-    c.appendChild(document.createTextNode(cat==='rest' ? (m.label==='several good moves' ? 'Several moves were fine' : 'No idea fit') : WD_NAMES[cat]));
+    c.appendChild(document.createTextNode(m.label==='tactical' ? 'Tactical' : m.label==='opening' ? 'In the opening' : cat==='rest' ? (m.label==='several good moves' ? 'Several moves were fine' : 'No idea fit') : WD_NAMES[cat]));
     t.appendChild(c);
-    t.appendChild(ghEl('span', 'wd-when', 'vs '+ghOppName(P.opp)+' \u00b7 '+ctDay(e.at)+' \u00b7 '+(m.phase==='e' ? 'endgame' : 'middlegame')));
+    t.appendChild(ghEl('span', 'wd-when', 'vs '+ghOppName(P.opp)+' \u00b7 '+ctDay(e.at)+' \u00b7 '+(m.phase==='e' ? 'endgame' : m.phase==='o' ? 'opening' : 'middlegame')));
     const row = (k, w, mv)=>{ const s = ghEl('span', 'wd-mv'), key = ghEl('span', 'wd-k'); key.appendChild(ghEl('i', k)); key.appendChild(document.createTextNode(w+':')); s.appendChild(key); s.appendChild(document.createTextNode(' ')); s.appendChild(ghEl('b', '', mv)); return s; };
     t.appendChild(row('', 'Engine', wdMoveName(m.ply, m.best)));
     t.appendChild(row('is-you', 'You', wdMoveName(m.ply, m.played)));
@@ -53088,29 +53242,41 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     o.setAttribute('aria-label', 'Open the review at '+wdMoveName(m.ply, m.played)+' vs '+ghOppName(P.opp)+', the engine\u2019s moves hidden');
     tr.dataset.i = String(i); tr.dataset.set = set;
     tr.setAttribute('aria-label', 'Try the position before '+wdMoveName(m.ply, m.played)+' as a Find the plan puzzle');
-    acts.appendChild(o); acts.appendChild(tr);
+    acts.appendChild(o);
+    if(!con) acts.appendChild(tr);
     t.appendChild(acts);
     box.appendChild(t);
     return box;
   }
-  // the boards: drawn when the card is on the page (the colors are the card's own, so they follow the skin and day or night)
+  // the boards: drawn when the card is on the page (the colors are the card's own, so they follow the skin and day or night); the first
+  // WD_EAGER at once, the rest of a long list as they come near the screen. The engine's arrow has a halo (the arrow profiles' rule:
+  // light around the day colors, dark around the night ones), so it reads on any board's squares
+  var WD_EAGER = 24;
+  function wdBoard(bd){
+    if(bd.firstChild) return;
+    let mb = null;
+    try{ mb = nbMiniBoard({ fen:bd.dataset.fen, flip:!!bd.dataset.flip, arrows:[], squares:[], label:'', ply:null, line:null, extra:[] }); }catch(e){ return; }
+    const svg = mb.querySelector('svg.nb-board-svg'), flip = !!bd.dataset.flip;
+    const at = (s)=>{ const c = 'abcdefgh'.indexOf(s.charAt(0)), r = Number(s.charAt(1)) - 1; return { x:(flip ? 7 - c : c) + 0.5, y:(flip ? r : 7 - r) + 0.5, r, c }; };
+    [[bd.dataset.pu, 'wd-ar-you'], [bd.dataset.bu, 'wd-ar-eng']].forEach(([u, cls])=>{
+      if(!svg || !u || u.length < 4) return;
+      const A = at(u.slice(0, 2)), Z = at(u.slice(2, 4)), sh = annoArrowShape(A.x, A.y, Z.x, Z.y, Z.r - A.r, Z.c - A.c, 1), eng = cls==='wd-ar-eng';
+      if(!sh) return;
+      const gr = annoArrowG(sh, 'currentColor', { shaft:eng ? ARROW_SHAFT : ARROW_SHAFT*0.6, halo:eng ? 'rgba(255,255,255,.6)' : null, haloShaft:ARROW_SHAFT + 0.1, haloHead:0.1, op:eng ? annoArrowOp('#000000') : '0.8', units:true });
+      gr.setAttribute('class', cls);
+      svg.appendChild(gr);
+    });
+    mb.setAttribute('aria-label', bd.dataset.lab || '');
+    bd.appendChild(mb);
+  }
   function wdFill(root){
-    root.querySelectorAll('.wd-bd').forEach(bd=>{
-      if(bd.firstChild) return;
-      let mb = null;
-      try{ mb = nbMiniBoard({ fen:bd.dataset.fen, flip:!!bd.dataset.flip, arrows:[], squares:[], label:'', ply:null, line:null, extra:[] }); }catch(e){ return; }
-      const svg = mb.querySelector('svg.nb-board-svg'), flip = !!bd.dataset.flip;
-      const at = (s)=>{ const c = 'abcdefgh'.indexOf(s.charAt(0)), r = Number(s.charAt(1)) - 1; return { x:(flip ? 7 - c : c) + 0.5, y:(flip ? r : 7 - r) + 0.5, r, c }; };
-      [[bd.dataset.pu, 'wd-ar-you'], [bd.dataset.bu, 'wd-ar-eng']].forEach(([u, cls])=>{
-        if(!svg || !u || u.length < 4) return;
-        const A = at(u.slice(0, 2)), Z = at(u.slice(2, 4)), sh = annoArrowShape(A.x, A.y, Z.x, Z.y, Z.r - A.r, Z.c - A.c, 1);
-        if(!sh) return;
-        const gr = annoArrowG(sh, 'currentColor', { shaft:cls==='wd-ar-you' ? ARROW_SHAFT*0.6 : ARROW_SHAFT, halo:null, haloShaft:ARROW_SHAFT + 0.1, haloHead:0.1, op:cls==='wd-ar-you' ? '0.8' : annoArrowOp('#000000'), units:true });
-        gr.setAttribute('class', cls);
-        svg.appendChild(gr);
-      });
-      mb.setAttribute('aria-label', bd.dataset.lab || '');
-      bd.appendChild(mb);
+    const IO = typeof IntersectionObserver!=='undefined';
+    if(IO && !WD.io){ WD.io = new IntersectionObserver((es)=> es.forEach(x=>{ if(x.isIntersecting){ WD.io.unobserve(x.target); WD.iox.delete(x.target); wdBoard(x.target); } }), { rootMargin:'600px 0px' }); WD.iox = new Set(); }
+    if(IO) WD.iox.forEach(bd=>{ if(!bd.isConnected){ WD.io.unobserve(bd); WD.iox.delete(bd); } });          // (a card drawn again: the old one's boards)
+    root.querySelectorAll('.wd-bd').forEach((bd, i)=>{
+      if(bd.firstChild || (IO && WD.iox.has(bd))) return;
+      if(!IO || i < WD_EAGER) wdBoard(bd);
+      else { WD.iox.add(bd); WD.io.observe(bd); }
     });
   }
   function gaDrawWd(md, frag){
@@ -53121,7 +53287,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     c.appendChild(top);
     if(K.wait){
       wdKick(md);
-      top.appendChild(ghEl('p', 'ct-vs ga-reading', 'Reading '+N(K.lined)+' of '+ghoN(K.lined + K.wait, 'game')+'\u2026'));
+      top.appendChild(ghEl('p', 'ct-vs ga-reading', wdReadingW(md)));
       gaX(c); frag.appendChild(c); return;
     }
     const thin = K.lined < WD_THIN, all = K.lined===md.W.length, base = all ? 'your last '+ghoN(K.lined, 'game') : 'the '+ghoN(K.lined, 'game')+' checked';
@@ -53129,14 +53295,22 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       top.appendChild(ghEl('p', 'ga-say', md.W.length ? 'None of these '+ghoN(md.W.length, 'game')+' has what this card reads yet: a review that keeps the engine\u2019s lines where a move cost 5 points or more. Reviews keep them since November 30; Add best moves to older reviews (Settings, on a Mac) adds them to older ones.' : 'No games here.'));
       gaX(c); frag.appendChild(c); return;
     }
+    let cat = WD.cat;
+    if(cat){ const v = wdView(K, cat); if(!v || !v.n) cat = ''; }
+    // a count of your tactical moves: opens them (costliest first, each with its reason), pressed again back to the quiet misses
+    const tacB = (words, fid, lab)=>{
+      const b = gaBtn('ga-b', words, 'wdcat', fid);
+      b.dataset.cat = 'tac'; b.setAttribute('aria-pressed', cat==='tac' ? 'true' : 'false'); b.setAttribute('aria-label', lab);
+      if(!K.tac.length){ b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
+      return b;
+    };
     if(thin){
       c.classList.add('wd-thin');
       top.appendChild(ghEl('p', 'ga-say', 'Only '+N(K.lined)+' of '+ghoN(md.W.length, 'game')+' here '+(K.lined===1 ? 'has' : 'have')+' what this card reads: a review that keeps the engine\u2019s lines where a move cost 5 points or more. '+WD_THIN+' or more make its numbers worth reading; Add best moves to older reviews (Settings, on a Mac) adds the lines to older reviews.'));
       const p = ghEl('p', 'ct-vs wd-thinc');
       p.appendChild(document.createTextNode('In '+(K.lined===1 ? 'that game' : 'those '+N(K.lined))+': '+N(K.n)+' quiet miss'+(K.n===1 ? '' : 'es')+', '));
-      const tb = gaBtn('ga-b', N(K.tac.length)+' tactical', 'wdblu', 'wd|tac');
-      tb.setAttribute('aria-label', K.tac.length+' tactical: How often do I blunder?');
-      p.appendChild(tb); p.appendChild(document.createTextNode('.'));
+      p.appendChild(tacB(N(K.tac.length)+' tactical', 'wd|tac', K.tac.length+' tactical: show them'));
+      p.appendChild(document.createTextNode('.'));
       top.appendChild(p);
     } else if(K.n){
       const big = gaBtn('ct-big ga-big ga-b wd-big', N(K.n), 'wdcat', 'wd|big');
@@ -53154,17 +53328,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(!thin){
       const say = ghEl('p', 'ga-say is-bold');
       say.appendChild(document.createTextNode('In the same '+ghoN(K.lined, 'game')+', '));
-      const tb = gaBtn('ga-b', N(K.tac.length), 'wdblu', 'wd|tac');
-      tb.setAttribute('aria-label', K.tac.length+' of your costly moves were tactical: How often do I blunder?');
-      say.appendChild(tb);
+      say.appendChild(tacB(N(K.tac.length), 'wd|tac', K.tac.length+' of your costly moves were tactical: show them'));
       say.appendChild(document.createTextNode(' of your costly moves were tactical'+(K.n && K.tac.length >= 2*K.n ? ': '+N(Math.round(K.tac.length / K.n))+' times as many.' : '.')));
       c.appendChild(say);
     }
     const x = gaX(c);
     // the categories: filter chips in a fixed order, counts only
-    let cat = WD.cat;
-    if(cat && cat!=='rest' && !(K.cats[cat] && K.cats[cat].n)) cat = '';
-    if(cat==='rest' && !K.rest.length) cat = '';
     const fs = ghEl('div', 'wd-fs');
     fs.setAttribute('role', 'group'); fs.setAttribute('aria-label', 'Show quiet misses by idea');
     const chip = (k, w, n)=>{
@@ -53179,47 +53348,49 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     chip('', 'All', K.n);
     WD_CATS.forEach(k=> chip(k, WD_NAMES[k], K.cats[k].n));
     x.appendChild(fs);
-    const L = cat==='rest' ? K.rest : cat ? K.cats[cat].list : K.quiet, o = ghEl('div', 'wd-open'+(cat ? ' wd-c-'+cat : ''));
+    const quiet = !cat || WD_CATS.indexOf(cat) >= 0, V = wdView(K, cat), L = V.L, o = ghEl('div', 'wd-open'+(cat ? ' wd-c-'+(quiet ? cat : 'rest') : ''));
     if(cat){
-      const v = cat==='rest' ? { n:K.rest.length, games:K.restGames, pts:K.restPts } : K.cats[cat], oh = ghEl('h4', 'wd-oh');
+      const oh = ghEl('h4', 'wd-oh');
       oh.appendChild(ghEl('i', 'wd-sw'));
-      oh.appendChild(document.createTextNode((cat==='rest' ? 'Not sorted' : WD_NAMES[cat])+' \u00b7 '+N(v.n)+' in '+ghoN(v.games, 'game')+' \u00b7 '+N(Math.round(v.pts))+' points'));
+      oh.appendChild(document.createTextNode((cat==='rest' ? 'Not sorted' : cat==='tac' ? 'Tactical' : cat==='open' ? 'In the opening' : WD_NAMES[cat])+' \u00b7 '+N(V.n)+' in '+ghoN(V.games, 'game')+' \u00b7 '+N(Math.round(V.pts))+' points'));
       o.appendChild(oh);
       o.appendChild(ghEl('p', 'wd-rule', WD_RULE[cat]));
     }
     if(L.length){
-      o.appendChild(ghEl('p', 'wd-note', cat==='rest' ? 'The costliest first.' : 'The costliest first. Each label is read by a rule from the engine\u2019s move and yours, so check it on the board.'));
-      const show = WD.all ? L.length : gaPhone() ? 3 : 6, grid = ghEl('div', 'wd-grid'), set = cat || 'all';
+      o.appendChild(ghEl('p', 'wd-note', quiet ? 'The costliest first. Each label is read by a rule from the engine\u2019s move and yours, so check it on the board.' : 'The costliest first.'));
+      const first = gaPhone() ? 3 : 6, show = Math.min(L.length, first + WD.lim), grid = ghEl('div', 'wd-grid'), set = cat || 'all';
       L.slice(0, show).forEach((it, i)=> grid.appendChild(wdItem(it, i, set)));
       o.appendChild(grid);
-      if(L.length > show){ const more = gaBtn('ga-b wd-more', 'Show all '+N(L.length), 'wdall', 'wd|all'); o.appendChild(more); }
-      else if(WD.all && L.length > (gaPhone() ? 3 : 6)){ const less = gaBtn('ga-b wd-more', 'Show fewer', 'wdall', 'wd|all'); o.appendChild(less); }
+      if(L.length > show){
+        const more = gaBtn('ga-b wd-more', L.length - show <= WD_PAGE ? 'Show all '+N(L.length) : 'Show '+WD_PAGE+' more of '+N(L.length), 'wdall', 'wd|all');
+        more.dataset.more = 'more'; o.appendChild(more);
+      } else if(show > first){ const less = gaBtn('ga-b wd-more', 'Show fewer', 'wdall', 'wd|all'); less.dataset.more = 'less'; o.appendChild(less); }
     } else o.appendChild(ghEl('p', 'wd-note', thin ? 'No quiet misses in these games yet.' : 'No quiet misses here.'));
     x.appendChild(o);
-    // not in this list, each a way to its own moments
+    // not in this list, each a way to its own moments (the counts), with the cards and tabs that have more on them (the names)
     const also = ghEl('p', 'wd-also');
-    also.appendChild(ghEl('span', 'wd-ai', 'Not in this list: '));
-    const it = (b, rest, sep)=>{ if(sep) also.appendChild(ghEl('span', 'wd-sep', ' \u00b7 ')); const s = ghEl('span', 'wd-ai'); s.appendChild(b); if(rest) s.appendChild(document.createTextNode(rest)); also.appendChild(s); };
-    const b1 = gaBtn('ga-b', N(K.tac.length)+' tactical', 'wdblu', 'wd|also|tac');
-    b1.setAttribute('aria-label', K.tac.length+' tactical: How often do I blunder?');
-    it(b1, ' (How often do I blunder?)', false);
-    const b2 = gaBtn('ga-b', N(K.open.length)+' in the opening', 'wdopn', 'wd|also|open');
-    b2.setAttribute('aria-label', K.open.length+' in the opening: Openings');
-    it(b2, ' (Openings)', true);
+    also.appendChild(ghEl('span', 'wd-ai', quiet ? 'Not in this list: ' : 'Not counted as quiet misses: '));
+    const it = (parts, sep)=>{ if(sep) also.appendChild(ghEl('span', 'wd-sep', ' \u00b7 ')); const s = ghEl('span', 'wd-ai'); parts.forEach(p=> s.appendChild(typeof p==='string' ? document.createTextNode(p) : p)); also.appendChild(s); };
+    const lnk = (w, act, fid, lab)=>{ const b = gaBtn('ga-b', w, act, fid); b.setAttribute('aria-label', lab); return b; };
+    it([tacB(N(K.tac.length)+' tactical', 'wd|also|tac', K.tac.length+' tactical: show them'), ' (', lnk('How often do I blunder?', 'wdblu', 'wd|also|blu', 'How often do I blunder? (the ?? blunders, a card of its own)'), ')'], false);
+    const b2 = gaBtn('ga-b', N(K.open.length)+' in the opening', 'wdcat', 'wd|also|open');
+    b2.dataset.cat = 'open'; b2.setAttribute('aria-pressed', cat==='open' ? 'true' : 'false'); b2.setAttribute('aria-label', K.open.length+' in the opening: show them');
+    if(!K.open.length){ b2.disabled = true; b2.setAttribute('aria-disabled', 'true'); }
+    it([b2, ' (', lnk('Openings', 'wdopn', 'wd|also|opn', 'Openings (the Openings tab)'), ')'], true);
     const b3 = gaBtn('ga-b', N(K.rest.length)+' where several moves were fine or no idea fit', 'wdcat', 'wd|also|rest');
     b3.dataset.cat = 'rest'; b3.setAttribute('aria-pressed', cat==='rest' ? 'true' : 'false');
     if(!K.rest.length){ b3.disabled = true; b3.setAttribute('aria-disabled', 'true'); }
-    it(b3, '', true);
+    it([b3], true);
     x.appendChild(also);
-    const tr = ghEl('div', 'wd-train'), tb = gaBtn('btn wd-tbtn', 'Train: Find the plan', 'wdtrain', 'wd|train'), pool = cat==='rest' ? K.quiet : L;
-    tb.dataset.set = cat && cat!=='rest' ? cat : 'all';
+    const tr = ghEl('div', 'wd-train'), tb = gaBtn('btn wd-tbtn', 'Train: Find the plan', 'wdtrain', 'wd|train'), pool = quiet ? L : K.quiet;
+    tb.dataset.set = cat && quiet ? cat : 'all';
     if(!pool.length){ tb.disabled = true; tb.setAttribute('aria-disabled', 'true'); }
     tr.appendChild(tb);
-    tr.appendChild(ghEl('span', '', WD_TRAIN+' at a time from '+(cat && cat!=='rest' ? 'these '+N(pool.length) : 'your '+N(pool.length))+' position'+(pool.length===1 ? '' : 's')+'; the idea stays hidden until you answer. Game History \u2192 Puzzles.'));
+    tr.appendChild(ghEl('span', '', WD_TRAIN+' at a time from '+(cat && quiet ? 'these '+N(pool.length) : 'your '+N(pool.length))+' position'+(pool.length===1 ? '' : 's')+'; the idea stays hidden until you answer. Game History \u2192 Puzzles.'));
     const live = ghEl('span', 'wd-live'); live.id = 'wd-live'; live.setAttribute('role', 'status'); live.setAttribute('aria-live', 'polite');
     tr.appendChild(live);
     x.appendChild(tr);
-    gaSrc(x, 'What do I miss when nothing is hanging? counts your moves that cost 5 points of winning chances or more (Lichess\u2019s curve) while the game was open (the best move within \u00b14.00), not in check, after the opening (Chess Arcade\u2019s phases). Tactical (counted with How often do I blunder?): 15 points or more, or the reply wins material, or the engine\u2019s 10-move lines move material (a lone pawn only through forcing moves). A label needs one clear engine move (5 points or more ahead of its second choice, or beyond \u00b11.50 half a pawn), an idea the top moves share, or is read from your own move. Reviews read: '
+    gaSrc(x, 'What do I miss when nothing is hanging? counts your moves that cost 5 points of winning chances or more (Lichess\u2019s curve) while the game was open (the best move within \u00b14.00), not in check, after the opening (Chess Arcade\u2019s phases). Tactical (not counted here; the ?? blunders are in How often do I blunder?): 15 points or more, or the reply wins material, or material changes hands in the engine\u2019s lines (up to 10 half-moves; a lone pawn only through forcing moves). A label needs one clear engine move (5 points or more ahead of its second choice, or, when the score is past \u00b11.50, half a pawn or more), an idea the top moves share, or is read from your own move. Reviews read: '
       +ghoN(K.lined, 'game')+' whose review keeps the engine\u2019s lines (Stockfish 16, depth 15): '+N(K.own)+' with the review\u2019s own, '+N(K.added)+' added by Add best moves to older reviews'+(md.W.length > K.lined ? '; the other '+N(md.W.length - K.lined)+' aren\u2019t read' : '')+'. Rules v6, checked on 240 of your games.');
     frag.appendChild(c);
   }
@@ -53233,17 +53404,18 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // Find the plan (wdpOpen, with the Puzzles tab's kind 'plan' further down): Try it opens set's position i, Train (i -1) the set
   GA_ACTS.wdcat = (b)=>{
     const k = b.dataset.cat || '';
-    WD.cat = WD.cat===k && k ? '' : k; WD.all = false;
+    WD.cat = WD.cat===k && k ? '' : k; WD.lim = 0;
     const fid = b.dataset.fid || '';
     if(GA.model) gaDrawOne(GA.model, 'ga-wd');
-    wdRefocus(fid==='wd|big' || fid==='wd|also|rest' ? 'wd|cat|'+(WD.cat || 'all') : fid);
+    wdRefocus(fid==='wd|big' || fid==='wd|also|rest' ? 'wd|cat|'+(WD_CATS.indexOf(WD.cat) >= 0 ? WD.cat : 'all') : fid);
   };
+  // Show all N (or the next WD_PAGE of a long list), Show fewer; the keyboard on the first new position
   GA_ACTS.wdall = (b)=>{
-    const n = document.querySelectorAll('#ga-wd .wd-m').length;
-    WD.all = !WD.all;
+    const n = document.querySelectorAll('#ga-wd .wd-m').length, more = b.dataset.more==='more';
+    WD.lim = more ? WD.lim + WD_PAGE : 0;
     if(GA.model) gaDrawOne(GA.model, 'ga-wd');
-    const items = document.querySelectorAll('#ga-wd .wd-m .wd-acts .ga-b');
-    if(WD.all && items[2*n]) try{ items[2*n].focus({ preventScroll:true }); }catch(e){}
+    const m = more ? document.querySelectorAll('#ga-wd .wd-m')[n] : null, a = m ? m.querySelector('.wd-acts .ga-b') : null;
+    if(a) try{ a.focus({ preventScroll:true }); }catch(e){}
     else wdRefocus('wd|all');
   };
   GA_ACTS.wdblu = ()=> gaOutGo('ga-blu');
@@ -56912,7 +57084,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      before you answer ("Your positions . 3 of 10", "Black to move. What is the plan?"). The engine's move is right at once; your game
      move is wrong at once (it cost 5 points or more); any other move is checked by Stockfish 16 on this device, started by that move:
      the engine's move and yours searched together from the same position (MultiPV 2 over just those two, GZ_NODES.one nodes, a fresh
-     hash), and yours is right within 0.25 of the engine's (a mate for you is right, missing the engine's mate is not). After the
+     hash; a close answer searched again at WDP_DEEP), and yours is right within 0.25 of the engine's (a mate for you is right, missing the engine's mate is not). After the
      answer: the engine's move, what you played in the game (the score before -> after, the points), the idea's chip in its color, the
      rule's reason, and in a named structure the card's own words for that break, with the way to the structure's page (and to its
      Plans, the Plan Explorer, where the page has them). Results go where the other kinds' go (gzRecord: GZ.A under 'w:' + the
@@ -56995,31 +57167,19 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     });
     md.n.plan = md.wdp.ent.length;
   }
-  // the reading for the tab: the scope's games newest first, 12 ms at a time while the Puzzles tab is on screen (never during a game
-  // of yours; picked up again by its next draw); at the end the tab is drawn again. No engine, nothing stored
+  // the reading for the tab: the scope's games newest first, off the page (wdJob, the card's worker) while the Puzzles tab is on screen
+  // (never during a game of yours; picked up again by its next draw); at the end the tab is drawn again. No engine, nothing stored.
+  // (It reads with the tab, not only with Find the plan's chip pressed: the chip, like the tab's others, shows only once it counts some)
   function wdpKick(){
     if(WDP.job) return;
-    const job = WDP.job = { t:0 };
-    const tick = ()=>{
-      if(WDP.job!==job) return;
+    let at = null, L = [];
+    const list = ()=>{ const md = GZ.model; if(md!==at){ at = md; L = md ? md.W.map(g=> ({ g, col:gzMeOf(g, md.u)==='b' ? 1 : 0 })) : []; } return L; };
+    wdJob(WDP, list, ()=> currentView==='history' && gzOn() && !olBusy() && !!GZ.model, null, (n)=>{
       const md = GZ.model;
-      if(currentView!=='history' || !gzOn() || olBusy() || !md){ WDP.job = null; return; }
-      const t = performance.now();
-      let left = 0;
-      for(const g of md.W){
-        if(!gevHasLines(g)) continue;
-        const col = gzMeOf(g, md.u)==='b' ? 1 : 0;
-        if(wdOf(g, col)!==undefined) continue;
-        if(performance.now() - t > 12){ left++; break; }
-        wdRead(g, col); job.n = (job.n || 0) + 1;
-      }
-      if(left){ job.t = setTimeout(tick, 30); return; }
-      WDP.job = null;
-      if(!job.n && !(md.wdp && md.wdp.wait)) return;          // (nothing new: the list is as drawn)
+      if(!md || (!n && !(md.wdp && md.wdp.wait))) return;          // (nothing new: the list is as drawn)
       GZ_FV++;                                                  // (read here, or by Analytics' card meanwhile: the tab's list again)
       gzSoon(true);
-    };
-    job.t = setTimeout(tick, 0);
+    });
   }
   // the chip's top line: while reading, how far; else the set and what has left it (the cards below are what they count)
   function wdpTop(md, none){
@@ -57063,7 +57223,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       : 'the '+N(w.lined)+' of these '+ghoN(md.W.length, 'game')+' with a review that keeps the engine\u2019s lines (Stockfish 16, depth 15); the other '+N(md.W.length - w.lined)+' aren\u2019t read. ';
     ibWords(el, [['Find the plan: '+ghoN(md.n.plan || 0, 'position')+' from '+of, 0],
       ['Your quiet misses, as the Weakness Detector\u2019s card on Analytics reads them: your moves that cost 5 points of winning chances or more while nothing was hanging, after the opening, each sorted into one of five ideas by its rules; the idea stays hidden until you answer. ', 1],
-      ['The engine\u2019s move is right. Any other move is checked by Stockfish 16 on this device when you play it ('+N(GZ_NODES.one)+' nodes, yours and the engine\u2019s from the same position) and is right within 0.25 of the engine\u2019s; the move you played in the game is not. ', 1],
+      ['The engine\u2019s move is right. Any other move is checked by Stockfish 16 on this device when you play it (yours and the engine\u2019s from the same position, '+N(GZ_NODES.one)+' nodes, and again at '+N(WDP_DEEP)+' when the answer is close to the line) and is right within 0.25 of the engine\u2019s; the move you played in the game is not. ', 1],
       ['A position answered right twice leaves the set; a set is up to 10, one clear move first, then the costliest. ', 1],
       GZ_MEM ? ['Kept for this visit only.', 0] : ['Kept on this device.', 1]]);
     el.hidden = false;
@@ -57082,17 +57242,36 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(mt(b) < 0) return true;
     return (Number(b.value) - Number(y.value))*sg <= WDP_NEAR;
   }
-  // Stockfish 16 on this device: the engine's move and yours from the same position, one search (MultiPV 2 over the two moves).
-  // { b: the engine's move's score, y: yours (White's side), ok } or null (no answer: the engine can't run, stopped, a move missing)
-  async function wdpAsk(fen, best, nu, R){
+  // Stockfish 16 on this device: the engine's move and yours from the same position, one search (MultiPV 2 over the two moves, a fresh
+  // hash). A first answer close to the line (yours within WDP_BAND of 0.25 behind) is engine noise at GZ_NODES.one nodes (the review
+  // round, 2026-12-01: the same engine deeper turned such answers both ways), so that position is searched again at WDP_DEEP nodes and
+  // the deeper answer is the verdict; a clear answer stands. deep() runs before the second search (the status line says so).
+  // { b: the engine's move's score, y: yours (White's side), ok, deep: 1 when searched again } or null (no answer: the engine can't run,
+  // stopped, a move missing)
+  var WDP_DEEP = 600000, WDP_BAND = 40;
+  async function wdpAsk(fen, best, nu, R, deep){
     if(hve.state!=='ready' && hve.state!=='loading'){ hveBoot(); WDP.boot = hve.worker; }
-    let r = null, st = null;
+    let st = null;
     try{ st = hvStateFromFen(fen); }catch(e){ st = null; }
     if(!st) return null;
-    try{ r = await hve.multi(fen, { k:2, mv:best+' '+nu, nodes:GZ_NODES.one, fresh:true, live:()=> roundPz===R && !R.done && !R.phRevealed }); }catch(e){ r = null; }
-    const L = r && Array.isArray(r.lines) ? r.lines : [], of = (u)=> L.find(l=> l && Array.isArray(l.ucis) && gzCastleNorm(st, String(l.ucis[0]))===u);
-    const a = of(best), b = of(nu);
-    return a && b ? { b:a.score, y:b.score, ok:wdpNear(a.score, b.score, st.turn) } : null;
+    const one = async (nodes)=>{
+      let r = null;
+      try{ r = await hve.multi(fen, { k:2, mv:best+' '+nu, nodes, fresh:true, live:()=> roundPz===R && !R.done && !R.phRevealed }); }catch(e){ r = null; }
+      const L = r && Array.isArray(r.lines) ? r.lines : [], of = (u)=> L.find(l=> l && Array.isArray(l.ucis) && gzCastleNorm(st, String(l.ucis[0]))===u);
+      const a = of(best), b = of(nu);
+      return a && b ? { b:a.score, y:b.score, ok:wdpNear(a.score, b.score, st.turn) } : null;
+    };
+    const v = await one(GZ_NODES.one);
+    if(!v || !wdpClose(v.b, v.y, st.turn) || roundPz!==R || R.done || R.phRevealed) return v;
+    if(deep) deep();
+    const w = await one(WDP_DEEP);
+    return w ? Object.assign(w, { deep:1 }) : null;
+  }
+  // a first answer near the line: both scores in centipawns and yours within WDP_BAND of WDP_NEAR behind the engine's
+  function wdpClose(b, y, me){
+    if(!b || !y || b.type!=='cp' || y.type!=='cp') return false;
+    const behind = (Number(b.value) - Number(y.value))*(me==='w' ? 1 : -1);
+    return Math.abs(behind - WDP_NEAR) < WDP_BAND;
   }
   // a move on a Find the plan puzzle (gzTryMove's branch)
   function wdpTry(move){
@@ -57113,7 +57292,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     pzStatusEl.style.color = '';
     pzStatusEl.textContent = 'Stockfish 16 is checking '+name+' on this device\u2026';
     const gen = pzFetchToken;
-    wdpAsk(P.fen, best, nu, R).then(v=>{
+    wdpAsk(P.fen, best, nu, R, ()=>{ if(roundPz===R && gen===pzFetchToken && !R.done) pzStatusEl.textContent = 'A close one: Stockfish 16 is looking deeper at '+name+'\u2026'; }).then(v=>{
       if(roundPz!==R || gen!==pzFetchToken || R.done || R.phRevealed) return;
       R.wdpBusy = false; R.locked = false; R.wdpPend = null;
       if(!v){ renderBoardPz(); pzStatusEl.textContent = 'Stockfish couldn\u2019t check '+name+'. Try it again, or another move.'; return; }
