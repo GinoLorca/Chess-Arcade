@@ -71930,7 +71930,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function dzClock(ms){ try{ return new Date(ms).toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' }); }catch(e){ return ''; } }          // (as pdbTime: 4:09 PM)
   function dzDay(ms, y){ try{ return new Date(ms).toLocaleDateString('en-US', y ? { month:'short', day:'numeric', year:'numeric' } : { month:'short', day:'numeric' }); }catch(e){ return ''; } }
   function dzWhen(ms){ const same = dzDay(ms, true)===dzDay(Date.now(), true); return (same ? 'at ' : dzDay(ms)+' at ')+dzClock(ms); }
-  function dzFoot(P){ return P ? 'Larry ('+P.en+' on your Mac) and Claude, '+dzDay(P.at, true)+'. '+(P.pk==='deep' ? 'A deep review.' : 'A light review.') : 'Larry and Claude, on your Mac.'; }
+  function dzFoot(P){ return P ? 'Larry ('+P.en+' on your Mac) and Claude, '+dzDay(P.at, true)+'. '+(P.pk==='deep' ? 'Larry-Duet\u2019s full analysis.' : 'Larry-Duet\u2019s light review.') : 'Larry and Claude, on your Mac.'; }
   // the review tab in its parts: { before: the user's text in it (or ''), duet: Larry-Duet's review, P } when Larry-Duet's is there as
   // added (its own record lv-, or the tab's whole text when the tab held nothing); null otherwise (it is all the user's, or there is none)
   function dzLrParts(gid){
@@ -71975,8 +71975,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(newRq || (Q && (Q[1]==='asked' || Q[1]==='working') && Q[4]==='deep' && !(P && P.pk==='deep' && P.x > Q[2]))){
       const at = newRq ? rq.at : Q[2], deep = newRq ? rq.pk==='deep' : true;
       // (the Mac is on this game's light review: it finishes and delivers that one first, then the deep one; CONTRACT 4 open point 2)
-      if(deep && Q && Q[1]==='working' && Q[4]==='light') return { t:'Asked '+dzWhen(at)+'. Your Mac finishes this game\u2019s light review first (since '+T+'), then starts the deep one.'+PZ, wait:true };
-      if(H.st==='working' && H.g===gid) return { t:'Your Mac is on it, since '+dzClock(H.since || H.at)+'. A '+(deep ? 'deep' : 'light')+' review takes about '+(deep ? 70 : 25)+' minutes.', wait:true };
+      if(deep && Q && Q[1]==='working' && Q[4]==='light') return { t:'Asked '+dzWhen(at)+'. Your Mac finishes this game\u2019s light review first (since '+T+'), then starts Larry-Duet\u2019s full analysis.'+PZ, wait:true };
+      if(H.st==='working' && H.g===gid) return { t:'Your Mac is on it, since '+dzClock(H.since || H.at)+'. '+(deep ? 'Larry-Duet\u2019s full analysis takes about 70' : 'Larry-Duet\u2019s light review takes about 25')+' minutes.', wait:true };
       if(H.st==='paused' && H.g===gid) return { t:'Your Mac started it at '+(Q && Q[1]==='working' ? T : dzClock(H.since || H.at))+'.'+PZ, wait:true };
       if(Q && Q[1]==='failed' && Q[2] >= at) return { t:'Larry-Duet could not finish this game: '+(DZ_WHY[Q[3]] || 'it stopped')+'.' };
       if(Q && Q[1]==='done' && Q[2] >= at) return { t:'Your Mac finished it '+dzWhen(Q[2])+'. It shows here after Chess Arcade reads it, within about 10 minutes.', done:1 };          // (delivered, its request not taken down yet)
@@ -71992,7 +71992,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     // was delivered, after its packet was made: its delivery's x in the check-in says which packet it is
     const R = P && !dzLet(P) && !P.bad ? P : null, dx = Q[1]==='done' ? (H.d.find(y=> y[0]===gid) || [])[1] : 0;
     if(R && (Q[1]==='done' ? R.x >= (dx || Q[2] - 6*3600e3) : R.x >= Q[2])) return null;
-    if(Q[1]==='working' && H.st==='working' && H.g===gid) return { t:'Your Mac is on it, since '+T+'. A '+(Q[4]==='deep' ? 'deep review takes about 70' : 'light review takes about 25')+' minutes.', wait:true };
+    if(Q[1]==='working' && H.st==='working' && H.g===gid) return { t:'Your Mac is on it, since '+T+'. '+(Q[4]==='deep' ? 'Larry-Duet\u2019s full analysis takes about 70' : 'Larry-Duet\u2019s light review takes about 25')+' minutes.', wait:true };
     if(Q[1]==='working' && H.st==='paused') return { t:'Your Mac started it at '+T+'.'+PZ, wait:true };
     if(Q[1]==='queued' && Q[3]==='cap') return { t:'In line for your Mac. Today\u2019s automatic reviews on your Mac are used up: it starts the next day.', wait:true };
     if(Q[1]==='queued') return { t:'In line for your Mac.'+PZ, wait:true };
@@ -72007,7 +72007,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     { const H = dzHb3(), L3 = H ? dzLine3(gid, H, rq, q, newRq) : null; if(L3) return L3; }
     if(newRq){
       const deep = rq.pk==='deep';
-      if(hb && hb.g===gid && hb.st==='working') return { t:'Your Mac is on it, since '+dzClock(hb.since || hb.at)+'. A '+(deep ? 'deep' : 'light')+' review takes about '+(deep ? 70 : 25)+' minutes.', wait:true };
+      if(hb && hb.g===gid && hb.st==='working') return { t:'Your Mac is on it, since '+dzClock(hb.since || hb.at)+'. '+(deep ? 'Larry-Duet\u2019s full analysis takes about 70' : 'Larry-Duet\u2019s light review takes about 25')+' minutes.', wait:true };
       if(!(q && q[1]==='failed' && q[2] >= rq.at)) return { t:'Asked '+dzWhen(rq.at)+'. Your Mac starts it when it is on.', wait:true };
     }
     if(!v.P && q && q[1]==='failed') return { t:'Larry-Duet could not finish this game: '+(DZ_WHY[q[3]] || 'it stopped')+'.' };
