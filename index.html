@@ -64035,24 +64035,25 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     hrsDb('r', put);
     hrsTell(put);
   }
-  // pieces of one kind (the best moves', the lines') into whole texts (2026-11-30): Map(q -> [{ k, p, n, bad }]). Two texts for one
-  // review (another run's: "Add best moves to older reviews" on a device that didn't have them) can be there side by side: a text in
-  // one piece stands alone; in a set of two or more, a piece that came twice with different text is two of them mixed, and nothing
-  // is taken from that set
+  // pieces of one kind (the best moves', the lines') into whole texts (2026-11-30): Map(q -> [{ k, dev, p, n, bad }]). Two texts for
+  // one review (another run's: "Add best moves to older reviews" on a device that didn't have them, or on two Macs before either read
+  // the other's) can be there side by side: a text in one piece stands alone; a text of two or more is the set of its device's
+  // pieces (x.dev: the chapter's writer, hrsMerge; a device keeps one text a review), and in such a set a piece that came twice with
+  // different text is two of them mixed, and nothing is taken from that set
   function hrPieceSets(list, key){
     const run = new Map();
     list.forEach(x=>{
-      const q = key(x);
+      const q = key(x), dev = x.dev || '';
       let A = run.get(q), L = null;
       if(!A) run.set(q, A = []);
-      L = A.find(y=> y.k===x.k && (x.k > 1 || y.p[0]===x.s));
-      if(!L){ L = { k:x.k, p:[], n:0, bad:false }; A.push(L); }
+      L = A.find(y=> y.k===x.k && (x.k > 1 ? y.dev===dev : y.p[0]===x.s));
+      if(!L){ L = { k:x.k, dev, p:[], n:0, bad:false }; A.push(L); }
       if(L.p[x.i]==null){ L.p[x.i] = x.s; L.n++; } else if(L.p[x.i]!==x.s) L.bad = true;
     });
     return run;
   }
   // the whole texts there (complete, none mixed), in the same order on every device
-  function hrPieceTexts(run, q){ return (run.get(q) || []).filter(L=> !L.bad && L.n===L.k).map(L=> L.p.join('')).sort(); }
+  function hrPieceTexts(run, q){ return [...new Set((run.get(q) || []).filter(L=> !L.bad && L.n===L.k).map(L=> L.p.join('')))].sort(); }
   // what a read of the studies holds (bs: every piece): the best moves of the reviews here; all: nothing was missing in it
   function hrbMerge(bs, all){
     const run = hrPieceSets(bs, (x)=> x.id+'.'+x.fp), put = [];
@@ -64145,7 +64146,15 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     hrsTell(put);
     return news;
   }
-  function hrsTell(recs){ if(HRS_BC && recs.length) try{ HRS_BC.postMessage({ put:recs }); }catch(e){} }
+  // to this browser's other tabs (put). Best moves "Add best moves to older reviews" added (lines of HRL_V2) go as add until their
+  // lines are in the study (lu): a tab of a build before 2026-11-30 reads put only, and would take the best moves without the lines
+  // that mark them as added, then store its copy without them and send them as the review's own; from the study it takes them only
+  // once the lines are there too, and a copy stored without the lines gets them back from there (hrlMerge)
+  function hrsTell(recs){
+    if(!HRS_BC || !recs.length) return;
+    const add = recs.filter(r=> r && !r.lu && typeof r.bl==='string' && r.bl.charAt(0)===HRL_V2), put = add.length ? recs.filter(r=> add.indexOf(r) < 0) : recs;
+    try{ HRS_BC.postMessage(add.length ? { put, add } : { put }); }catch(e){}
+  }
   function hrsOkRec(r){ return !!r && typeof r==='object' && HRS_GID.test(String(r.id || '')) && hrValidEntry(String(r.id), r) && r.k===r.id+'.'+r.h; }
   // ---- cleared reviews (Clear analysis) ----
   function hrxOk(t){ return !!t && typeof t==='object' && t.x===1 && HRS_GID.test(String(t.id || '')) && /^[0-9a-f]{8}$/.test(String(t.h || '')) && Number.isFinite(t.at) && t.at > 0 && t.k==='!'+t.id+'.'+t.h; }
@@ -64624,8 +64633,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(news) hrxPurge();
     const bs = [], ls = [];
     chs.forEach(c=>{
-      c.bs.forEach(x=>{ if(bs.length < 4*HRS_MAX) bs.push(x); });
-      (c.ls || []).forEach(x=>{ if(ls.length < 4*HRS_MAX) ls.push(x); });
+      c.bs.forEach(x=>{ if(bs.length < 4*HRS_MAX) bs.push(Object.assign({}, x, { dev:c.dev })); });          // (whose pieces: hrPieceSets)
+      (c.ls || []).forEach(x=>{ if(ls.length < 4*HRS_MAX) ls.push(Object.assign({}, x, { dev:c.dev })); });
       const mine = c.dev===S.dev;
       if(!mine) c.claims.forEach(x=>{ if(x.until > now && x.until < now + 3600e3) HRS_CLAIMS.set(x.id+'.'+x.h, Math.max(x.until, HRS_CLAIMS.get(x.id+'.'+x.h) || 0)); });
       c.recs.forEach(r=>{
@@ -64894,7 +64903,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
           if(e.data && e.data.live){ HRA.liveTab = Date.now() + Math.min(90000, Number(e.data.live) || 0); hraTick(); return; }          // a game is on in another tab
           let n = 0;
           ((e.data && e.data.un) || []).forEach(k=>{ if(HRX.delete(k)) n++; });          // another tab's Undo
-          ((e.data && e.data.put) || []).forEach(r=>{
+          ((e.data && e.data.put) || []).concat((e.data && e.data.add) || []).forEach(r=>{          // (add: as put; hrsTell)
             if(hrxOk(r)){
               const c0 = HRX.get(r.id+'.'+r.h);
               const t = c0 && c0.at===r.at ? c0 : r, left = Math.max(Math.min((r.u || 0) - Date.now(), HRX_HOLD), r.fly > Date.now() ? 6000 : 0, 0);
@@ -66218,6 +66227,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if((HRO.other || (HRO.cur && !HRO.held)) && now - HRO.otherAt >= QK_OTHER){ HRO.otherAt = now; hroOther(); }
     const why = hroBlock();
     HRO.why = why;
+    if(why==='game' && !olBusy() && nowPlayingGame && hraLiveDue(30000) && hroDue()) hraLive();          // a game Lichess says is on (the automatic reviews may be off): is it over? then it goes on
     if(why){ HRO.clear = 0; hroHold(); } else if(!HRO.clear) HRO.clear = now;
     if(HRO.cur && (why==='off' || why==='stopped' || why==='dead' || hroSettled(HRO.cur))) hroDrop();
     if(!why && now - HRO.clear >= HRA_CLEAR){
@@ -66226,6 +66236,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
           if(HRA.live || hraLiveDue(HRO_LIVE)) hraLive();          // (a game started elsewhere? then it goes on with the next tick)
           else { HRO.asking = true; hroLead().then(ok=>{ HRO.asking = false; if(!HRO.cur) return; if(!ok){ if(!HRO.other) hroDrop(); } else if(!hroBlock()){ HRO.held = false; HRO.idle = Date.now(); hroDrive(); } }); }
         }
+        else if(!HRO.held && hraLiveDue(HRO_LIVE / 2)) hraLive();          // a game is long: one started meanwhile on lichess.org or the Lichess app holds it within a minute
       } else if(!HRO.starting && now >= HRO.rest) hroStart();
     }
     if(HRO.eng && (!HRO.cur || HRO.held) && now - HRO.idle > (why==='off' || why==='stopped' || why==='dead' ? 0 : HRA_KEEP)) hroQuit();
