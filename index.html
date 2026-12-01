@@ -66167,7 +66167,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      holds while you use the app (HRO_IDLE without input: then it goes on from that position). One window at a time (its own lock).
      Kept on (wavyChessPrepAddBest) until Stop: a reload goes on; Stop keeps every game done, and the one under way starts over next
      time. A game without a review is skipped (the line says how many). HRO_OK = false turns it off (the kits). */
-  var HRO_OK = true, HRO_KEY = 'wavyChessPrepAddBest', HRO_FAIL_KEY = 'wavyChessPrepAddBestFail', HRO_FAIL_MAX = 400, HRO_IDLE = 3000, HRO_TOL = 1, HRO_MIN = 0.5, HRO_PUSH = 10, HRO_PUSH_MS = 600000, HRO_LIVE = 120000, HRO_REST = 1000;
+  var HRO_OK = true, HRO_KEY = 'wavyChessPrepAddBest', HRO_FAIL_KEY = 'wavyChessPrepAddBestFail', HRO_FAIL_MAX = 400, HRO_ADD_KEY = 'wavyChessPrepAddBestAdded', HRO_ADD_MAX = 1000, HRO_IDLE = 3000, HRO_TOL = 1, HRO_MIN = 0.5, HRO_PUSH = 10, HRO_PUSH_MS = 600000, HRO_LIVE = 120000, HRO_REST = 1000;
   var HRO = { on:hraRead(HRO_KEY)==='on', stopped:false, cur:null, eng:null, held:true, why:'', clear:0, idle:0, rest:0, done:0, added:0, todo:null, fv:0, fail:hroFailRead(),
     starting:false, asking:false, unlead:null, other:false, otherAt:0, dead:'', deadAt:0, deadN:0, push:0, pushAt:0, ms:0, msN:0, drawn:0, drawT:0, agree:0, of:0, lines:0 };
   function hroAble(){ return !!HRO_OK && hraOn() && hraClass()==='mac'; }
@@ -66209,6 +66209,22 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }catch(e){}
   }
   function hroFail(k, why){ const r = HRS.get(k); HRO.fail.delete(k); HRO.fail.set(k, { why, fp:r ? hrbFp(r).slice(0, 6) : '' }); HRO.fv++; HRO.todo = null; hroFailSave(); }
+  // the reviews whose best moves it added itself, on this Mac (wavyChessPrepAddBestAdded: k -> the run, hrbFp's first 6; the last
+  // HRO_ADD_MAX): a copy that comes back with them but without their lines (a tab of an older build stored it again, the study not read
+  // since) is done again as added (HRL_V2), never as the review's own best moves (HRL_V3). keep: note r's (after it added them)
+  function hroAdded(r, keep){
+    try{
+      let o = JSON.parse(hraRead(HRO_ADD_KEY) || '{}');
+      if(!o || typeof o!=='object' || Array.isArray(o)) o = {};
+      const fp = hrbFp(r).slice(0, 6);
+      if(!keep) return o[r.k]===fp;
+      delete o[r.k]; o[r.k] = fp;
+      const K = Object.keys(o);
+      K.slice(0, Math.max(0, K.length - HRO_ADD_MAX)).forEach(k=>{ delete o[k]; });
+      localStorage.setItem(HRO_ADD_KEY, JSON.stringify(o));
+    }catch(e){}
+    return false;
+  }
   // ---- when it may run: '' or why not ----
   function hroBlock(){
     if(!hroAble()) return 'off';
@@ -66242,7 +66258,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     if(HRO.eng && (!HRO.cur || HRO.held) && now - HRO.idle > (why==='off' || why==='stopped' || why==='dead' ? 0 : HRA_KEEP)) hroQuit();
     if(HRO.unlead && !HRO.cur && !HRO.starting && !HRO.asking && (why || !hroTodo().list.length)) hroUnlead();
-    if(why==='hidden') hroUnlead();          // in the background: another window may go on (its game is kept: shown again, it asks again, hroLead)
+    if(why==='hidden' && !HRO.starting && !HRO.asking) hroUnlead();          // in the background: another window may go on (its game is kept: shown again, it asks again, hroLead; a start or an ask under way first ends, held, and the next tick lets go)
     hroPushDue(now);
   }
   // ---- one window at a time ----
@@ -66254,6 +66270,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     return new Promise(res=>{ L.request('wavyChessPrepAddBest', { ifAvailable:true }, (k)=>{ if(!k){ res(false); return; } res(true); return new Promise(done=>{ HRO.unlead = done; }); }).catch(()=> res(false)); });
   }
   function hroUnlead(){ const f = HRO.unlead; HRO.unlead = null; if(f) f(); }
+  // this window holds the lock now (without Web Locks: as hroLead says, always)
+  function hroHolds(){ const L = navigator.locks; return !L || typeof L.request!=='function' || !!HRO.unlead; }
   // another window runs the automatic reviews (asking takes no lock)
   async function hroOther(){
     const L = navigator.locks;
@@ -66299,7 +66317,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       let T = null;
       try{ T = await hraTree(x.g); }catch(e){ T = null; }
       if(!T || T.main.length!==r.n || hrSig(T)!==r.h || r.e.split(',').length!==r.n + 1){ hroFail(x.k, 'moves'); return; }
-      if(hroBlock() || HRS.get(x.k)!==r) return;
+      if(hroBlock() || HRS.get(x.k)!==r || !hroHolds()) return;          // (the lock let go meanwhile: another window may have this game)
       const J = { g:x.g, id:x.id, k:x.k, r, e:r.e, n:r.n, T, depth:r.d, ctrl:new AbortController(), ls:new Set(), need:null, loops:0, t0:0, done:0, ms:0, np:0 };
       J.onInfo = (cb)=>{ J.ls.add(cb); return ()=> J.ls.delete(cb); };
       J.analyze = (fen)=>{ J.need = fen; J.loops = 0; hroDrive(); return Promise.resolve(); };
@@ -66344,7 +66362,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     for(let p = 0; p <= n; p++){ ok[p] = hroAgree(ev[p], R.ev[p]); if(ok[p]) k++; }
     HRO.agree += k; HRO.of += n + 1;
     if(k < HRO_MIN * (n + 1)){ hroFail(J.k, 'match'); return; }          // most of it doesn't: not a run of this engine (another's, or made by hand)
-    const had = r.bm ? hrbDec(r.bm, n) : null;
+    const had = r.bm && !hroAdded(r) ? hrbDec(r.bm, n) : null;          // (best moves it added itself before: its own again)
     // the run's own view of the move from i: it cost HRL_PTS points or more, the game open there, and it isn't the run's best move
     const costly = (i)=>{
       const a = R.ev[i], b = R.ev[i + 1], u = R.best[i], mv = nodes[i].state.turn;
@@ -66368,6 +66386,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const bg = (R.gaps || '').split('').map((c, p)=> ok[p] || use.has(p) ? c : '.').join('');
       if(hrgOk(bg, n)) r.bg = bg; else delete r.bg;
       r.bu = 0; r.bw = 0; r.bmiss = 0;
+      hroAdded(r, true);
     }
     r.bl = bl; r.lu = 0; r.lw = 0; r.lmiss = 0;
     HRS_VER++;
@@ -66526,8 +66545,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   function hroSet(on){
     HRO.on = on; HRO.stopped = !on;
+    if(on){ HRO.fail.forEach((x, k)=>{ if(x.why!=='moves') HRO.fail.delete(k); }); hroFailSave(); }          // (the list before the key: another window reads it when the key comes)
     try{ if(on) localStorage.setItem(HRO_KEY, 'on'); else localStorage.removeItem(HRO_KEY); }catch(e){}
-    if(on){ HRO.fail.forEach((x, k)=>{ if(x.why!=='moves') HRO.fail.delete(k); }); hroFailSave(); HRO.fv++; HRO.todo = null; HRO.dead = ''; HRO.deadN = 0; HRO.rest = 0; }
+    if(on){ HRO.fv++; HRO.todo = null; HRO.dead = ''; HRO.deadN = 0; HRO.rest = 0; }
     else { hroDrop(); hroUnlead(); if(HRO.push && !hraPlaying()){ HRO.push = 0; hrsSoon(HRS_AFTER_MS); } }
     hraTick();
     hroStatus(true);
@@ -66542,11 +66562,17 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t=> window.addEventListener(t, ()=>{ if(HRO.cur && !HRO.held) hroNudge('input'); }, { capture:true, passive:true }));
     // pressed in another window: Stop stops it here too, Add makes the quick scores here wait for it (as hroSet, without writing the key)
     window.addEventListener('storage', (e)=>{
+      if(e.key===HRO_FAIL_KEY || e.key===null){          // what couldn't be done, as another window keeps it (this visit's 'engine' ones kept)
+        const m = hroFailRead();
+        HRO.fail.forEach((x, k)=>{ if(x.why==='engine' && !m.has(k)) m.set(k, x); });
+        HRO.fail = m; HRO.fv++; HRO.todo = null;
+        if(e.key!==null){ hroStatus(true); return; }
+      }
       if(e.key!==HRO_KEY && e.key!==null) return;
       const on = hraRead(HRO_KEY)==='on';
       if(on===HRO.on) return;
       HRO.on = on; HRO.stopped = !on;
-      if(on){ HRO.fail = hroFailRead(); HRO.fv++; HRO.todo = null; HRO.dead = ''; HRO.deadN = 0; HRO.rest = 0; }
+      if(on){ HRO.fail.forEach((x, k)=>{ if(x.why!=='moves') HRO.fail.delete(k); }); HRO.fv++; HRO.todo = null; HRO.dead = ''; HRO.deadN = 0; HRO.rest = 0; }
       else { hroDrop(); hroUnlead(); if(HRO.push && !hraPlaying()){ HRO.push = 0; hrsSoon(HRS_AFTER_MS); } }
       hraTick();
       hroStatus(true);
