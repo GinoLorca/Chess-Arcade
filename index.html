@@ -5904,9 +5904,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .ct-dbig .clamp-d{ width:30px; height:30px; font-size:14px; border-width:3px; }
   .ct-pbar{ display:flex; margin:6px 0 2px; max-width:320px; }
   .ct-pbar i{ flex:0 0 auto; border-radius:0; }
-  .ct-pbar i.is-p{ background:var(--cw); }
-  .ct-pbar i.is-m{ background:repeating-linear-gradient(135deg, var(--cw) 0 3px, transparent 3px 6px); }
-  .ct-pbar i.is-n{ background:color-mix(in srgb, var(--cw) 30%, transparent); }
+  /* a color each (2026-12-01): punished red, missed orange, not said gray; the letter keeps its own color on its disc */
+  .ct-pbar i.is-p{ background:var(--ga-lm); }
+  .ct-pbar i.is-m{ background:repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--surface) 35%, transparent) 3px 4px) var(--ga-lr); }
+  .ct-pbar i.is-n{ background:color-mix(in srgb, var(--ink-soft) 35%, transparent); }
   .ct-dpun{ font-size:13px; font-weight:600; line-height:1.35; }
   .ct-ltab{ display:flex; flex-direction:column; gap:2px; padding-top:10px; border-top:1px solid var(--line); }
   .ct-lrow{ display:grid; grid-template-columns:minmax(120px,1.1fr) minmax(0,1fr) minmax(0,1fr); align-items:center; gap:12px; padding:3px 6px; font:inherit; font-size:12.5px; color:var(--ink); background:none; border:0; border-radius:6px; text-align:left; }
@@ -6507,7 +6508,6 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   @media (prefers-color-scheme: dark){ :root[data-skin="gameboy"]:not([data-theme="light"]){ --gho-win:var(--good); } }
   :root[data-skin="gameboy"][data-theme="dark"]{ --gho-win:var(--good); }
   .gho-seg-d{ background:var(--ink-soft); }
-  .gho-seg-l{ background:var(--bad); }
   .gho-pct{ flex:0 0 34px; text-align:right; font-weight:700; }
   /* a row's bar: each colour opens those games (a taller target than the bar itself) */
   .gho-bar.is-live .gho-seg{ position:relative; padding:0; border:0; margin:0; font:inherit; cursor:pointer; }
@@ -6515,10 +6515,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   @media (hover:hover){ .gho-bar.is-live .gho-seg:hover{ box-shadow:0 0 0 2px var(--ink); z-index:1; } }
   .gho-wdl{ display:none; }
   .gho-xr{ display:block; margin-top:1px; font-size:11px; color:var(--ink-soft); font-variant-numeric:tabular-nums; white-space:nowrap; }
-  /* the losses: striped in 25 moves or fewer, dotted on time after that, solid later */
-  .gho-seg-lq, .gho-seg-lt{ background-color:var(--bad); }
-  .gho-seg-lq{ background-image:repeating-linear-gradient(135deg, var(--bad) 0 3px, color-mix(in srgb, var(--bad) 40%, var(--surface)) 3px 5px); }
-  .gho-seg-lt{ background-image:radial-gradient(circle, var(--bad) 1.2px, color-mix(in srgb, var(--bad) 40%, var(--surface)) 1.6px); background-size:4px 4px; background-position:0 0; }
+  /* the losses, a color each (2026-12-01, the category-colors rule): in 25 moves or fewer orange, on time after that purple (as in
+     How do my games end?), later red; a faint pattern stays as a second cue (striped, dotted) */
+  .gho-bar{ --gho-kp:color-mix(in srgb, var(--surface) 35%, transparent); }
+  .gho-seg-l{ background:var(--ga-lm); }
+  .gho-seg-lq{ background:repeating-linear-gradient(135deg, transparent 0 3px, var(--gho-kp) 3px 4px) var(--ga-lr); }
+  .gho-seg-lt{ background:radial-gradient(circle, var(--gho-kp) .8px, transparent 1.2px) 0 0 / 4px 4px var(--ga-lt); }
   /* how far into your line, under Prep */
   .gho-reach{ display:block; height:3px; margin:3px 0 0 auto; width:min(48px, 100%); background:var(--surface-2); border-radius:2px; overflow:hidden; box-shadow:inset 0 0 0 1px var(--line); }
   .gho-reach-f{ display:block; height:100%; background:var(--ink-soft); }
@@ -10634,12 +10636,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      (red, orange, pink, and one purple: on time), wins cool (green, teal, blue, violet); the loss purple and the win violet share a hue,
      so each donut's own key names its parts. Every color 3:1 on the card, every pair apart in normal vision and as protan / deutan see
      it (kit analytics/t_colors); the key's chips are exactly the parts' colors */
-  .ga-dnw{ --ga-lm:#8e2420; --ga-lr:#c06a12; --ga-lt:#4b2a8c; --ga-ll:#bf3f95; --ga-wm:#1d6427; --ga-wr:#0a918a; --ga-wt:#1f55a8; --ga-wl:#8a63e0; }
-  :root[data-skin="hustler"] .ga-dnw, :root[data-skin="gameboy"] .ga-dnw{ --ga-lm:#7a1c19; --ga-lr:#a65a0a; --ga-ll:#b8358c; --ga-wm:#164d1f; --ga-wr:#077d76; }      /* their gray-green cards: deeper, still 3:1 */
+  .ga-dnw, .gho-bar, .ct-pbar{ --ga-lm:#8e2420; --ga-lr:#c06a12; --ga-lt:#4b2a8c; --ga-ll:#bf3f95; --ga-wm:#1d6427; --ga-wr:#0a918a; --ga-wt:#1f55a8; --ga-wl:#8a63e0; }
+  :root[data-skin="hustler"] :is(.ga-dnw, .gho-bar, .ct-pbar), :root[data-skin="gameboy"] :is(.ga-dnw, .gho-bar, .ct-pbar){ --ga-lm:#7a1c19; --ga-lr:#a65a0a; --ga-ll:#b8358c; --ga-wm:#164d1f; --ga-wr:#077d76; }      /* their gray-green cards: deeper, still 3:1 */
   @media (prefers-color-scheme: dark){
-    :root:not([data-theme="light"]) .ga-dnw{ --ga-lm:#e8584a; --ga-lr:#f8b27a; --ga-lt:#8f7ad6; --ga-ll:#f78fd0; --ga-wm:#52b85f; --ga-wr:#7fe0d4; --ga-wt:#4687dc; --ga-wl:#b7a3f5; }
+    :root:not([data-theme="light"]) :is(.ga-dnw, .gho-bar, .ct-pbar){ --ga-lm:#e8584a; --ga-lr:#f8b27a; --ga-lt:#8f7ad6; --ga-ll:#f78fd0; --ga-wm:#52b85f; --ga-wr:#7fe0d4; --ga-wt:#4687dc; --ga-wl:#b7a3f5; }
   }
-  :root[data-theme="dark"] .ga-dnw, :root[data-skin="outerspace"] .ga-dnw{ --ga-lm:#e8584a; --ga-lr:#f8b27a; --ga-lt:#8f7ad6; --ga-ll:#f78fd0; --ga-wm:#52b85f; --ga-wr:#7fe0d4; --ga-wt:#4687dc; --ga-wl:#b7a3f5; }
+  :root[data-theme="dark"] :is(.ga-dnw, .gho-bar, .ct-pbar), :root[data-skin="outerspace"] :is(.ga-dnw, .gho-bar, .ct-pbar){ --ga-lm:#e8584a; --ga-lr:#f8b27a; --ga-lt:#8f7ad6; --ga-ll:#f78fd0; --ga-wm:#52b85f; --ga-wr:#7fe0d4; --ga-wt:#4687dc; --ga-wl:#b7a3f5; }
   .ga-dnw.is-l{ --c0:var(--ga-lm); --c1:var(--ga-lr); --c2:var(--ga-lt); --c3:var(--ga-ll); }
   .ga-dnw.is-w{ --c0:var(--ga-wm); --c1:var(--ga-wr); --c2:var(--ga-wt); --c3:var(--ga-wl); }
   /* won by checkmate keeps the skin's own win color (the card's Ended in bars say won in it), no other kind takes it: Bauhaus wins in
