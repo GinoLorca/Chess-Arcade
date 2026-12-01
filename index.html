@@ -63598,7 +63598,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function hrbClean(r){
     if(r.bm!==undefined && !hrbDec(r.bm, r.n)){ delete r.bm; delete r.bg; }
     else if(r.bg!==undefined && !(r.bm && hrgOk(r.bg, r.n))) delete r.bg;
-    if(r.bl!==undefined && !hrlOk(r.bl, r.n)) delete r.bl;          // (hrl*)
+    if(r.bl!==undefined && !hrlOk(r.bl, r.n, r.bm)) delete r.bl;          // (hrl*: only with the best moves they were made with)
   }
   // the run a review's best moves belong to: its moves, depth and scores (never shown beside another run's scores)
   function hrbFp(e){ return gnFnv(e.h+'|'+e.d+'|'+e.e); }
@@ -63608,11 +63608,16 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // best move's score within +-4.00, no mate), and that isn't the best move: the engine's line from the position before the move (6
   // plies, the best move first), the second move's score there (MultiPV 2), and the engine's line from the position after the move
   // (HRL_AFTER: the reply, what the move allowed). The review searches three lines anyway: nothing more for the engine.
-  // As text, the entry's field bl: the version (HRL_V), then a position each, in order: '.', the position (two characters of HRB_A),
-  // the line's moves after its first (the first is the position's best move, bm) as from and to with '~q' after a promotion (as bm),
-  // and at a position before such a move '=' and the second line's score (two characters: White's side, centipawns held to +-19.00,
-  // a mate in n past that). HRL_V alone: kept, and no such move in the game. A position whose line isn't known has no entry.
-  const HRL_V = '1', HRL_PLY = 6, HRL_PTS = 5, HRL_OPEN = 400, HRL_MAX = 240, HRL_LEN = 156, HRL_AFTER = true;
+  // As text, the entry's field bl: the version (HRL_V: the review's own search; HRL_V2 / HRL_V3: added later by "Add best moves to
+  // older reviews" (hro*), a run of its own at the review's depth: V2 its best moves too, V3 the review's own best moves), the best
+  // moves' mark (hrlTag: the first 3 of gnFnv(bm): lines go only with the best moves they were made with, as each line's first move is
+  // bm's), then a position each, in order: '.', the position (two characters of HRB_A), the line's moves after its first as from and
+  // to with '~q' after a promotion (as bm), and at a position before such a move '=' and the second line's score (two characters:
+  // White's side, centipawns held to +-19.00, a mate in n past that), for V2 / V3 then the top line's score of that same run (two
+  // more: its own scores can differ from the review's). The version and mark alone: kept, and no such move in the game. A position
+  // whose line isn't known has no entry.
+  const HRL_V = '1', HRL_V2 = '2', HRL_V3 = '3', HRL_PLY = 6, HRL_PTS = 5, HRL_OPEN = 400, HRL_MAX = 240, HRL_LEN = 153, HRL_AFTER = true;
+  function hrlTag(bm){ return bm ? gnFnv(bm).slice(0, 3) : ''; }
   function hrlA2(v){ return HRB_A.charAt(v >> 6) + HRB_A.charAt(v & 63); }
   function hrlN2(t, i){ const a = HRB_A.indexOf(t.charAt(i)), b = HRB_A.indexOf(t.charAt(i + 1)); return a < 0 || b < 0 || !t.charAt(i) || !t.charAt(i + 1) ? -1 : a*64 + b; }
   function hrlSc(s){
@@ -63639,10 +63644,14 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   // the lines again: Map(position -> { pv:[the line's moves after its first, UCI], two:the second line's score (White's side) or null }),
   // or null when the text isn't n + 1 positions' worth of them
-  function hrlDec(t, n){
-    if(typeof t!=='string' || t.charAt(0)!==HRL_V || !(n >= 1) || t.length > 64 + 40*(n + 1)) return null;
+  // (bm: the review's best moves: lines made with others are none. out.v: the version)
+  function hrlDec(t, n, bm){
+    if(typeof t!=='string' || !(n >= 1) || t.length > 64 + 40*(n + 1)) return null;
+    const v = t.charAt(0), top = v===HRL_V2 || v===HRL_V3;
+    if((v!==HRL_V && !top) || !/^[0-9a-f]{3}$/.test(t.slice(1, 4)) || (bm!==undefined && t.slice(1, 4)!==hrlTag(bm))) return null;
     const out = new Map();
-    let i = 1, last = -1;
+    out.v = v;
+    let i = 4, last = -1;
     while(i < t.length){
       if(t.charAt(i)!=='.') return null;
       const p = hrlN2(t, i + 1);
@@ -63651,14 +63660,20 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       while(j < t.length && t.charAt(j)!=='.' && t.charAt(j)!=='=') j++;
       const pv = hrlRestDec(t.slice(i + 3, j));
       if(!pv) return null;
-      let two = null;
-      if(t.charAt(j)==='='){ const v = hrlN2(t, j + 1); if(v < 0) return null; two = hrlScDec(v); j += 3; if(j < t.length && t.charAt(j)!=='.') return null; }
-      out.set(p, { pv, two });
+      let two = null, best = null;
+      if(t.charAt(j)==='='){
+        const a = hrlN2(t, j + 1), b = top ? hrlN2(t, j + 3) : 0;
+        if(a < 0 || b < 0) return null;
+        two = hrlScDec(a); if(top) best = hrlScDec(b);
+        j += top ? 5 : 3;
+        if(j < t.length && t.charAt(j)!=='.') return null;
+      }
+      out.set(p, { pv, two, best });
       last = p; i = j;
     }
     return out;
   }
-  function hrlOk(t, n){ return !!hrlDec(t, n); }
+  function hrlOk(t, n, bm){ return !!bm && !!hrlDec(t, n, bm); }
   // which positions: Map(position -> true for the position before such a move (its second line goes with it), false after it)
   function hrlPick(ev, best, nodes){
     const out = new Map(), n = nodes.length - 1;
@@ -63672,13 +63687,18 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     return out;
   }
-  // the text: pv[p] the engine's line at p (its first move the review's best move there, else none), two[p] the second line's score
-  function hrlEnc(n, pick, best, pv, two){
-    let t = HRL_V;
+  // the text: pv[p] the engine's line at p (its first move the best move there, else none), two[p] the second line's score; top
+  // (V2 / V3 only): top[p] the top line's score of that run
+  function hrlEnc(n, pick, best, pv, two, v, top){
+    const bm = hrbEnc(best, n);
+    if(!bm) return '';
+    v = v || HRL_V;
+    let t = v + hrlTag(bm);
     [...pick.keys()].sort((a, b)=> a - b).forEach(p=>{
       const L = pv[p];
       if(!Array.isArray(L) || !L.length || L[0]!==best[p] || !hrlMv(L[0])) return;
-      const s = pick.get(p) ? hrlSc(two[p]) : '';
+      let s = pick.get(p) ? hrlSc(two[p]) : '';
+      if(s && v!==HRL_V){ const b = hrlSc(top && top[p]); s = b ? s + b : ''; }
       t += '.' + hrlA2(p) + hrlRest(L) + (s ? '='+s : '');
     });
     return t;
@@ -63802,7 +63822,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       b: R.b.map(id=> (HR_BY_ID[id] || { code:'.' }).code).join(''),
       a: [r1(R.acc.white), r1(R.acc.black)] };
     const bm = hrRl() ? '' : hrbEnc(R.best, entry.n);          // (not in Repertoire Lab: its copy of a review, and what it hands students, is the text as it was)
-    if(bm){ entry.bm = bm; if(hrgOk(R.gaps, entry.n)) entry.bg = R.gaps; if(hrlOk(R.lines, entry.n)) entry.bl = R.lines; }          // the engine's best moves (hrb*), how close the next two are (hrg*), its lines where a move cost 5 points (hrl*); a review from before has none
+    if(bm){ entry.bm = bm; if(hrgOk(R.gaps, entry.n)) entry.bg = R.gaps; if(hrlOk(R.lines, entry.n, bm)) entry.bl = R.lines; }          // the engine's best moves (hrb*), how close the next two are (hrg*), its lines where a move cost 5 points (hrl*); a review from before has none
     HR_MEM.set(gid, { sig:entry.h, n:entry.n, review:R });
     while(HR_MEM.size > 30) HR_MEM.delete(HR_MEM.keys().next().value);
     if(S.game._model) return false;          // a master game from a structure's Plans (2026-12-01): shown this session, never kept
@@ -63831,7 +63851,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(x && x.R) return Object.assign({}, x.R, { ev:x.R.ev.slice(), b:x.R.b.slice() });          // (best with it, when it has them)
     if(!e) return null;
     return { ev: e.e.split(',').map(hrDecScore), b: e.b.split('').map(c=> HR_BY_CODE[c] ? HR_BY_CODE[c].id : null),
-      acc:{ white:e.a[0], black:e.a[1] }, at:e.at, d:e.d, partial:false, other:!!e.from, best:e.bm ? hrbDec(e.bm, e.n) : null, gaps:e.bm && hrgOk(e.bg, e.n) ? e.bg : '', lines:hrlOk(e.bl, e.n) ? e.bl : '' };
+      acc:{ white:e.a[0], black:e.a[1] }, at:e.at, d:e.d, partial:false, other:!!e.from, best:e.bm ? hrbDec(e.bm, e.n) : null, gaps:e.bm && hrgOk(e.bg, e.n) ? e.bg : '', lines:hrlOk(e.bl, e.n, e.bm) ? e.bl : '' };
   }
 
   /* ================= REVIEWS ON EVERY DEVICE (hrs*, 2026-11-23) =================
@@ -63851,7 +63871,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      Not in Repertoire Lab's frame (it carries reviews its own way: hrsOn). HRS_ON = false turns all of it off (the kits). */
   var HRS_ON = true;
   var HRS_LISTED = false, HRS_STALE = false, HRS_ME = '', HRS_TK = '', HRS_WR = '', HRS_SENT = new Map(), HRS_SHORT = new Map(), HRS_BATCH = 4;        // this run listed the studies; another tab wrote; whose reviews are made here; the run's token; the last write's mark; chapters sent and not read back (seq -> keys); a study that came with chapters missing; chapters a request
-  var HRS_BIG = 480;          // KB in the studies (about 650 reviews): read less often from there (300 before they held the best moves)
+  var HRS_BIG = 480;          // KB in the studies (about 500 reviews with their best moves and lines, about 950 bytes each): read less often from there (300 before they held the best moves)
   var HRS_IDLE_MS = 20000, HRS_CAP_MS = 60000;        // a reply that stops half-way is given up
   var HRS_DBN = 'wavyChessPrepReviews', HRS_LS = 'wavyChessPrepReviewSync', HRS_NAME = 'Chess Arcade game reviews';
   var HRS_GID = /^(?:\w{8}|cc-d?\d{1,15})$/;
@@ -63914,7 +63934,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function hrsRec(id, e, up, from, o){
     const r = { k:id+'.'+e.h, id, at:e.at, n:e.n, h:e.h, d:e.d, e:e.e, b:e.b, a:e.a.slice(), up:up ? 1 : 0, from:from || '', o:o==null ? hrsMe() : o };
     if(e.bm && hrbDec(e.bm, e.n)){ r.bm = e.bm; if(hrgOk(e.bg, e.n)) r.bg = e.bg; }
-    if(hrlOk(e.bl, e.n)) r.bl = e.bl;          // (hrl*)
+    if(r.bm && hrlOk(e.bl, e.n, r.bm)) r.bl = e.bl;          // (hrl*)
     return r;
   }
   // whose it is (o, a Lichess account's id): a review goes to its own account's study, never to another's. The account whose
@@ -63927,7 +63947,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     hrbClean(r);
     if((x && x.at >= r.at) || (cur && !hrsBetter(r, cur))){ if(cur && r.bm) hrbGive(cur, hrbFull(r), hrbFp(r)); if(cur && r.bl) hrlGive(cur, r.bl, hrbFp(r)); return false; }
     if(cur && cur.bm && !r.bm && hrbFp(cur)===hrbFp(r) && hrbPut(r, hrbFull(cur))){ r.bu = cur.bu || 0; r.bw = cur.bw || 0; hrsDb('r', [r]); }          // the same run again, by an older build: its best moves stay
-    if(cur && cur.bl && !r.bl && hrbFp(cur)===hrbFp(r)){ r.bl = cur.bl; r.lu = cur.lu || 0; r.lw = cur.lw || 0; hrsDb('r', [r]); }          // (and its lines: hrl*)
+    if(cur && cur.bl && !r.bl && hrbFp(cur)===hrbFp(r) && hrlOk(cur.bl, r.n, r.bm)){ r.bl = cur.bl; r.lu = cur.lu || 0; r.lw = cur.lw || 0; hrsDb('r', [r]); }          // (and its lines: hrl*)
     HRS.set(r.k, r);
     const L = (HRS_ID.get(r.id) || []).filter(x=> x.k!==r.k), m = HR_MEM.get(r.id);
     L.push(r);
@@ -64015,12 +64035,30 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     hrsDb('r', put);
     hrsTell(put);
   }
+  // pieces of one kind (the best moves', the lines') into whole texts (2026-11-30): Map(q -> [{ k, p, n, bad }]). Two texts for one
+  // review (another run's: "Add best moves to older reviews" on a device that didn't have them) can be there side by side: a text in
+  // one piece stands alone; in a set of two or more, a piece that came twice with different text is two of them mixed, and nothing
+  // is taken from that set
+  function hrPieceSets(list, key){
+    const run = new Map();
+    list.forEach(x=>{
+      const q = key(x);
+      let A = run.get(q), L = null;
+      if(!A) run.set(q, A = []);
+      L = A.find(y=> y.k===x.k && (x.k > 1 || y.p[0]===x.s));
+      if(!L){ L = { k:x.k, p:[], n:0, bad:false }; A.push(L); }
+      if(L.p[x.i]==null){ L.p[x.i] = x.s; L.n++; } else if(L.p[x.i]!==x.s) L.bad = true;
+    });
+    return run;
+  }
+  // the whole texts there (complete, none mixed), in the same order on every device
+  function hrPieceTexts(run, q){ return (run.get(q) || []).filter(L=> !L.bad && L.n===L.k).map(L=> L.p.join('')).sort(); }
   // what a read of the studies holds (bs: every piece): the best moves of the reviews here; all: nothing was missing in it
   function hrbMerge(bs, all){
-    const run = new Map(), put = [];
+    const run = hrPieceSets(bs, (x)=> x.id+'.'+x.fp), put = [];
     let news = 0;
-    bs.forEach(x=>{ const q = x.id+'.'+x.fp; let L = run.get(q); if(!L || L.k!==x.k){ if(L && L.n===L.k) return; L = { k:x.k, p:[], n:0 }; run.set(q, L); } if(L.p[x.i]==null){ L.p[x.i] = x.s; L.n++; } });
-    const of = (r)=>{ const L = run.get(r.id+'.'+hrbFp(r).slice(0, 6)); return L && L.n===L.k ? L.p.join('') : ''; };
+    // (a review with them: its own text, else none; one without: the first there that reads)
+    const of = (r)=>{ const T = hrPieceTexts(run, r.id+'.'+hrbFp(r).slice(0, 6)); return r.bm ? (T.indexOf(hrbFull(r)) >= 0 ? hrbFull(r) : '') : T.find(t=> hrbDec(t.split('!')[0], r.n)) || ''; };
     if(run.size) HRS.forEach(r=>{
       const t = hrsMine(r) ? of(r) : '';
       if(!t) return;
@@ -64042,12 +64080,13 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   // ---- a review's lines on their way to the other devices (hrl*, 2026-11-30): pieces of a kind of their own, as the best moves' ----
   // '!l1:id:run:i/k:text:checksum' (l: lines, 1: this form; another form would be another kind), the text (bl) in k pieces of up to
-  // HRL_LEN characters, run = the first 6 of hrbFp: the same run as the best moves'. Builds before 2026-11-30 read past them and keep
+  // HRL_LEN characters, run = the first 6 of hrbFp (the same run as the best moves') and the best moves' mark (hrlTag): a device takes
+  // only the lines made with its own best moves, whatever else the study holds. Builds before 2026-11-30 read past them and keep
   // them as they came when they write their chapter again (any '!' record of 200 characters or fewer: hrsChapter). r.lu: they're
   // there too; r.lw: how often they were sent and not read back (three times: not again until Sync now); r.lmiss: as r.bmiss.
   var HRL = new WeakMap();
   function hrlGive(r, t, fp){
-    if(r.bl || hrbFp(r)!==fp || !hrlOk(t, r.n)) return false;
+    if(r.bl || hrbFp(r)!==fp || !hrlOk(t, r.n, r.bm)) return false;
     r.bl = t;
     HRS_VER++;
     hrsDb('r', [r]);
@@ -64057,7 +64096,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     let L = HRL.get(r);
     const full = r.bl;
     if(L && L.full===full) return L;
-    const fp = hrbFp(r).slice(0, 6), k = Math.max(1, Math.ceil(full.length / HRL_LEN));
+    const fp = hrbFp(r).slice(0, 6) + hrlTag(r.bm), k = Math.max(1, Math.ceil(full.length / HRL_LEN));
     L = [];
     for(let i = 0; i < k; i++){
       const t = 'l1:'+r.id+':'+fp+':'+i+'/'+k+':'+full.slice(i*HRL_LEN, (i + 1)*HRL_LEN);
@@ -64068,10 +64107,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     return L;
   }
   function hrlTok(t){
-    const m = /^!(l1:(\w{8}|cc-d?\d{1,15}):([0-9a-f]{6}):(\d{1,2})\/(\d{1,2}):([A-Za-z0-9,.=~-]{1,160})):([0-9a-f]{4})$/.exec(String(t));
-    if(!m || gnFnv(m[1]).slice(0, 4)!==m[7]) return null;
-    const i = Number(m[4]), k = Number(m[5]);
-    return k >= 1 && k <= 60 && i < k ? { id:m[2], fp:m[3], i, k, s:m[6], t } : null;
+    const m = /^!(l1:(\w{8}|cc-d?\d{1,15}):([0-9a-f]{6})([0-9a-f]{3}):(\d{1,2})\/(\d{1,2}):([A-Za-z0-9,.=~-]{1,160})):([0-9a-f]{4})$/.exec(String(t));
+    if(!m || gnFnv(m[1]).slice(0, 4)!==m[8]) return null;
+    const i = Number(m[5]), k = Number(m[6]);
+    return k >= 1 && k <= 60 && i < k ? { id:m[2], fp:m[3], tag:m[4], i, k, s:m[7], t } : null;
   }
   function hrlPend(out){ HRS.forEach(r=>{ if(r.bl && !r.lu && !(r.lw >= 3) && hrsMine(r) && (r.up || !(r.w >= 3 || hrsEnc(r).length > HRS_CMT - 6))) hrlOf(r).forEach(c=>{ if(!c.up) out.push(c); }); }); }
   function hrlUp(list){
@@ -64085,14 +64124,14 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   // what a read of the studies holds (ls: every piece): the lines of the reviews here; all: nothing was missing in it
   function hrlMerge(ls, all){
-    const run = new Map(), put = [];
+    const run = hrPieceSets(ls, (x)=> x.id+'.'+x.fp+x.tag), put = [];
     let news = 0;
-    ls.forEach(x=>{ const q = x.id+'.'+x.fp; let L = run.get(q); if(!L || L.k!==x.k){ if(L && L.n===L.k) return; L = { k:x.k, p:[], n:0 }; run.set(q, L); } if(L.p[x.i]==null){ L.p[x.i] = x.s; L.n++; } });
-    const of = (r)=>{ const L = run.get(r.id+'.'+hrbFp(r).slice(0, 6)); return L && L.n===L.k ? L.p.join('') : ''; };
+    // (only those made with this review's best moves: its own text, else none; without lines: the first there that reads)
+    const of = (r)=>{ if(!r.bm) return ''; const T = hrPieceTexts(run, r.id+'.'+hrbFp(r).slice(0, 6)+hrlTag(r.bm)); return r.bl ? (T.indexOf(r.bl) >= 0 ? r.bl : '') : T.find(t=> hrlOk(t, r.n, r.bm)) || ''; };
     if(run.size) HRS.forEach(r=>{
       const t = hrsMine(r) ? of(r) : '';
       if(!t) return;
-      if(!r.bl){ if(!hrlOk(t, r.n)) return; r.bl = t; r.lu = 1; news++; put.push(r); }
+      if(!r.bl){ if(!hrlOk(t, r.n, r.bm)) return; r.bl = t; r.lu = 1; news++; put.push(r); }
       else if(!r.lu && r.bl===t){ r.lu = 1; hrlOf(r).forEach(c=>{ c.up = 1; c.w = 0; }); put.push(r); }
     });
     const now = Date.now();
@@ -64672,7 +64711,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
           O.toks.forEach(t=>{
             const z = hrbTok(t), zl = z ? null : hrlTok(t);
             if(z){ (HRS_ID.get(z.id) || []).forEach(r=>{ if(r.bm && r.bu && hrbFp(r).slice(0, 6)===z.fp){ r.bu = 0; hrbOf(r).forEach(c=>{ c.up = 0; }); back.push(r); } }); return; }
-            if(zl){ (HRS_ID.get(zl.id) || []).forEach(r=>{ if(r.bl && r.lu && hrbFp(r).slice(0, 6)===zl.fp){ r.lu = 0; hrlOf(r).forEach(c=>{ c.up = 0; }); back.push(r); } }); return; }
+            if(zl){ (HRS_ID.get(zl.id) || []).forEach(r=>{ if(r.bl && r.lu && hrbFp(r).slice(0, 6)===zl.fp && hrlTag(r.bm)===zl.tag){ r.lu = 0; hrlOf(r).forEach(c=>{ c.up = 0; }); back.push(r); } }); return; }
             const x = hrsDec(t) || hrxDec(t), y = x && hrsCur(x); if(y && y.up && !(x.x ? y.at > x.at : hrsBetter(y, x))){ y.up = 0; back.push(y); } });
           hrsDb('r', back);
           HRS_OPEN = null;
@@ -64869,7 +64908,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
             if(cur && cur.at===r.at && cur.d===r.d && cur.e===r.e){ if(r.up && !cur.up && !r.from) HRS_STALE = true; cur.up = r.up; cur.w = r.w; cur.from = r.from; cur.o = r.o || cur.o; cur.miss = r.miss || 0;
               if(r.bm && !cur.bm && hrbPut(cur, hrbFull(r))) n++;
               if(cur.bm && cur.bm===r.bm){ if(!!cur.bu!==!!r.bu) hrbOf(cur).forEach(c=>{ c.up = r.bu ? 1 : 0; }); cur.bu = r.bu || 0; cur.bw = r.bw || 0; cur.bmiss = r.bmiss || 0; }
-              if(r.bl && !cur.bl && hrlOk(r.bl, cur.n)){ cur.bl = r.bl; n++; }          // (the lines: hrl*)
+              if(r.bl && !cur.bl && hrlOk(r.bl, cur.n, cur.bm)){ cur.bl = r.bl; n++; }          // (the lines: hrl*)
               if(cur.bl && cur.bl===r.bl){ if(!!cur.lu!==!!r.lu) hrlOf(cur).forEach(c=>{ c.up = r.lu ? 1 : 0; }); cur.lu = r.lu || 0; cur.lw = r.lw || 0; cur.lmiss = r.lmiss || 0; }
               if((cur.bm && !r.bm) || (cur.bl && !r.bl)) hrsDb('r', [cur]);          // an older build's tab has stored its copy, without them
               return; }       // (sent by another tab: hrsOtherTab)
@@ -66118,9 +66157,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      holds while you use the app (HRO_IDLE without input: then it goes on from that position). One window at a time (its own lock).
      Kept on (wavyChessPrepAddBest) until Stop: a reload goes on; Stop keeps every game done, and the one under way starts over next
      time. A game without a review is skipped (the line says how many). HRO_OK = false turns it off (the kits). */
-  var HRO_OK = true, HRO_KEY = 'wavyChessPrepAddBest', HRO_IDLE = 3000, HRO_TOL = 1, HRO_MIN = 0.5, HRO_PUSH = 10, HRO_PUSH_MS = 600000, HRO_LIVE = 120000, HRO_REST = 1000;
-  var HRO = { on:hraRead(HRO_KEY)==='on', stopped:false, cur:null, eng:null, held:true, why:'', clear:0, idle:0, rest:0, done:0, added:0, todo:null, fv:0, fail:new Map(),
-    starting:false, asking:false, unlead:null, other:false, otherAt:0, dead:'', deadAt:0, deadN:0, push:0, pushAt:0, ms:0, msN:0, drawn:0, drawT:0, agree:0, of:0 };
+  var HRO_OK = true, HRO_KEY = 'wavyChessPrepAddBest', HRO_FAIL_KEY = 'wavyChessPrepAddBestFail', HRO_FAIL_MAX = 400, HRO_IDLE = 3000, HRO_TOL = 1, HRO_MIN = 0.5, HRO_PUSH = 10, HRO_PUSH_MS = 600000, HRO_LIVE = 120000, HRO_REST = 1000;
+  var HRO = { on:hraRead(HRO_KEY)==='on', stopped:false, cur:null, eng:null, held:true, why:'', clear:0, idle:0, rest:0, done:0, added:0, todo:null, fv:0, fail:hroFailRead(),
+    starting:false, asking:false, unlead:null, other:false, otherAt:0, dead:'', deadAt:0, deadN:0, push:0, pushAt:0, ms:0, msN:0, drawn:0, drawT:0, agree:0, of:0, lines:0 };
   function hroAble(){ return !!HRO_OK && hraOn() && hraClass()==='mac'; }
   // { list:[{ g, id, k, at }] the reviews of your games (these moves) without the engine's lines, newest first; all: games with a
   // review; done: those that have them; none: games without a review (skipped); failed: couldn't be done this visit }
@@ -66135,15 +66174,31 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const x = hraSigOf(g), r = HRS.get(String(g.id)+'.'+x.h);
       if(!r || r.n!==x.n){ out.none++; return; }
       out.all++;
-      if(r.bm && hrlOk(r.bl, r.n)){ out.done++; return; }
-      if(HRO.fail.has(r.k)){ out.failed++; return; }
+      if(r.bm && hrlOk(r.bl, r.n, r.bm)){ out.done++; return; }
+      const f = HRO.fail.get(r.k);
+      if(f && f.fp===hrbFp(r).slice(0, 6)){ out.failed++; return; }
       out.list.push({ g, id:String(g.id), k:r.k, at:Number(g.createdAt) || 0 });
     });
     out.list.sort((a, b)=> b.at - a.at);
     HRO.todo = out;
     return out;
   }
-  function hroFail(k, why){ HRO.fail.set(k, why); HRO.fv++; HRO.todo = null; }
+  // the reviews it couldn't do: k -> { why, fp: the review's run (hrbFp's first 6) }, kept across visits (wavyChessPrepAddBestFail, the
+  // last HRO_FAIL_MAX) so a reload doesn't run them all again; a review run again since is tried again, and pressing "Add best moves"
+  // again tries all but those whose moves don't match. 'engine' (the engine stopped under it) is for this visit only
+  function hroFailRead(){
+    const m = new Map();
+    try{ const o = JSON.parse(hraRead(HRO_FAIL_KEY) || '{}'); Object.keys(o).forEach(k=>{ const x = String(o[k] || '').split(':'); if(HRS_GID.test(k.split('.')[0]) && /^[0-9a-f]{6}$/.test(x[0]) && /^(?:match|run|stuck|moves)$/.test(x[1] || '')) m.set(k, { fp:x[0], why:x[1] }); }); }catch(e){}
+    return m;
+  }
+  function hroFailSave(){
+    try{
+      const o = {}, L = [...HRO.fail].filter(([k, x])=> x.why!=='engine' && x.fp).slice(-HRO_FAIL_MAX);          // (oldest first, as they came)
+      L.forEach(([k, x])=>{ o[k] = x.fp+':'+x.why; });
+      if(L.length) localStorage.setItem(HRO_FAIL_KEY, JSON.stringify(o)); else localStorage.removeItem(HRO_FAIL_KEY);
+    }catch(e){}
+  }
+  function hroFail(k, why){ const r = HRS.get(k); HRO.fail.delete(k); HRO.fail.set(k, { why, fp:r ? hrbFp(r).slice(0, 6) : '' }); HRO.fv++; HRO.todo = null; hroFailSave(); }
   // ---- when it may run: '' or why not ----
   function hroBlock(){
     if(!hroAble()) return 'off';
@@ -66208,7 +66263,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(E && E.searching) hroStop(E);
   }
   // the review changed meanwhile (run again, cleared, another device's), or has them by now
-  function hroSettled(J){ const r = HRS.get(J.k); return !r || r.e!==J.e || r.d!==J.depth || (!!r.bm && hrlOk(r.bl, r.n)); }
+  function hroSettled(J){ const r = HRS.get(J.k); return !r || r.e!==J.e || r.d!==J.depth || (!!r.bm && hrlOk(r.bl, r.n, r.bm)); }
   function hroDrop(){
     const J = HRO.cur;
     if(!J) return;
@@ -66227,7 +66282,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(hraLiveDue(HRO_LIVE)) await hraLive();
       if(hroBlock()) return;
       const r = HRS.get(x.k);
-      if(!r || (r.bm && hrlOk(r.bl, r.n))){ HRO.todo = null; return; }
+      if(!r || (r.bm && hrlOk(r.bl, r.n, r.bm))){ HRO.todo = null; return; }
       let T = null;
       try{ T = await hraTree(x.g); }catch(e){ T = null; }
       if(!T || T.main.length!==r.n || hrSig(T)!==r.h || r.e.split(',').length!==r.n + 1){ hroFail(x.k, 'moves'); return; }
@@ -66260,25 +66315,44 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const x = gevWin(gevNum(a), 'w'), y = gevWin(gevNum(b), 'w');
     return x!=null && y!=null && Math.abs(x - y) <= HRO_TOL;
   }
-  // what the run adds to the review (the same record, in place): where its score agrees, the best move (when the review has none),
-  // its gap, and the lines at the moves the review's own scores call costly. Nothing else of the review changes
+  // what the run adds to the review (the same record, in place). It is a search of its own: at the review's depth, its best move can
+  // be another near-equal move than the review's search showed (2026-11-30, the real Stockfish 16 at depth 15 on three of your games:
+  // the same best move at 144 of 161 positions, 37 of 50 in the game with the most near-equal moves), so what it adds is marked as added (the lines' version: HRL_V2, or HRL_V3 when the review
+  // had its own best moves; gevLineSrc), with the run's own top score beside each second score. Its best move and gap where the
+  // review has none and the scores agree (HRO_TOL); and at the moves the review's own scores call costly, the lines where that run
+  // either gives the review's score at the position or finds the move costly itself (its own scores: HRL_PTS, the game open), its best
+  // move then kept with the line (as its first move); a review with best moves of its own keeps them, and gets lines only where the
+  // run's best move is the same. Nothing else of the review changes
   function hroAdd(J, R){
     const r = HRS.get(J.k);
-    if(!r || r.e!==J.e || r.d!==J.depth || (r.bm && hrlOk(r.bl, r.n))) return;          // run again, cleared or done meanwhile
+    if(!r || r.e!==J.e || r.d!==J.depth || (r.bm && hrlOk(r.bl, r.n, r.bm))) return;          // run again, cleared or done meanwhile
     const n = r.n, ev = r.e.split(',').map(hrDecScore), nodes = [J.T.root].concat(J.T.main), ok = [];
     let k = 0;
     for(let p = 0; p <= n; p++){ ok[p] = hroAgree(ev[p], R.ev[p]); if(ok[p]) k++; }
     HRO.agree += k; HRO.of += n + 1;
     if(k < HRO_MIN * (n + 1)){ hroFail(J.k, 'match'); return; }          // most of it doesn't: not a run of this engine (another's, or made by hand)
-    const had = r.bm ? hrbDec(r.bm, n) : null, best = had || R.best.map((u, p)=> ok[p] ? u || '' : '');
-    if(!had && !hrbEnc(best, n)){ hroFail(J.k, 'match'); return; }
-    const pick = hrlPick(ev, best, nodes), use = new Map();
-    pick.forEach((w, p)=>{ if(ok[p] && R.best[p] && R.best[p]===best[p]) use.set(p, w); });
-    const bl = hrlEnc(n, use, best, R.pv || [], R.two || []);
-    if(!hrlOk(bl, n)){ hroFail(J.k, 'run'); return; }
+    const had = r.bm ? hrbDec(r.bm, n) : null;
+    // the run's own view of the move from i: it cost HRL_PTS points or more, the game open there, and it isn't the run's best move
+    const costly = (i)=>{
+      const a = R.ev[i], b = R.ev[i + 1], u = R.best[i], mv = nodes[i].state.turn;
+      if(!a || !b || a.type!=='cp' || !(Math.abs(a.value) <= HRL_OPEN) || !u || u===nodes[i + 1].uci) return false;
+      const w0 = gevWin(gevNum(a), mv), w1 = gevWin(gevNum(b), mv);
+      return w0!=null && w1!=null && w0 - w1 >= HRL_PTS;
+    };
+    const pick = hrlPick(ev, had || R.best, nodes), use = new Map();
+    pick.forEach((w, p)=>{
+      if(!R.best[p] || (had && R.best[p]!==had[p])) return;
+      if(w ? ok[p] || costly(p) : ok[p] || use.get(p - 1)===true) use.set(p, w);
+    });
+    const best = had || R.best.map((u, p)=> ok[p] || use.has(p) ? u || '' : '');
+    const bm = had ? r.bm : hrbEnc(best, n);
+    if(!bm){ hroFail(J.k, 'match'); return; }
+    const bl = hrlEnc(n, use, best, R.pv || [], R.two || [], had ? HRL_V3 : HRL_V2, R.ev);
+    if(!hrlOk(bl, n, bm)){ hroFail(J.k, 'run'); return; }
+    HRO.lines += use.size;
     if(!had){
-      r.bm = hrbEnc(best, n);
-      const bg = (R.gaps || '').split('').map((c, p)=> ok[p] ? c : '.').join('');
+      r.bm = bm;
+      const bg = (R.gaps || '').split('').map((c, p)=> ok[p] || use.has(p) ? c : '.').join('');
       if(hrgOk(bg, n)) r.bg = bg; else delete r.bg;
       r.bu = 0; r.bw = 0; r.bmiss = 0;
     }
@@ -66440,7 +66514,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function hroSet(on){
     HRO.on = on; HRO.stopped = !on;
     try{ if(on) localStorage.setItem(HRO_KEY, 'on'); else localStorage.removeItem(HRO_KEY); }catch(e){}
-    if(on){ HRO.fail.forEach((why, k)=>{ if(why!=='moves') HRO.fail.delete(k); }); HRO.fv++; HRO.todo = null; HRO.dead = ''; HRO.deadN = 0; HRO.rest = 0; }
+    if(on){ HRO.fail.forEach((x, k)=>{ if(x.why!=='moves') HRO.fail.delete(k); }); hroFailSave(); HRO.fv++; HRO.todo = null; HRO.dead = ''; HRO.deadN = 0; HRO.rest = 0; }
     else { hroDrop(); hroUnlead(); if(HRO.push){ HRO.push = 0; hrsSoon(HRS_AFTER_MS); } }
     hraTick();
     hroStatus(true);
@@ -67377,10 +67451,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const out = (src, s, o)=>{ let k = 0; for(let i = 0; i <= n; i++) if(s[i]!==GEV_NONE) k++; return Object.assign({ id, h, n, src, quick:src==='quick', d:null, nd:null, at:0, from:'', s, known:k, bm:'', bg:'', bl:'', b:'' }, o); };
     let e = re && re.n===n && re.h===h && typeof re.e==='string' ? re : null;
     if(!e && hrsOn()){ const a = HRS.get(id+'.'+h); if(a && a.n===n) e = a; }
-    if(e){ const t = e.e.split(','); if(t.length===n + 1) return out('review', gevText(t), { d:e.d, at:e.at, from:e.from || '', bm:e.bm || '', bg:e.bm && hrgOk(e.bg, n) ? e.bg : '', bl:e.bm && hrlOk(e.bl, n) ? e.bl : '', b:e.b || '' }); }
+    if(e){ const t = e.e.split(','); if(t.length===n + 1) return out('review', gevText(t), { d:e.d, at:e.at, from:e.from || '', bm:e.bm || '', bg:e.bm && hrgOk(e.bg, n) ? e.bg : '', bl:e.bm && hrlOk(e.bl, n, e.bm) ? e.bl : '', b:e.b || '' }); }
     if(mem && mem.sig===h && mem.n===n && mem.review && Array.isArray(mem.review.ev) && mem.review.ev.length===n + 1){          // this session's, not kept (no room)
       const R = mem.review;
-      return out('review', Int16Array.from(R.ev, gevNum), { d:R.d, at:R.at, bm:hrbEnc(R.best, n), bg:hrgOk(R.gaps, n) ? R.gaps : '', bl:hrlOk(R.lines, n) ? R.lines : '', b:(R.b || []).map(z=> (HR_BY_ID[z] || { code:'.' }).code).join('') });
+      return out('review', Int16Array.from(R.ev, gevNum), { d:R.d, at:R.at, bm:hrbEnc(R.best, n), bg:hrgOk(R.gaps, n) ? R.gaps : '', bl:hrlOk(R.lines, n, hrbEnc(R.best, n)) ? R.lines : '', b:(R.b || []).map(z=> (HR_BY_ID[z] || { code:'.' }).code).join('') });
     }
     if(li){ const A = ojLiSeries(g, n); if(A) return out('lichess', Int16Array.from(A, gevNum), {}); }
     if(q && q.h===h && q.n===n){
@@ -67416,28 +67490,40 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // (hrl*, 2026-11-30) whether the game's review kept the engine's lines where a move cost 5 points or more (a review since 2026-11-30,
   // or one Settings' "Add best moves to older reviews" has done). True and no line at a position: the move from it didn't cost 5
   // points, the game wasn't open (the best move's score past +-4.00, or a mate), the move was the best one, or (an older review done
-  // afterwards) the run there didn't give the review's own score. Read gevMove for the points, these for what the engine saw
+  // afterwards) that run neither gave the review's own score there nor found the move costly itself. Read gevMove for the points,
+  // these for what the engine saw
   function gevHasLines(g){ const E = gevOf(g); return !!(E && E.bl && E.bm); }
+  // where the lines and best moves came from: 'review' (the review's own search), 'added' (both added later by "Add best moves to
+  // older reviews": a run of its own at the review's depth, so a best move there can be another near-equal move than the review's
+  // search would have shown), 'added-lines' (the review's own best moves, the lines added later where that run's best move was the
+  // same), '' (none kept)
+  function gevLineSrc(g){
+    const E = gevOf(g);
+    if(!E || !E.bl || !E.bm) return '';
+    const v = E.bl.charAt(0);
+    return v===HRL_V2 ? 'added' : v===HRL_V3 ? 'added-lines' : 'review';
+  }
   // the engine's line from position p (UCI, up to 6 plies, its first the best move gevBest gives), kept at the position before such a
   // move and at the one after it (the reply: what the move allowed); null where none was kept. Not checked for legality (as gevBest)
   function gevLine(g, p){
     const E = gevOf(g);
     if(!E || !E.bl || !(p >= 0 && p <= E.n)) return null;
-    if(E.lines===undefined) E.lines = hrlDec(E.bl, E.n);
+    if(E.lines===undefined) E.lines = hrlDec(E.bl, E.n, E.bm);
     const x = E.lines && E.lines.get(p), b = x ? gevBest(g, p) : '';
     return x && b ? [b].concat(x.pv) : null;
   }
   // the engine's second move at position p (MultiPV 2), kept at the position before such a move: { s: its score (White's side, the
-  // app's { type, value }), pts: how many points of winning chances it is behind the best (the mover's, Lichess's curve, >= 0) };
-  // null where none was kept (or there was one legal move)
+  // app's { type, value }), best: the top line's score in that same search (the review's own score; for lines added later, that
+  // run's), pts: how many points of winning chances the second is behind it (the mover's, Lichess's curve, >= 0) }; null where none
+  // was kept (or there was one legal move)
   function gevSecond(g, p){
     const E = gevOf(g);
     if(!E || !E.bl || !(p >= 0 && p <= E.n) || E.s[p]===GEV_NONE) return null;
-    if(E.lines===undefined) E.lines = hrlDec(E.bl, E.n);
+    if(E.lines===undefined) E.lines = hrlDec(E.bl, E.n, E.bm);
     const x = E.lines && E.lines.get(p), mv = gevTurn(g, p);
     if(!x || !x.two) return null;
-    const a = gevWin(E.s[p], mv), b = gevWin(gevNum(x.two), mv);
-    return { s:x.two, pts:a==null || b==null ? null : Math.max(0, a - b) };
+    const top = x.best || gevObj(E.s[p]), a = gevWin(gevNum(top), mv), b = gevWin(gevNum(x.two), mv);
+    return { s:x.two, best:top, pts:a==null || b==null ? null : Math.max(0, a - b) };
   }
   // who is to move at position p ('w' | 'b')
   function gevTurn(g, p){ const bf = !ghIsStd(g) && (/ b /.test(String(g.initialFen || '')) || !!g._bf); return (p % 2===0)!==bf ? 'w' : 'b'; }
