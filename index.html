@@ -11402,7 +11402,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
           <button type="button" class="btn btn-ghost" id="hro-go" hidden>Add best moves to older reviews</button>
           <button type="button" class="btn btn-ghost" id="hro-stop" hidden>Stop</button>
         </div>
-        <div class="field-hint">Reviews made before November 25 keep no best moves, and none made before November 30 keeps the engine&#8217;s lines. Stockfish 16 runs each one again on this Mac, newest first, and adds the best move at each position, and the engine&#8217;s lines where a move cost 5 points or more. The review&#8217;s scores, badges and your own marks stay as they are. Only while the app is open and you aren&#8217;t using it; Stop keeps what is done.</div>
+        <div class="field-hint">Reviews made before November 25 keep no best moves, and none made before November 30 keeps the engine&#8217;s lines. Stockfish 16 runs each one again on this Mac, newest first, and adds the best move at each position where its score agrees with the review&#8217;s (most of them), and the engine&#8217;s lines where a move cost 5 points or more. The cards keep reading the review&#8217;s own best moves. The review&#8217;s scores, badges and your own marks stay as they are. Only while the app is open and you aren&#8217;t using it; Stop keeps what is done.</div>
       </div>
       <div class="saved-sync gn-sync" id="hrs-sync" data-state="off">
         <span class="saved-sync-dot" aria-hidden="true"></span>
@@ -63850,8 +63850,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const x = hrFind(gid, S.main.length, hrSig(S), hrReadLocal().g[gid]), e = x && x.e;
     if(x && x.R) return Object.assign({}, x.R, { ev:x.R.ev.slice(), b:x.R.b.slice() });          // (best with it, when it has them)
     if(!e) return null;
+    const lines = hrlOk(e.bl, e.n, e.bm) ? e.bl : '', ad = lines.charAt(0)===HRL_V2;          // (best moves added later, hro*: not the review's own)
     return { ev: e.e.split(',').map(hrDecScore), b: e.b.split('').map(c=> HR_BY_CODE[c] ? HR_BY_CODE[c].id : null),
-      acc:{ white:e.a[0], black:e.a[1] }, at:e.at, d:e.d, partial:false, other:!!e.from, best:e.bm ? hrbDec(e.bm, e.n) : null, gaps:e.bm && hrgOk(e.bg, e.n) ? e.bg : '', lines:hrlOk(e.bl, e.n, e.bm) ? e.bl : '' };
+      acc:{ white:e.a[0], black:e.a[1] }, at:e.at, d:e.d, partial:false, other:!!e.from, best:e.bm && !ad ? hrbDec(e.bm, e.n) : null, gaps:e.bm && !ad && hrgOk(e.bg, e.n) ? e.bg : '', lines };
   }
 
   /* ================= REVIEWS ON EVERY DEVICE (hrs*, 2026-11-23) =================
@@ -66241,6 +66242,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     if(HRO.eng && (!HRO.cur || HRO.held) && now - HRO.idle > (why==='off' || why==='stopped' || why==='dead' ? 0 : HRA_KEEP)) hroQuit();
     if(HRO.unlead && !HRO.cur && !HRO.starting && !HRO.asking && (why || !hroTodo().list.length)) hroUnlead();
+    if(why==='hidden') hroUnlead();          // in the background: another window may go on (its game is kept: shown again, it asks again, hroLead)
     hroPushDue(now);
   }
   // ---- one window at a time ----
@@ -66379,7 +66381,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   // to the other devices: a few games at a time (the reviews' sync writes them with whatever else it has)
   function hroPushDue(now){
-    if(!HRO.push) return;
+    if(!HRO.push || hraPlaying()) return;          // (a game of yours is on: after it, as the quick scores' sync)
     if(HRO.push >= HRO_PUSH || now - HRO.pushAt >= HRO_PUSH_MS || (!HRO.cur && !hroTodo().list.length) || !HRO.on){ HRO.push = 0; hrsSoon(HRS_AFTER_MS); }
   }
   // ---- its Stockfish (as the automatic reviewer's: hra*) ----
@@ -66526,7 +66528,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     HRO.on = on; HRO.stopped = !on;
     try{ if(on) localStorage.setItem(HRO_KEY, 'on'); else localStorage.removeItem(HRO_KEY); }catch(e){}
     if(on){ HRO.fail.forEach((x, k)=>{ if(x.why!=='moves') HRO.fail.delete(k); }); hroFailSave(); HRO.fv++; HRO.todo = null; HRO.dead = ''; HRO.deadN = 0; HRO.rest = 0; }
-    else { hroDrop(); hroUnlead(); if(HRO.push){ HRO.push = 0; hrsSoon(HRS_AFTER_MS); } }
+    else { hroDrop(); hroUnlead(); if(HRO.push && !hraPlaying()){ HRO.push = 0; hrsSoon(HRS_AFTER_MS); } }
     hraTick();
     hroStatus(true);
   }
@@ -66538,6 +66540,17 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     stop.addEventListener('click', ()=>{ hroSet(false); focus(go); });
     // you use the app: it holds at once (and goes on HRO_IDLE after the last input)
     ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t=> window.addEventListener(t, ()=>{ if(HRO.cur && !HRO.held) hroNudge('input'); }, { capture:true, passive:true }));
+    // pressed in another window: Stop stops it here too, Add makes the quick scores here wait for it (as hroSet, without writing the key)
+    window.addEventListener('storage', (e)=>{
+      if(e.key!==HRO_KEY && e.key!==null) return;
+      const on = hraRead(HRO_KEY)==='on';
+      if(on===HRO.on) return;
+      HRO.on = on; HRO.stopped = !on;
+      if(on){ HRO.fail = hroFailRead(); HRO.fv++; HRO.todo = null; HRO.dead = ''; HRO.deadN = 0; HRO.rest = 0; }
+      else { hroDrop(); hroUnlead(); if(HRO.push && !hraPlaying()){ HRO.push = 0; hrsSoon(HRS_AFTER_MS); } }
+      hraTick();
+      hroStatus(true);
+    });
   })();
 
   /* ================= HOW YOU GOT AHEAD: THE CHECK OF A MOMENT (ahc*, 2026-11-25) =================
@@ -67444,7 +67457,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     for(let i = 0; i < t.length; i++){ const c = t[i]; s[i] = c.charCodeAt(0)===77 ? gevNum({ type:'mate', value:Number(c.slice(1)) }) : Math.max(-20000, Math.min(20000, Number(c) || 0)); }
     return s;
   }
-  // { id, h, n, src:'review'|'lichess'|'quick', quick, d: depth | null, nd: nodes | null, at, from, s: Int16Array(n + 1), known, bm } or null
+  // { id, h, n, src:'review'|'lichess'|'quick', quick, d: depth | null, nd: nodes | null, at, from, s: Int16Array(n + 1), known, bm, abm } or null
   function gevOf(g){
     if(!g || g.id==null) return null;
     const id = String(g.id), re = ojRevs()[id] || null, L = HRS_ID.get(id) || null, mem = HR_MEM.get(id) || null, li = Array.isArray(g._ev) ? g._ev : null, q = QK_DB.get(id) || null;
@@ -67459,10 +67472,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function gevMake(g, id, re, mem, li, q){
     const x = hraSigOf(g), n = x.n, h = x.h;
     if(!n) return null;
-    const out = (src, s, o)=>{ let k = 0; for(let i = 0; i <= n; i++) if(s[i]!==GEV_NONE) k++; return Object.assign({ id, h, n, src, quick:src==='quick', d:null, nd:null, at:0, from:'', s, known:k, bm:'', bg:'', bl:'', b:'' }, o); };
+    const out = (src, s, o)=>{ let k = 0; for(let i = 0; i <= n; i++) if(s[i]!==GEV_NONE) k++; return Object.assign({ id, h, n, src, quick:src==='quick', d:null, nd:null, at:0, from:'', s, known:k, bm:'', bg:'', bl:'', abm:'', abg:'', b:'' }, o); };
     let e = re && re.n===n && re.h===h && typeof re.e==='string' ? re : null;
     if(!e && hrsOn()){ const a = HRS.get(id+'.'+h); if(a && a.n===n) e = a; }
-    if(e){ const t = e.e.split(','); if(t.length===n + 1) return out('review', gevText(t), { d:e.d, at:e.at, from:e.from || '', bm:e.bm || '', bg:e.bm && hrgOk(e.bg, n) ? e.bg : '', bl:e.bm && hrlOk(e.bl, n, e.bm) ? e.bl : '', b:e.b || '' }); }
+    if(e){ const t = e.e.split(','); if(t.length===n + 1){          // (best moves added later, hro*: kept apart as abm / abg, never read as the review's own)
+      const bl = e.bm && hrlOk(e.bl, n, e.bm) ? e.bl : '', ad = bl.charAt(0)===HRL_V2;
+      return out('review', gevText(t), { d:e.d, at:e.at, from:e.from || '', bm:ad ? '' : e.bm || '', bg:!ad && e.bm && hrgOk(e.bg, n) ? e.bg : '', bl, abm:ad ? e.bm : '', abg:ad && hrgOk(e.bg, n) ? e.bg : '', b:e.b || '' }); } }
     if(mem && mem.sig===h && mem.n===n && mem.review && Array.isArray(mem.review.ev) && mem.review.ev.length===n + 1){          // this session's, not kept (no room)
       const R = mem.review;
       return out('review', Int16Array.from(R.ev, gevNum), { d:R.d, at:R.at, bm:hrbEnc(R.best, n), bg:hrgOk(R.gaps, n) ? R.gaps : '', bl:hrlOk(R.lines, n, hrbEnc(R.best, n)) ? R.lines : '', b:(R.b || []).map(z=> (HR_BY_ID[z] || { code:'.' }).code).join('') });
@@ -67488,29 +67503,30 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   // `me`'s winning chances there, 0..100 (Lichess's curve, held to +-10.00: Accuracy by piece's); null when there is none
   function gevWin(v, me){ const c = gevCp(v, me); return c==null ? null : 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000, c)))) - 1); }
-  // the engine's best move at position p (UCI), from a review that kept them; '' when it isn't known (or the game is over there)
-  function gevBest(g, p){
-    const E = gevOf(g);
-    if(!E || !E.bm || !(p >= 0 && p <= E.n)) return '';
-    if(E.best===undefined) E.best = hrbDec(E.bm, E.n);
+  // the engine's best move at position p (UCI), from a review that kept them; '' when it isn't known (or the game is over there).
+  // added: also those "Add best moves to older reviews" added (abm: a run of its own, and only where its scores agree)
+  function gevBest(g, p, added){
+    const E = gevOf(g), bm = E ? E.bm || (added ? E.abm : '') : '';
+    if(!bm || !(p >= 0 && p <= E.n)) return '';
+    if(E.best===undefined) E.best = hrbDec(bm, E.n);
     return (E.best && E.best[p]) || '';
   }
   // how far the second and third moves there were behind the best, in points of winning chances: { two, three, one } (at least
   // 0, 5, 10, 15, 20, 30 or 50; one: the only legal move), from a review that kept them; null when it isn't known
-  function gevGap(g, p){ const E = gevOf(g); return E && E.bg && p >= 0 && p <= E.n ? hrgRead(E.bg.charAt(p)) : null; }
+  function gevGap(g, p, added){ const E = gevOf(g), bg = E ? E.bg || (added ? E.abg : '') : ''; return bg && p >= 0 && p <= E.n ? hrgRead(bg.charAt(p)) : null; }
   // (hrl*, 2026-11-30) whether the game's review kept the engine's lines where a move cost 5 points or more (a review since 2026-11-30,
   // or one Settings' "Add best moves to older reviews" has done). True and no line at a position: the move from it didn't cost 5
   // points, the game wasn't open (the best move's score past +-4.00, or a mate), the move was the best one, or (an older review done
   // afterwards) that run neither gave the review's own score there nor found the move costly itself. Read gevMove for the points,
   // these for what the engine saw
-  function gevHasLines(g){ const E = gevOf(g); return !!(E && E.bl && E.bm); }
+  function gevHasLines(g){ const E = gevOf(g); return !!(E && E.bl && (E.bm || E.abm)); }
   // where the lines and best moves came from: 'review' (the review's own search), 'added' (both added later by "Add best moves to
   // older reviews": a run of its own at the review's depth, so a best move there can be another near-equal move than the review's
   // search would have shown), 'added-lines' (the review's own best moves, the lines added later where that run's best move was the
   // same), '' (none kept)
   function gevLineSrc(g){
     const E = gevOf(g);
-    if(!E || !E.bl || !E.bm) return '';
+    if(!E || !E.bl || !(E.bm || E.abm)) return '';
     const v = E.bl.charAt(0);
     return v===HRL_V2 ? 'added' : v===HRL_V3 ? 'added-lines' : 'review';
   }
@@ -67519,8 +67535,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function gevLine(g, p){
     const E = gevOf(g);
     if(!E || !E.bl || !(p >= 0 && p <= E.n)) return null;
-    if(E.lines===undefined) E.lines = hrlDec(E.bl, E.n, E.bm);
-    const x = E.lines && E.lines.get(p), b = x ? gevBest(g, p) : '';
+    if(E.lines===undefined) E.lines = hrlDec(E.bl, E.n, E.bm || E.abm);
+    const x = E.lines && E.lines.get(p), b = x ? gevBest(g, p, true) : '';
     return x && b ? [b].concat(x.pv) : null;
   }
   // the engine's second move at position p (MultiPV 2), kept at the position before such a move: { s: its score (White's side, the
@@ -67530,7 +67546,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function gevSecond(g, p){
     const E = gevOf(g);
     if(!E || !E.bl || !(p >= 0 && p <= E.n) || E.s[p]===GEV_NONE) return null;
-    if(E.lines===undefined) E.lines = hrlDec(E.bl, E.n, E.bm);
+    if(E.lines===undefined) E.lines = hrlDec(E.bl, E.n, E.bm || E.abm);
     const x = E.lines && E.lines.get(p), mv = gevTurn(g, p);
     if(!x || !x.two) return null;
     const top = x.best || gevObj(E.s[p]), a = gevWin(gevNum(top), mv), b = gevWin(gevNum(x.two), mv);
