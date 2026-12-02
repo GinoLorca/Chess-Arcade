@@ -55655,7 +55655,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const out = R.res.value;
     GZ.run.delete(R.key);
     if(GZ.cur===R) GZ.cur = null;
-    job.found += gzStore(R.g, out, ghMe(), false);
+    try{ job.found += gzStore(R.g, out, ghMe(), false); }catch(e){ gzFail(R); return; }      // (a save that fails: the game set aside for another visit, as Defensive Intelligence's; else it was searched again and again, 2026-12-01)
     job.games++;
     gzStatus(); gzCountLine(); gzSoon();
   }
@@ -74569,6 +74569,14 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     return false;
   }
+  // d.s, the exact rule (2026-12-01; the Mac builder's parity check reads it the same way): a write of letters (dzPlan, dzStackSeal,
+  // dzReplay, dzReplayStk; any op, stacked or not) gives d.s = dzS(A0), A0 the record it lands on as read (d and all): 1 when a mark of
+  // the user's is in it, every live entry of Larry-Duet's left out (dzLiveOf(A0): its letters in either set AND its tactics, d.tc's),
+  // a comment counted only with words in it, one Larry-Duet joined to the user's counted by the user's words before its part (dzHasUser).
+  // The u dzLive reads on that record. No record, or one with no d: every mark in it is the user's. Tactics alone (dzTcSeal): a
+  // tactics-only d by the same rule; tc added beside a d keeps that d's s, as an Undo does. (Until today a stacked write left d.tc's
+  // entries in and read them as the user's: s 1 on a game the user never marked.) Older builds only copy s, never read it
+  function dzS(A0){ return A0 && dzHasUser(A0, dzLiveOf(A0)) ? 1 : 0; }
   // a save on this build: d's entries that are no longer as Larry-Duet wrote them go from it, for good (they are the user's now)
   function dzPrune(t){
     if(!t || t.indexOf('"d":{') < 0) return t;
@@ -74970,7 +74978,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const res = dzAddText(base, dzLiveMk(W.A, dzNoTc(dzLiveOf(W.A), W.A)));          // (W's tactics are no part of its letters or review: 2026-12-01)
     if(!dzAddOnly(base, res.A)) return null;
     const px = old ? vd.x : W.d.px;
-    const t = dzSeal(res, x, old ? 'r' : W.d.op, gnFnv(V), dzHasUser(base) ? 1 : 0, Object.assign({}, px ? { px } : null, th ? dzThMore(W.d) : null));
+    const t = dzSeal(res, x, old ? 'r' : W.d.op, gnFnv(V), dzS(B), Object.assign({}, px ? { px } : null, th ? dzThMore(W.d) : null));          // (s: dzS, 2026-12-01)
     return t.length <= GN_MAX - DZ_ROOM ? t : false;          // (false: with Larry-Duet's it would leave less than 2,000 for yours: the caller keeps yours whole, 2026-11-26)
   }
   // W's last write was of its tactics (tc written with d: tc.h1 is d.h1): the same once more on V. Their add onto V's record (held as the
@@ -75198,11 +75206,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(c){ const e = keep(c.e); if(e.length!==c.e.length) o = Object.assign({}, o, { tc:Object.assign({}, c, { e }) }); }          // (its tactics as d.e: 2026-12-01)
     return o;
   }
-  // the write of a set of letters (k, packet x) onto a record whose one live set (d1, its live entries L1) stays on, below it
-  function dzStackSeal(res, L1, d1, x, k, h0, base, TC){
+  // the write of a set of letters (k, packet x) onto a record (A0, as read) whose one live set (d1, its live entries L1) stays on, below it
+  function dzStackSeal(res, L1, d1, x, k, h0, A0, TC){
     const e1 = [...L1.values()].map(r=> r.slice()), b = Object.assign({ v:1, x:d1.x, op:'a', th:1 }, d1.mi===1 ? { mi:1 } : null, { e:e1 });
     const keys = e1.map(r=> r.length > 2 ? [r[0], r[2]] : [r[0]]).concat(res.keys).concat(TC ? [...TC.live.keys()].map(q=> [q]) : []);          // (TC: its tactics, carried: 2026-12-01)
-    return dzSeal({ A:res.A, keys, f:res.f, lo:res.lo }, x, 'a', h0, dzHasUser(base, L1) ? 1 : 0, Object.assign({ th:1 }, k==='mine' ? { mi:1 } : null, { b }, TC ? { tc:TC.tc } : null));
+    return dzSeal({ A:res.A, keys, f:res.f, lo:res.lo }, x, 'a', h0, dzS(A0), Object.assign({ th:1 }, k==='mine' ? { mi:1 } : null, { b }, TC ? { tc:TC.tc } : null));
   }
   // a record's tactics set to carry through a write of letters: { tc (its entries as still written), live }, or null: none
   function dzTcCarry(A){ const c = dzTcOf(dzD(A)); if(!c) return null; const live = dzTcLive(A); return { tc:Object.assign({}, c, { e:c.e.filter(r=> Array.isArray(r) && live.get(r[0])===r) }), live }; }
@@ -75230,7 +75238,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       delete base.d;
       const res = dzAddText(base, dzLiveMk(W.A, dzSetsOf(W.A)[0].live));
       if(!dzAddOnly(base, res.A)) return null;
-      const t = dzStackSeal(res, L1, vd, wd.x, dzKOf(wd), gnFnv(V), base, dzTcCarry(B));          // (V's tactics carried: 2026-12-01)
+      const t = dzStackSeal(res, L1, vd, wd.x, dzKOf(wd), gnFnv(V), B, dzTcCarry(B));          // (V's tactics carried: 2026-12-01; s: dzS)
       return t.length <= GN_MAX - DZ_ROOM ? t : false;
     }
     if(!vb) return null;
@@ -75352,7 +75360,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(th) more.th = 1;          // (letters alone, said in d: a sync's merge holds them as the apply does, dzReplay)
     if(P.pk==='mine') more.mi = 1;          // (letters of yours: the lines' words)
     if(tco && TC) more.tc = TC.tc;
-    const tA = stk ? dzStackSeal(res, L1, d0, P.x, P.pk, gnFnv(cur), base, TC) : dzSeal(res, P.x, op, gnFnv(cur), dzHasUser(tco && TC ? dzStrip(Object.assign({}, A0), TC.live) : base) ? 1 : 0, more);
+    const tA = stk ? dzStackSeal(res, L1, d0, P.x, P.pk, gnFnv(cur), A0, TC) : dzSeal(res, P.x, op, gnFnv(cur), dzS(A0), more);          // (s: dzS, one rule for every path, 2026-12-01)
     if(tA.length > GN_MAX - DZ_ROOM){          // (room left for yours: 2026-11-26)
       if(th) return { st:'long' };
       // the review always lands (D2, phase 3, CONTRACT 6): its own record (lv-) and du- (w, and mw: its marks wait for room); the
