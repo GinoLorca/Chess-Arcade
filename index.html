@@ -5386,6 +5386,40 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     .ps-fams .toggle, .ps-chips .toggle, .ps-ctl .toggle, .ps-ori .toggle, .ps-flip, .ps-px-b, .ps-all{ min-height:44px; min-width:44px; }
     .ps-fold{ min-height:44px; } .ps-lk{ min-height:44px; min-width:44px; display:inline-flex; align-items:center; }
   }
+  /* a structure's page on a wide screen (2026-12-01, the user on a Mac: "can we at least adjust this page where things are a little
+     bit more spread out so I can read things on one page and get more context?"). From a 1440px window (where the review's three
+     columns start; no iPad is that wide), while a structure's page is open (.is-psp, psRender), the column takes the window less
+     96px each side, up to 1600px: clear of the Home, Settings and Info buttons and the closed Info tab, as the 1180px tabs are.
+     Beside the open Info drawer (--ib-px) it takes what is left less the same, never less than its usual 880px. The page lays out
+     by its own width (a container query: with the drawer open it keeps its usual shape until there is room), from 1100px: the
+     name, the board, the breaks and the key squares on the left; Plans and the other sections on the right, beside the board;
+     How you play it below both, in the same two columns. Nothing in the page moves: reading and keyboard order are its own */
+  @media (min-width:1440px){
+    .wrap:has(#view-history.active.is-ghp.is-psp){ max-width:max(880px, min(1600px, calc(100vw - var(--ib-px) - 192px))); }
+    #view-history.is-psp #ps-page{ container:ps-page / inline-size; }
+  }
+  @container ps-page (min-width:1100px){
+    #ps-page-body{ display:grid; grid-template-columns:minmax(0, 400px) minmax(0, 1fr); grid-template-rows:auto 1fr; gap:10px 40px; align-items:start; }
+    #ps-page-body > *{ grid-column:1 / -1; }
+    #ps-page-body > .ps-head{ grid-column:1; grid-row:1; }
+    #ps-page-body > .ps-top{ grid-column:1; grid-row:2; grid-template-columns:minmax(0, 1fr); grid-template-rows:none; }
+    #ps-page-body > .ps-top > .ps-brk{ grid-column:1; grid-row:auto; }
+    #ps-page-body > .ps-secs{ grid-column:2; grid-row:1 / span 2; margin-top:0; }
+    #ps-page-body .ps-board{ max-width:400px; }
+    /* How you play it in the same two columns: your two sides, one over the other, and how you get here | the games (their rows
+       as wide as in the Games list). The games span every row, the last one (1fr) taking what they need beyond the left column */
+    #ps-mine-b{ display:grid; grid-template-columns:minmax(0, 400px) minmax(0, 1fr); grid-template-rows:repeat(7, auto) 1fr; gap:0 40px; align-items:start; }
+    #ps-mine-b > *{ grid-column:1; }
+    #ps-mine-b > * + *{ margin-top:10px; }
+    #ps-mine-b > .ps-bh2{ margin-top:16px; }
+    #ps-mine-b > .ps-split{ grid-template-columns:minmax(0, 1fr); }
+    #ps-mine-b > .ps-gx{ grid-column:2; grid-row:1 / -1; margin-top:0; }
+  }
+  /* (a 1440-1471px window: the plans above the picked plan's card, as in a narrower window, so the card keeps its width) */
+  @container ps-page (min-width:1100px) and (max-width:1199.98px){
+    #ps-page-body .pl-grid{ grid-template-columns:minmax(0, 1fr); grid-template-areas:'list' 'kp' 'dt'; grid-template-rows:none; }
+    #ps-page-body .pl-list{ display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); }
+  }
   /* your own numbers (psn*): Your structures and, on a structure's page, your games in it */
   .ps-view{ margin:0; }
   .ps-g-sp{ flex:1 1 100%; }
@@ -39100,6 +39134,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     set('ps-you', !on || page);
     set('ps-lib', !on || page);
     set('ps-rv', !PS_UI.rv);
+    const vh = document.getElementById('view-history');
+    if(vh.classList.contains('is-psp')!==page) vh.classList.toggle('is-psp', page);          // (a structure's page: the column widens on a wide screen)
     if(page){ psPage(); psnPage(base); }
     else if(on){ PSN.few = false; psnYou(base); if(!PSN.few) psLibrary(); }          // (into an empty list: the library after its rows)
     return page;
