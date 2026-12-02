@@ -16941,8 +16941,174 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     });
     return params;
   }
+  // ---- Back and Forward (2026-12-02): every screen, Game History page, board and open game is a step in the browser's
+  // history, so Back walks back through Chess Arcade instead of leaving it, and a reload opens the same page (a game
+  // at its move). A new page is a new step (pushState); a filter, a setting, Start or the move in a game only updates
+  // the step it's on (replaceState). Repertoire Lab's frame keeps the old way: its Back button stays its own.
+  //   DL_BOOT: the page is still starting (nothing written until the address it opened with is applied)
+  //   DL_POP: a Back/Forward step, a reload or a link being applied (it is the address already: nothing written)
+  //   DL_CALM / DL_INPUT: just after a step is applied, a late redraw only updates it (never a new step) until a tap or key
+  let DL_BOOT = true, DL_POP = false, DL_CALM = 0, DL_INPUT = 0, DL_GAME_TOK = 0, DL_HERE = location.href, DL_OL_ARMED = 0, DL_MOVE_T = 0, DL_Y = 0, DL_Y_AT = 0, DL_POP_HREF = null, DL_GAMEWAIT = false, DL_LASTPUSH = 0;
+  const DL_SEEN = new Set();          // the screens opened in this visit (Back shows them as they are: dlApply)
+  ['pointerdown', 'keydown'].forEach(t=> document.addEventListener(t, ()=>{ DL_INPUT = Date.now(); }, true));
+  function dlEmbed(){ return document.documentElement.classList.contains('rl-embed'); }
+  // the page an address names: Game History's tab and its pages (Blunder Forensics, a structure, a group, a puzzle kind)
+  // are pages; its filters and site tab, a drill's settings and Start, and a game's move are not
+  function dlKey(h){
+    h = String(h || '').replace(/^#/, '');
+    const i = h.indexOf('?'), slug = i < 0 ? h : h.slice(0, i), p = new URLSearchParams(i < 0 ? '' : h.slice(i+1));
+    if(slug==='history') return ['history', p.get('view') || 'games', p.get('sub') || '', p.get('ps') || '', p.get('group') || '', p.get('gzk') || ''].join('|');
+    return slug;
+  }
+  // h: '#...' or '' (home). opts.step: a new step even at the same address (a board opened over the page);
+  // opts.replace: never a new step
+  function dlWrite(h, opts){
+    h = h || '';
+    if(DL_GAMEWAIT) return;                        // a reload's game on its way: its address stays (dlOpenGame)
+    const step = !!(opts && opts.step);
+    if(step && (DL_BOOT || DL_POP)) return;        // applying a step: it is the step already
+    if(!step && h===location.hash) return;
+    const calm = Date.now() < DL_CALM + 1500 && DL_INPUT <= DL_CALM;        // a redraw just after a step, with no tap or key since
+    // while a step is applied (or the page starts) the address is only tidied (its full form), never a new step
+    // one tap is one step: a screen that passes through another on the way (no tap or key between) is the same step
+    const merge = DL_LASTPUSH > 0 && DL_INPUT <= DL_LASTPUSH && Date.now() - DL_LASTPUSH < 1500;
+    const push = !DL_BOOT && !DL_POP && !dlEmbed() && !(opts && opts.replace) && !calm && !merge && (step || dlKey(h)!==dlKey(location.hash));
+    const url = h || (location.pathname + location.search);
+    try{
+      if(push){
+        // the step being left keeps where the page was scrolled to (Back comes back there)
+        const y = Date.now() - DL_Y_AT < 60 ? DL_Y : Math.round(window.scrollY || 0);       // (a screen change scrolls to the top first: showView kept it)
+        history.replaceState(Object.assign({}, history.state || {}, { y }), '');
+        history.pushState(dlState({ pv:(history.state && history.state.v) || null }), '', url);
+        DL_LASTPUSH = Date.now();
+        if(history.scrollRestoration!=='manual') history.scrollRestoration = 'manual';       // Back's scroll is ours (dlApply)
+      } else history.replaceState(dlState(history.state), '', url);
+    }catch(e){}
+    DL_HERE = location.href;
+  }
+  // a step's own record: its screen (v), Game History's tab there (gv: a bare #history is the Games tab, or the tab you
+  // were on last for a link of your own), the screen it was opened from (pv: an in-app back button goes Back to it)
+  function dlState(base){
+    const o = Object.assign({}, base || {}, { ca:1, v:currentView });
+    try{ if(currentView==='history') o.gv = GH_UI.view; else delete o.gv; }catch(e){}
+    return o;
+  }
+  // an in-app back button (data-nav) whose screen is the step before: Back itself (its tab and scroll come back with it)
+  function dlBackTo(v){
+    if(dlEmbed() || DL_BOOT || DL_POP) return false;
+    const s = history.state;
+    if(!s || !s.ca || s.pv!==v) return false;
+    let live = false;
+    try{ live = currentView==='play-online' && !!roundOl && roundOl.phase==='live'; }catch(e){}
+    if(live) return false;              // a game on: the button leaves as it always has (Back would only warn)
+    history.back();
+    return true;
+  }
+  // a game in the review: its own address (Lichess's 8-character id, or chess.com's cc-<number>), at its move (a side
+  // line: the move it left the game at; a side line not saved yet isn't played again by a reload)
+  function dlGameOk(g){ return !!(g && !g._puzzle && !g._practice && !g._model && /^(cc-\d{1,20}|\w{8})$/.test(String(g.id || ''))); }
+  function dlGameHash(g, ply){ return '#game/'+String(g.id)+(ply > 0 ? '?ply='+ply : ''); }
+  function dlGameMoveSoon(){
+    clearTimeout(DL_MOVE_T);
+    DL_MOVE_T = setTimeout(()=>{        // (Safari takes 100 address writes in 10 s: a held arrow key writes once it stops)
+      const S = typeof HV_STATE!=='undefined' ? HV_STATE : null;
+      if(currentView!=='play-history' || !S || !dlGameOk(S.game)) return;
+      const b = hvBranchBase(S.cur), h = dlGameHash(S.game, b ? b.ply || 0 : 0);
+      if(dlKey(h)===dlKey(location.hash)) dlWrite(h, { replace:true });
+    }, 350);
+  }
+  // all of the games are in (Lichess's list to its end or cap, chess.com's months), or nothing more is coming
+  function dlGamesIn(){
+    try{
+      const li = !GH_STATE.loading && (GH_STATE.exhausted || GH_STATE.capped || !!GH_STATE.error || !ghMe());
+      const cs = ghCcUp() ? ccState() : 'off', cc = cs==='off' || cs==='blocked' || cs==='error' || cs==='offline' || (cs==='ready' && ccFinal());
+      return li && cc;
+    }catch(e){ return false; }
+  }
+  // #game/<id>?ply=N: Game History comes up (its games load), then the game opens at that move. A tap or key before it
+  // does means you've moved on: the wait stops there.
+  async function dlOpenGame(id, params){
+    const tok = ++DL_GAME_TOK, ply = Math.max(0, parseInt(params.get('ply'), 10) || 0), okId = /^(cc-\d{1,20}|\w{8})$/.test(id);
+    if(okId && currentView==='play-history' && typeof HV_STATE!=='undefined' && HV_STATE && HV_STATE.game && String(HV_STATE.game.id)===id){
+      const n = hvNodeFromRef({ ply }); if(n) hvGoNode(n); return true;         // the game on the board already: its move
+    }
+    if(okId){
+      DL_GAMEWAIT = true;            // Game History's own writes wait: the address keeps naming the game (a second reload, too)
+      try{ history.replaceState(dlState(history.state), '', '#game/'+id+(ply > 0 ? '?ply='+ply : '')); }catch(e){}
+    }
+    if(currentView!=='history' && currentView!=='play-history'){ const c = document.getElementById('card-history'); if(c) c.click(); }
+    const stop = ()=>{
+      if(tok!==DL_GAME_TOK) return;
+      DL_GAME_TOK++; DL_GAMEWAIT = false; DL_POP = false; DL_BOOT = false;
+      if(currentView==='history'){ const q = ghViewParams().toString(); dlWrite('#history'+(q ? '?'+q : ''), { replace:true }); }      // where you are, not the game
+    };
+    document.addEventListener('pointerdown', stop, true);
+    document.addEventListener('keydown', stop, true);
+    try{
+      for(let i = 0; okId && i < 360 && tok===DL_GAME_TOK; i++){              // up to about 90 s of loading
+        let g = null;
+        try{ g = ghBaseList('all').find(x=> String(x.id)===id) || null; }catch(e){}
+        if(g){ await ghOpenGame(g, ply ? { at:{ ply } } : {}); return tok===DL_GAME_TOK; }
+        if(i > 4 && dlGamesIn()) break;
+        await new Promise(r=> setTimeout(r, 250));
+      }
+      if(tok===DL_GAME_TOK){
+        nbToast('That game isn\u2019t among the games loaded here.');
+        if(currentView!=='history'){ const c = document.getElementById('card-history'); if(c) c.click(); }
+      }
+      return false;
+    } finally {
+      if(tok===DL_GAME_TOK) DL_GAMEWAIT = false;
+      document.removeEventListener('pointerdown', stop, true);
+      document.removeEventListener('keydown', stop, true);
+    }
+  }
+  // Back, Forward, a reload or a typed address: the page it names, written over nothing; then the scroll it was left at
+  function dlApply(h, state, boot){
+    DL_POP = true;
+    DL_HERE = location.href;
+    const slug = h.split('?')[0];
+    let r = null;
+    try{
+      if(!slug){
+        const v = state && state.v;
+        if(v && views[v] && v.indexOf('play')!==0 && !VIEW_TO_SLUG[v]) showView(v);
+        else if(!boot || currentView!=='menu') showView('menu');        // (starting on home: home is up already)
+      } else {
+        // Game History's Games tab writes a bare #history (its other tabs say view=): a step this page wrote means Games
+        // (a link of your own, from outside, still opens the tab you were on last)
+        if(slug==='history' && state && state.ca && !/[?&]view=/.test(h)) h = 'history?' + (h.indexOf('?') > 0 ? h.slice(h.indexOf('?')+1) + '&' : '') + 'view=' + (state.gv==='games' || !state.gv ? 'games' : state.gv);
+        // Back or Forward onto a screen of this visit: shown as it is (as the in-app back buttons do: its own back pill, its
+        // settings, its period); Game History also takes its tab and page back. A screen not opened yet comes in by its door.
+        const route = DEEP_LINKS[slug], ours = !boot && !!(state && state.ca);
+        const tv = ours && route ? (state.v && views[state.v] && state.v.indexOf('play')!==0 ? state.v : route.view) : null;
+        if(tv && DL_SEEN.has(tv)){
+          showView(tv);
+          if(slug==='history'){ const i = h.indexOf('?'); route.applyParams(new URLSearchParams(i < 0 ? '' : h.slice(i+1))); }
+        } else r = openDeepLink(h, { showOnly:ours });
+      }
+    }catch(e){}
+    const done = ()=>{
+      const gameGone = slug.indexOf('game/')===0 && currentView!=='play-history';
+      DL_POP = false; DL_BOOT = false;
+      DL_CALM = Date.now(); DL_HERE = location.href;
+      if(!dlEmbed()) try{ history.replaceState(dlState(history.state), ''); }catch(e){}
+      if(gameGone && currentView==='history'){ const q = ghViewParams().toString(); dlWrite('#history'+(q ? '?'+q : ''), { replace:true }); }      // the game wasn't found: the address says where you are
+      const y = state && state.y;
+      if(y > 0 && !boot){
+        const at = Date.now();
+        [0, 120, 400, 900].forEach(ms=> setTimeout(()=>{
+          if(DL_INPUT > at) return;          // you've scrolled or tapped since: yours wins
+          if(Math.abs((window.scrollY || 0) - y) > 4 && document.documentElement.scrollHeight >= y + window.innerHeight * .5) window.scrollTo(0, y);
+        }, ms));
+      }
+    };
+    if(r && typeof r.then==='function') return r.then(done, done);        // a game: Game History first, the game when it's in
+    done();
+    return null;
+  }
   function dlSyncHash(slug, withStart){
-    if(!slug){ if(location.hash){ try{ history.replaceState(null, '', location.pathname+location.search); }catch(e){} } return; }
+    if(!slug){ dlWrite(''); return; }
     const route = DEEP_LINKS[slug];
     const params = route ? (route.getParams ? route.getParams() : dlCurrentParamsForRoute(route)) : new URLSearchParams();
     if(withStart) params.set('start','1');
@@ -16950,14 +17116,18 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     // the same address: nothing to write (Safari allows 100 replaceState calls per 10 s, then throws; a write after a
     // redraw also forces the browser to restyle the page there and then)
     if(location.hash===h) return;
-    try{ history.replaceState(null, '', h); }catch(e){}
+    dlWrite(h);
   }
   // showView('menu') below immediately rewrites the address bar, wiping any
   // incoming #hash before the page-bottom deep-link handler ever runs -- so
   // grab it now, while it's still there.
   const initialHash = decodeURIComponent(location.hash.slice(1));
+  const initialState = (()=>{ try{ return history.state; }catch(e){ return null; } })();      // (before the first write tags it)
 
   function showView(name){
+    const prevView = currentView;
+    DL_SEEN.add(name);
+    DL_Y = Math.round(window.scrollY || 0); DL_Y_AT = Date.now();        // the page being left: where it was scrolled to (dlWrite)
     // Game History opened on Analytics: Your record on 24 hours (gaRecReset; nothing while the page is still starting)
     if(name==='history' && currentView!=='history') try{ if(GH_UI.view==='analytics') gaRecReset(); }catch(e){}
     if(name!=='history' && currentView==='history') try{ GA_REC.keep = false; }catch(e){}        // (Game History left: opened afresh)
@@ -16980,6 +17150,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     // "entry" views. A play-* sub-state isn't something you'd want to land
     // back on directly (mid-drill state isn't reconstructed from a link).
     if(!isPlay) dlSyncHash(VIEW_TO_SLUG[name]);
+    else if(name!=='play-history' && name!==prevView && String(prevView).indexOf('play')!==0) dlWrite(location.hash, { step:true });   // a board over the page: Back comes back to the page (a game in the review: its own address, hvOpen)
     if(name==='saved') spLibraryShown();     // name first: never touches the library before it exists
     if(name==='history') ghShown();          // loads (first visit) and draws Game History
     // Puzzle History (all bail until its block has run: boot shows the menu first).
@@ -16999,7 +17170,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   showView('menu');
   document.querySelectorAll('[data-nav]').forEach(btn=>{
-    btn.addEventListener('click', ()=> showView(btn.dataset.nav));
+    btn.addEventListener('click', ()=>{ if(!dlBackTo(btn.dataset.nav)) showView(btn.dataset.nav); });
   });
   // Live-update the address bar as settings change by hand on a setup
   // screen, and stamp &start=1 on when a run actually begins -- so
@@ -60426,6 +60597,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(hvPeekAny) hvPeekDrop(S, node);          // off a letter card link's scratch line: dropped
     const prev = S.cur;
     S.cur = node;
+    dlGameMoveSoon();
     hvCcStep = !!(opts && opts.sound); hvCcRep = !!(opts && opts.rep);
     hvSelected = null;
     if(hvPromoOpen) hvRemovePromo();
@@ -64888,7 +65060,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     // Show the view first: leaving another play view runs its leave hooks
     // (ours included) before this game's state exists.
+    const dlWas = currentView;
     if(currentView!=='play-history') showView('play-history');
+    if(dlGameOk(game)) dlWrite(dlGameHash(game, opts.at && opts.at.ply > 0 ? opts.at.ply : 0));
+    else if(dlWas!=='play-history' && String(dlWas).indexOf('play')!==0) dlWrite(location.hash, { step:true });
     dzWho(game, username);
     const tree = hvTreeFor(game);
     const knowMe = !!(game._me || username);
@@ -80538,7 +80713,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const n = document.getElementById('ph-notice'); n.textContent = ''; n.hidden = true;
     }catch(e){}
     spPlayQueue([id], 0, label || 'Puzzle history', { home:'puzzle-history', firstTry: phFirstTry(phFind(id)) });
-    try{ history.replaceState(null, '', '#puzzle/'+id); }catch(e){}   // the address bar is the share link; a reload replays it
+    dlWrite('#puzzle/'+id, { replace:true });   // the address bar is the share link; a reload replays it (the board's own step, showView)
   }
   function phFirstTry(row){ return row && row.out ? (row.out==='solved' ? 'solved' : 'missed') : null; }
   function phEntry(id){ const r = phFind(id); return (r && r.e) || phFetched.get(id) || null; }
@@ -83689,7 +83864,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // `?param=value&...start=1` suffix pre-fills that drill's own settings
   // rows the same way (see the DEEP_LINKS/dlApply* block near showView)
   // and, for drills that allow it, clicks the real Start button too.
-  function openDeepLink(hash){
+  function openDeepLink(hash, opts){
     const hashIdx = hash.indexOf('?');
     const slug = hashIdx===-1 ? hash : hash.slice(0, hashIdx);
     const params = new URLSearchParams(hashIdx===-1 ? '' : hash.slice(hashIdx+1));
@@ -83701,6 +83876,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(params.get('cc')==='1') ccOpenSettings();
       return;
     }
+    // #game/<id>?ply=N: a game of yours in the review at that move (a reload, Back, Forward)
+    if(slug.indexOf('game/')===0) return dlOpenGame(slug.slice(5), params);
     // #puzzle/<id>: one Lichess puzzle as practice (never reported, so it
     // works the same with or without a token). The cut at "?" above keeps
     // #puzzle?theme=...&start=1 on the Puzzles route.
@@ -83717,6 +83894,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const btn = document.getElementById(route.card);
     if(!btn) return;
     btn.click();
+    // Back or Forward onto a settings screen (a drill, Puzzles, Play): the screen as it is now; a link or a reload sets it
+    if(opts && opts.showOnly && !route.applyParams && (route.fields || []).length) return;
     if(route.applyParams) route.applyParams(params);
     else dlApplyFields(route, params);
     if(route.startBtn && params.get('start')==='1'){
@@ -83730,9 +83909,29 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     // already reflects reality, including any field this link left
     // unspecified (shown at its real current value, not just omitted).
   }
-  openDeepLink(initialHash);
+  dlApply(initialHash, initialState, true);         // the address the page opened with (a reload: the same page), written over nothing
   if(pdbReady) pdbRunResume();          // a RATED run started again by a reload: its setup values come back after (PUZZLE DASHBOARD)
-  window.addEventListener('hashchange', ()=> openDeepLink(decodeURIComponent(location.hash.slice(1))));
+  window.addEventListener('hashchange', (e)=>{
+    if(dlEmbed()){ openDeepLink(decodeURIComponent(location.hash.slice(1))); return; }
+    // Back/Forward's popstate (just before) applied it already, and may have tidied the address since
+    if(e.newURL===DL_POP_HREF || e.newURL!==location.href){ if(e.newURL===DL_POP_HREF) DL_POP_HREF = null; return; }
+    dlApply(decodeURIComponent(location.hash.slice(1)), history.state);
+  });
+  window.addEventListener('popstate', (e)=>{
+    if(dlEmbed()) return;
+    DL_POP_HREF = location.href;           // (a step at the same address as the page under it, a board, is a step all the same)
+    // a game on (Play Online, a bot): the first Back only says how to leave it; the game goes on at Lichess either way
+    let live = false;
+    try{ live = currentView==='play-online' && !!roundOl && roundOl.phase==='live'; }catch(err){}
+    if(live && Date.now() > DL_OL_ARMED){
+      DL_OL_ARMED = Date.now() + 8000;
+      try{ history.pushState(dlState({ pv:(e.state && e.state.v) || null }), '', DL_HERE); }catch(err){}
+      DL_HERE = location.href;
+      nbToast('Your game is still on. Press Back again to leave it (it keeps going on Lichess).');
+      return;
+    }
+    dlApply(decodeURIComponent(location.hash.slice(1)), e.state);
+  });
   // Challenges: home's option names fitted, then the first look a moment after boot (every 20 s from there, chRefresh)
   if(chReady){ pdFit(); setTimeout(()=> chRefresh(currentView==='challenges'), 1500); }
 
