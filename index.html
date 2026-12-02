@@ -5420,6 +5420,38 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     #ps-page-body .pl-grid{ grid-template-columns:minmax(0, 1fr); grid-template-areas:'list' 'kp' 'dt'; grid-template-rows:none; }
     #ps-page-body .pl-list{ display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); }
   }
+  /* the same on an iPad on its side (2026-12-01, the user after seeing it on the Mac: "do something similar for iPad ... that layout is
+     much more helpful to study"). From a 1172px window (where the Info box's tab comes in from the left in place of the Info button)
+     to 1439px, while a structure's page is open, the column takes the window less 52px each side: its edge 16px clear of the Home
+     and Settings buttons and 40px of the Info tab (with the Info button at the top instead, Settings > Info box: From the bottom,
+     96px each side as on the Mac). Beside the open drawer: its usual 880px, as before. The page lays out by its own width (its own
+     container, ps-pad: the Mac's rules above never apply here), from 940px: a narrower left column, fitted to the width (300 to
+     360px: a 1180px iPad about 320, a 13-inch 360), Plans and the other sections on the right, How you play it below in the same two
+     columns; the plans above the picked plan's card until the right column has the Mac's room for them side by side (760px).
+     1024px (the 12.9 and 13-inch upright, an older iPad on its side), 820 and 834px iPads and every phone: unchanged */
+  @media (min-width:1172px) and (max-width:1439.98px){
+    #ib-fab[hidden] ~ .wrap:has(#view-history.active.is-ghp.is-psp){ max-width:max(880px, calc(100vw - var(--ib-px) - 104px)); }
+    #ib-fab:not([hidden]) ~ .wrap:has(#view-history.active.is-ghp.is-psp){ max-width:max(880px, calc(100vw - var(--ib-px) - 192px)); }
+    #view-history.is-psp #ps-page{ container:ps-pad / inline-size; }
+  }
+  @container ps-pad (min-width:940px){
+    #ps-page-body{ display:grid; grid-template-columns:minmax(0, clamp(300px, 32cqw, 360px)) minmax(0, 1fr); grid-template-rows:auto 1fr; gap:10px 32px; align-items:start; }
+    #ps-page-body > *{ grid-column:1 / -1; }
+    #ps-page-body > .ps-head{ grid-column:1; grid-row:1; }
+    #ps-page-body > .ps-top{ grid-column:1; grid-row:2; grid-template-columns:minmax(0, 1fr); grid-template-rows:none; }
+    #ps-page-body > .ps-top > .ps-brk{ grid-column:1; grid-row:auto; }
+    #ps-page-body > .ps-secs{ grid-column:2; grid-row:1 / span 2; margin-top:0; }
+    #ps-mine-b{ display:grid; grid-template-columns:minmax(0, clamp(300px, 32cqw, 360px)) minmax(0, 1fr); grid-template-rows:repeat(7, auto) 1fr; gap:0 32px; align-items:start; }
+    #ps-mine-b > *{ grid-column:1; }
+    #ps-mine-b > * + *{ margin-top:10px; }
+    #ps-mine-b > .ps-bh2{ margin-top:16px; }
+    #ps-mine-b > .ps-split{ grid-template-columns:minmax(0, 1fr); }
+    #ps-mine-b > .ps-gx{ grid-column:2; grid-row:1 / -1; margin-top:0; }
+  }
+  @container ps-pad (min-width:940px) and (max-width:1151.98px){
+    #ps-page-body .pl-grid{ grid-template-columns:minmax(0, 1fr); grid-template-areas:'list' 'kp' 'dt'; grid-template-rows:none; }
+    #ps-page-body .pl-list{ display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); }
+  }
   /* your own numbers (psn*): Your structures and, on a structure's page, your games in it */
   .ps-view{ margin:0; }
   .ps-g-sp{ flex:1 1 100%; }
