@@ -11798,6 +11798,17 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   <!-- ============ PLAY (2026-10-31; the logo and home's 00 card open it since 2026-11-03): where to go, five
        doors; the buttons keep their ids (deep links click them) ============ -->
   <section class="view" id="view-hub">
+    <!-- a game still on at Lichess (checkNowPlaying): Return to game here too, where Back and a reload land (2026-12-02) -->
+    <div class="resume-game-banner" data-resume style="display:none;">
+      <div class="resume-game-info">
+        <span class="live-dot"></span>
+        <div>
+          <div class="resume-game-title">Game in progress</div>
+          <div class="resume-game-detail" data-resume-detail>&#8212;</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" data-resume-go>Return to game</button>
+    </div>
     <div class="panel hub-panel">
       <div class="eyebrow">Chess Arcade</div>
       <h1 class="title" style="font-size:26px;">Play</h1>
@@ -14501,6 +14512,17 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   <!-- ============ SETUP: PLAY ONLINE ============ -->
   <section class="view" id="view-setup-online">
     <button class="back-link" data-nav="menu">&larr; All drills</button>
+    <!-- a game still on at Lichess (checkNowPlaying): Return to game here too, where Back and a reload land (2026-12-02) -->
+    <div class="resume-game-banner" data-resume style="display:none;">
+      <div class="resume-game-info">
+        <span class="live-dot"></span>
+        <div>
+          <div class="resume-game-title">Game in progress</div>
+          <div class="resume-game-detail" data-resume-detail>&#8212;</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" data-resume-go>Return to game</button>
+    </div>
     <div class="panel">
       <div>
         <div class="eyebrow">Play Online</div>
@@ -17164,7 +17186,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     // landing here mid-game (home button, a back-link) and a game having
     // just ended while it was showing. See lichessResumeReady's own
     // comment above for why this can't just run unconditionally.
-    if(name==='menu' && lichessResumeReady) checkNowPlaying();
+    if((name==='menu' || name==='setup-online' || name==='hub') && lichessResumeReady) checkNowPlaying();      // (Play Online and Play: where Back and a reload land)
     // Challenges: the list is looked at again on home, Play and Challenges; the banner follows the screen
     if(chReady) chOnView(name);
   }
@@ -31653,14 +31675,17 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function renderResumeBanner(){
     const banner = document.getElementById('resume-game-banner');
     if(!banner) return;
-    if(!nowPlayingGame){ banner.style.display = 'none'; return; }
+    const more = [...document.querySelectorAll('[data-resume]')];          // Play Online's and Play's own (2026-12-02)
+    if(!nowPlayingGame){ banner.style.display = 'none'; more.forEach(b=> b.style.display = 'none'); return; }
     const g = nowPlayingGame;
     const oppName = (g.opponent && g.opponent.username) || 'Opponent';
     const color = g.color === 'black' ? 'Black' : 'White';
     const speed = g.speed ? (g.speed.charAt(0).toUpperCase()+g.speed.slice(1)) : '';
     document.getElementById('resume-game-detail').textContent =
       'vs. '+oppName+' \u00b7 '+color+(speed ? ' \u00b7 '+speed : '');
+    document.querySelectorAll('[data-resume-detail]').forEach(e=> e.textContent = document.getElementById('resume-game-detail').textContent);
     banner.style.display = 'flex';
+    more.forEach(b=> b.style.display = 'flex');
   }
   function olResumeGame(gameId, color, source){
     const gen = ++olGeneration;
@@ -31687,6 +31712,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   document.getElementById('resume-game-btn').addEventListener('click', ()=>{
     if(nowPlayingGame) olResumeGame(nowPlayingGame.gameId, nowPlayingGame.color, nowPlayingGame.source);
   });
+  document.querySelectorAll('[data-resume-go]').forEach(b=> b.addEventListener('click', ()=>{
+    if(nowPlayingGame) olResumeGame(nowPlayingGame.gameId, nowPlayingGame.color, nowPlayingGame.source);
+  }));
   lichessResumeReady = true;
 
   document.getElementById('start-online-seek').addEventListener('click', ()=>{
@@ -83921,6 +83949,15 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(dlEmbed()) return;
     DL_POP_HREF = location.href;           // (a step at the same address as the page under it, a board, is a step all the same)
     // a game on (Play Online, a bot): the first Back only says how to leave it; the game goes on at Lichess either way
+    // Forward (or Back) onto the step of a game left while it was on, and Lichess said lately it still is: back into it
+    let back = null;
+    try{ back = e.state && e.state.v==='play-online' && currentView!=='play-online' && nowPlayingGame && olPlayableHere(nowPlayingGame) && Date.now() - nowPlayingAt < 120000 ? nowPlayingGame : null; }catch(err){}
+    if(back){
+      DL_POP = true;
+      try{ olResumeGame(back.gameId, back.color, back.source); }catch(err){}
+      finally{ DL_POP = false; DL_HERE = location.href; }
+      return;
+    }
     let live = false;
     try{ live = currentView==='play-online' && !!roundOl && roundOl.phase==='live'; }catch(err){}
     if(live && Date.now() > DL_OL_ARMED){
