@@ -5452,6 +5452,27 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     #ps-page-body .pl-grid{ grid-template-columns:minmax(0, 1fr); grid-template-areas:'list' 'kp' 'dt'; grid-template-rows:none; }
     #ps-page-body .pl-list{ display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); }
   }
+  /* Analytics on a wide screen and an iPad on its side (2026-12-01, the user: "Can we also widen out the analytics page a little bit
+     more ... make the changes happen for iPad as well?"): the structure page's column above, its breakpoints and clearances - from a
+     1440px window the window less 96px each side, up to 1600px; 1172-1439px less 52px each side (96 with the Info button at the top);
+     beside the open drawer what is left less the same - never less than Analytics' usual 1180px (so 1180-1283px windows, the 11-inch
+     iPads on their side, and the open drawer keep today's column). Only while the cards are on screen (the Chess.com tab's setup card
+     keeps its width). The cards stay in the user's order and in two columns, as today, until the tab has 1400px (a 1632px window and
+     up): then three tracks, each pair side by side in one row (the card with the charts or the table on two tracks, its partner on
+     one: never narrower than a 960px window's half card), the wide cards across; nothing moves in the page, so reading and Tab order
+     are the cards' own. Blunder Forensics keeps two columns. 1024px, upright iPads and phones unchanged */
+  @media (min-width:1440px){
+    .wrap:has(#view-history.active.is-gha #ga:not([hidden])){ max-width:max(1180px, min(1600px, calc(100vw - var(--ib-px) - 192px))); }
+    #view-history.is-gha #ga{ container:ga-page / inline-size; }
+  }
+  @media (min-width:1172px) and (max-width:1439.98px){
+    #ib-fab[hidden] ~ .wrap:has(#view-history.active.is-gha #ga:not([hidden])){ max-width:max(1180px, calc(100vw - var(--ib-px) - 104px)); }
+    #ib-fab:not([hidden]) ~ .wrap:has(#view-history.active.is-gha #ga:not([hidden])){ max-width:max(1180px, calc(100vw - var(--ib-px) - 192px)); }
+  }
+  @container ga-page (min-width:1400px){
+    #ga-body:not(:has(> .ga-bfc)){ grid-template-columns:repeat(3, minmax(0, 1fr)); }
+    #ga-body > :is(#ga-opp, #ga-clk, #ga-acc, #ga-mate){ grid-column:span 2; }
+  }
   /* your own numbers (psn*): Your structures and, on a structure's page, your games in it */
   .ps-view{ margin:0; }
   .ps-g-sp{ flex:1 1 100%; }
