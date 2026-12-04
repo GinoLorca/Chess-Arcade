@@ -5473,6 +5473,18 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     #ga-body:not(:has(> .ga-bfc)){ grid-template-columns:repeat(3, minmax(0, 1fr)); }
     #ga-body > :is(#ga-opp, #ga-clk, #ga-acc, #ga-mate){ grid-column:span 2; }
   }
+  /* Game History's Games (list and Boards), CLAMP, Tactics and Groups on a laptop, a Mac and an iPad (2026-12-03, the user: "it's
+     still laid out like it would be on mobile ... do the same thing as we did for analytics"): Analytics' column. 1180px from a
+     960px window (as Openings and Puzzles), then Analytics' widths: from a 1440px window the window less 96px each side, up to
+     1600px; 1172-1439px less 52px each side (96 with the Info button at the top). The rows and the filters take the room as they
+     are (the opponent and opening columns widen, the boards grid fits more), nothing moves. Phones and upright 11-inch iPads keep
+     theirs (the window is narrower than 880px there); Positions keeps its own */
+  @media (min-width:960px){ .wrap:has(#view-history.active:not(.is-gho):not(.is-gha):not(.is-ghz):not(.is-ghp)){ max-width:1180px; } }
+  @media (min-width:1440px){ .wrap:has(#view-history.active:not(.is-gho):not(.is-gha):not(.is-ghz):not(.is-ghp)){ max-width:max(1180px, min(1600px, calc(100vw - var(--ib-px) - 192px))); } }
+  @media (min-width:1172px) and (max-width:1439.98px){
+    #ib-fab[hidden] ~ .wrap:has(#view-history.active:not(.is-gho):not(.is-gha):not(.is-ghz):not(.is-ghp)){ max-width:max(1180px, calc(100vw - var(--ib-px) - 104px)); }
+    #ib-fab:not([hidden]) ~ .wrap:has(#view-history.active:not(.is-gho):not(.is-gha):not(.is-ghz):not(.is-ghp)){ max-width:max(1180px, calc(100vw - var(--ib-px) - 192px)); }
+  }
   /* your own numbers (psn*): Your structures and, on a structure's page, your games in it */
   .ps-view{ margin:0; }
   .ps-g-sp{ flex:1 1 100%; }
@@ -82215,7 +82227,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(calm){ box.classList.add('is-still'); sTab.classList.add('is-still'); }
       fab.hidden = !S || W > 0; sTab.hidden = !W; rvw.hidden = !(S && S.rv);
       const vh = $('view-history').classList;
-      fab.classList.toggle('in-rv', !!(S && S.rv)); fab.classList.toggle('is-wide', vh.contains('is-gho') || vh.contains('is-gha') || vh.contains('is-ghz'));
+      fab.classList.toggle('in-rv', !!(S && S.rv)); fab.classList.toggle('is-wide', vh.contains('is-gho') || vh.contains('is-gha') || vh.contains('is-ghz') || !vh.contains('is-ghp'));     // (every tab but Positions is wide since 2026-12-03)
       [fab, rv, sTab].forEach(b=>{ const x = on ? 'true' : 'false'; if(b.getAttribute('aria-expanded')!==x) b.setAttribute('aria-expanded', x); });
       atShow();
       if(W) stick(W);
