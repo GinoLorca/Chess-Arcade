@@ -5278,11 +5278,19 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   /* a finger's target (44px) on a touch screen, with nothing in the line moving: the padding is taken back by the margins, the tint stays on the word */
   @media (pointer:coarse){ .ps-ref{ padding:12px 13px; margin:0 -13px; background-clip:content-box; } }
   .ps-rleg{ margin-top:10px; font-size:12.5px; line-height:1.45; color:var(--ink-soft); }
+  /* your own arrows (2026-12-06): Draw on, a finger draws instead of scrolling; Draw and Clear sit beside Flip */
+  .ps-board{ -webkit-user-select:none; user-select:none; }
+  .ps-board.is-pen{ touch-action:none; cursor:crosshair; }
+  .ps-ghost{ pointer-events:none; }
+  .ps-drw{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-top:8px; }
+  .ps-pen[aria-pressed="true"]{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  .ps-rleg-draw{ margin-top:6px; }
+  @media (pointer:coarse){ .ps-pen, .ps-clr{ min-height:44px; min-width:44px; } }
   .ps-rleg-t{ margin:0; }
   .ps-rleg-row{ display:flex; flex-wrap:wrap; gap:4px 12px; margin:6px 0; color:var(--ink); }
   .ps-rleg-row span{ display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
   .ps-rleg-row i{ width:11px; height:11px; border-radius:2px; background:var(--rc); box-shadow:0 0 0 1px var(--line); }
-  .btn.ps-flip, .btn.ps-px-b{ padding:7px 14px; font-size:12.5px; }
+  .btn.ps-flip, .btn.ps-px-b, .btn.ps-pen, .btn.ps-clr{ padding:7px 14px; font-size:12.5px; }
   .ghv-chips.ps-ori .toggle{ flex:1 1 150px; min-width:0; white-space:normal; text-align:left; line-height:1.3; }
   .ps-keys{ display:flex; flex-direction:column; gap:4px; }
   .ps-marks{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; }
@@ -38014,6 +38022,81 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     PS_UI.refs = null;
     if(draw) psBoard();
   }
+  // ---- your own arrows on the board (2026-12-06, the user: "I can just draw arrows on the board itself, even if it's just for
+  // calculation or demonstration or visualization"): right-click and drag (any time), or press Draw and drag with a finger
+  // or the mouse (an iPad; or the app's Click to draw setting); right-click or tap a square to mark it; the same again takes
+  // it off. The Sequential colors in the order you draw (1st green, 2nd yellow ...), over whatever the board shows. Kept
+  // through Flip and Pawns only / Typical position; Clear, or another structure, takes them off. Nothing is saved.
+  function psDrawMarks(){
+    const D = PS_UI.draw || [], a = [], q = [];
+    D.forEach((d, i)=>{ const c = PS_RCODES[i % PS_RCODES.length]; if(d.s) q.push({ s:d.s, c }); else a.push({ f:d.f, t:d.t, c }); });
+    return { a, q };
+  }
+  function psSqAt(bd, x, y){
+    const g = bd.querySelector('.nb-board');
+    if(!g) return '';
+    const r = g.getBoundingClientRect();
+    if(x < r.left || y < r.top || x >= r.right || y >= r.bottom) return '';
+    const col = Math.floor((x - r.left) / r.width * 8), row = Math.floor((y - r.top) / r.height * 8), flip = psBottom()==='black';
+    return 'abcdefgh'.charAt(flip ? 7 - col : col) + (flip ? row + 1 : 8 - row);
+  }
+  // the arrow (or square) on its way, in the color it will take
+  function psDrawGhost(bd, f, t){
+    const w = bd.querySelector('.nb-board-wrap');
+    let svg = bd.querySelector('.ps-ghost');
+    if(!f){ if(svg) svg.remove(); return; }
+    if(!w) return;
+    if(!svg){ svg = document.createElementNS(ARROW_SVG_NS, 'svg'); svg.setAttribute('class', 'nb-board-svg ps-ghost'); svg.setAttribute('viewBox', '0 0 8 8'); svg.setAttribute('aria-hidden', 'true'); w.appendChild(svg); }
+    svg.textContent = '';
+    const flip = psBottom()==='black', at = (s)=>{ const c = 'abcdefgh'.indexOf(s.charAt(0)), r = Number(s.charAt(1)) - 1; return { x:(flip ? 7 - c : c) + 0.5, y:(flip ? r : 7 - r) + 0.5, r, c }; };
+    const col = NB_CODES[PS_RCODES[(PS_UI.draw || []).length % PS_RCODES.length]], A = at(f);
+    if(f===t){
+      const e = document.createElementNS(ARROW_SVG_NS, 'rect');
+      [['x', A.x - 0.46], ['y', A.y - 0.46], ['width', 0.92], ['height', 0.92], ['fill', 'none'], ['stroke', col], ['stroke-width', '.08'], ['opacity', '.8']].forEach(k=> e.setAttribute(k[0], k[1]));
+      svg.appendChild(e);
+      return;
+    }
+    const Z = at(t), sh = annoArrowShape(A.x, A.y, Z.x, Z.y, Z.r - A.r, Z.c - A.c, 1);
+    if(sh){ const g = annoArrowG(sh, col, { shaft:ARROW_SHAFT, halo:null, op:0.5, units:true }); svg.appendChild(g); }
+  }
+  function psDrawToggle(f, t){
+    const D = PS_UI.draw || (PS_UI.draw = []);
+    const i = D.findIndex(d=> f===t ? d.s===f : d.f===f && d.t===t);
+    if(i >= 0) D.splice(i, 1); else D.push(f===t ? { s:f } : { f, t });
+    psBoard();
+  }
+  function psDrawClear(){ PS_UI.draw = []; psBoard(); const p = document.getElementById('ps-pen'); if(p) p.focus(); }
+  function psPen(on){
+    PS_UI.pen = !!on;
+    const b = document.getElementById('ps-pen'), bd = document.getElementById('ps-board');
+    if(b) b.setAttribute('aria-pressed', PS_UI.pen ? 'true' : 'false');
+    if(bd) bd.classList.toggle('is-pen', PS_UI.pen || hvCdSet());
+  }
+  function psDrawWire(bd){
+    let from = '', pid = null;
+    bd.classList.toggle('is-pen', !!PS_UI.pen || hvCdSet());
+    bd.addEventListener('contextmenu', e=> e.preventDefault());
+    bd.addEventListener('pointerdown', e=>{
+      const left = e.button===0, right = e.button===2;
+      if(!(right || (left && (PS_UI.pen || hvCdSet())))) return;
+      const s = psSqAt(bd, e.clientX, e.clientY);
+      if(!s) return;
+      from = s; pid = e.pointerId;
+      e.preventDefault();
+      try{ bd.setPointerCapture(pid); }catch(err){}
+      psDrawGhost(bd, s, s);
+    });
+    bd.addEventListener('pointermove', e=>{ if(e.pointerId!==pid || !from) return; psDrawGhost(bd, from, psSqAt(bd, e.clientX, e.clientY) || from); });
+    const end = (e)=>{
+      if(e.pointerId!==pid || !from) return;
+      const f = from, t = psSqAt(bd, e.clientX, e.clientY);
+      from = ''; pid = null; psDrawGhost(bd, null);
+      if(e.type==='pointercancel' || !t) return;
+      psDrawToggle(f, t);
+    };
+    bd.addEventListener('pointerup', end);
+    bd.addEventListener('pointercancel', end);
+  }
   // the legend under the board (shown once the page has a button)
   function psRefLegend(){
     const lg = ghEl('div', 'ps-rleg'); lg.id = 'ps-rleg'; lg.hidden = true;
@@ -38027,6 +38110,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     });
     lg.appendChild(row);
     lg.appendChild(ghEl('p', 'ps-rleg-t', 'Tap it again to take it off; the board\u2019s own arrows come back.'));
+    lg.appendChild(ghEl('p', 'ps-rleg-t ps-rleg-draw', 'Draw your own: right-click and drag on the board (or press Draw, then drag with a finger or the mouse); right-click or tap a square to mark it. They take the same colors in the order you draw; Clear takes them off.'));
     return lg;
   }
   function psBtn(cls, text){ const b = ghEl('button', cls, text); b.type = 'button'; return b; }
@@ -38225,14 +38309,23 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     top.appendChild(L); top.appendChild(R); top.appendChild(low);
     body.appendChild(top);
     const bd = ghEl('div', 'ps-board'); bd.id = 'ps-board';
+    PS_UI.draw = [];
+    psDrawWire(bd);              // your own arrows (2026-12-06)
     L.appendChild(bd);
     const ctl = ghEl('div', 'ps-ctl'), mode = ghEl('div', 'toggle-row ghv-chips');
     mode.setAttribute('role', 'group'); mode.setAttribute('aria-label', 'What the board shows');
     [['pawns', 'Pawns only'], ['pos', 'Typical position']].forEach(x=>{ const b = psBtn('toggle', x[1]); b.dataset.mode = x[0]; b.dataset.fid = 'ps-mode-'+x[0]; mode.appendChild(b); });
     ctl.appendChild(mode);
     const fl = psBtn('btn btn-ghost ps-flip', 'Flip'); fl.id = 'ps-flip'; fl.dataset.fid = 'ps-flip'; fl.setAttribute('aria-label', 'Flip the board');
+    const pen = psBtn('btn btn-ghost ps-pen', 'Draw'); pen.id = 'ps-pen'; pen.dataset.fid = 'ps-pen';
+    pen.setAttribute('aria-pressed', PS_UI.pen ? 'true' : 'false'); pen.setAttribute('aria-label', 'Draw arrows on the board with a finger or the mouse');
+    pen.addEventListener('click', ()=> psPen(!PS_UI.pen));
+    const clr = psBtn('btn btn-ghost ps-clr', 'Clear'); clr.id = 'ps-clr'; clr.dataset.fid = 'ps-clr'; clr.hidden = true; clr.setAttribute('aria-label', 'Clear your arrows');
+    clr.addEventListener('click', psDrawClear);
     ctl.appendChild(fl);
     L.appendChild(ctl);
+    const drw = ghEl('div', 'ps-drw'); drw.appendChild(pen); drw.appendChild(clr);          // (your arrows: a row of their own under the board's)
+    L.appendChild(drw);
     L.appendChild(psRefLegend());
     if(r.mirror && !r.sym){
       const o = ghEl('div', 'toggle-row ghv-chips ps-ori'); o.id = 'ps-ori';
@@ -38383,15 +38476,17 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     PS_UI.ps = PIECE_SVG;
     const pawns = PS_UI.mode!=='pos', flip = psBottom()==='black', f = pawns ? ghbPawnFen(X.fen) : X.fen;
     const RF = psRefsOn() ? [...PS_UI.refs.on.values()] : null;          // (pressed in the words: only that, 2026-12-06)
-    const bd = nbMiniBoard({ fen:f, flip, arrows:RF ? RF.filter(x=> x.f).map(x=> ({ f:x.f, t:x.t, c:x.c })) : X.B.map(b=> ({ f:b.from, t:b.to, c:b.role==='a' ? 'G' : 'B' })),
-      squares:RF ? RF.filter(x=> x.s).flatMap(x=> x.s.map(s=> ({ s, c:x.c }))) : X.c.k.map(k=> ({ s:psAt(k[0], X.m), c:NB_CODES[k[1]==='a' ? 'G' : 'B'], o:true })), label:'', ply:null, line:null, extra:[] });
+    const A0 = RF ? RF.filter(x=> x.f).map(x=> ({ f:x.f, t:x.t, c:x.c })) : X.B.map(b=> ({ f:b.from, t:b.to, c:b.role==='a' ? 'G' : 'B' })), DM = psDrawMarks();
+    const bd = nbMiniBoard({ fen:f, flip, arrows:A0.concat(DM.a),
+      squares:(RF ? RF.filter(x=> x.s).flatMap(x=> x.s.map(s=> ({ s, c:x.c }))) : X.c.k.map(k=> ({ s:psAt(k[0], X.m), c:NB_CODES[k[1]==='a' ? 'G' : 'B'], o:true }))).concat(DM.q), label:'', ply:null, line:null, extra:[] });
     // the squares' names along the edges
     Array.from(bd.querySelector('.nb-board').children).forEach((sq, i)=>{
       const row = i >> 3, col = i & 7;
       if(col===0) sq.appendChild(ghEl('span', 'ghp-coord r', String(flip ? row + 1 : 8 - row)));
       if(row===7) sq.appendChild(ghEl('span', 'ghp-coord f', 'abcdefgh'.charAt(flip ? 7 - col : col)));
     });
-    Array.from(bd.querySelectorAll('.nb-board-svg > g')).forEach((g, i)=>{ g.dataset.b = String(i); });
+    Array.from(bd.querySelectorAll('.nb-board-svg > g')).forEach((g, i)=>{ if(i < A0.length) g.dataset.b = String(i); else g.dataset.d = '1'; });      // (yours after: never a break's)
+    { const clr = document.getElementById('ps-clr'); if(clr) clr.hidden = !(PS_UI.draw || []).length; }
     const pw = { P:[], p:[] };
     for(let i = 0; i < 64; i++){ const s = 'abcdefgh'.charAt(i % 8)+(Math.floor(i/8) + 1), p = psPieceAt(f, s); if(pw[p]) pw[p].push(s); }
     bd.setAttribute('aria-label', (pawns ? 'The pawns of ' : 'A typical position of ')+psThe(X.id)+', '+(flip ? 'Black' : 'White')+' at the bottom. White pawns '+pw.P.join(', ')+'; Black pawns '+pw.p.join(', ')+'.'
@@ -38404,7 +38499,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   // the pressed break's arrow alone, or every one
   function psLight(){
-    document.querySelectorAll('#ps-board .nb-board-svg > g').forEach(g=>{ const off = !psRefsOn() && PS_UI.brk >= 0 && Number(g.dataset.b)!==PS_UI.brk; g.style.display = off ? 'none' : ''; });
+    document.querySelectorAll('#ps-board .nb-board-svg > g').forEach(g=>{ const off = !psRefsOn() && PS_UI.brk >= 0 && g.dataset.b!=null && Number(g.dataset.b)!==PS_UI.brk; g.style.display = off ? 'none' : ''; });
     document.querySelectorAll('#ps-page-body .ps-chip').forEach(b=>{ const on = Number(b.dataset.i)===PS_UI.brk; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   }
   // what the pressed break changes, what it needs first, what goes wrong too early, the answer
