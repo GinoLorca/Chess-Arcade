@@ -3742,8 +3742,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     transition:transform .72s cubic-bezier(0.14, 0.9, 0.22, 1), visibility 0s linear .72s; }
   .ib.is-side.is-open{ transform:none; visibility:visible; transition:transform .72s cubic-bezier(0.14, 0.9, 0.22, 1), visibility 0s; }
   :is(.ib.is-side, .ib-tab).is-still{ transition:none !important; }
-  .ib.is-side :is(.ib-hd, .ib-m){ transition:opacity .14s ease; }
-  .ib.is-side.is-scr :is(.ib-hd, .ib-m){ opacity:0; animation:none; transition:none; }          /* (Repertoire Lab's page scrolling: gone at once (ibIn's fill held them), placed again once it rests, where ibIn brings them in again) */
+  .ib.is-side :is(.ib-hd, .ib-m, .ib-key){ transition:opacity .14s ease; }
+  .ib.is-side.is-scr :is(.ib-hd, .ib-m, .ib-key){ opacity:0; animation:none; transition:none; }          /* (Repertoire Lab's page scrolling: gone at once (ibIn's fill held them), placed again once it rests, where ibIn brings them in again) */
   .ib-tab.is-scr{ opacity:0; pointer-events:none; transition-property:transform, background-color, color, border-color; }
   .ib.is-side:not(.is-over){ touch-action:none; }          /* (words that fit: a finger on the drawer moves nothing behind it) */
   .ib.is-side::before{ content:""; position:absolute; top:0; bottom:0; right:0; width:3px; background:var(--brass); }
@@ -3755,6 +3755,34 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .ib.is-side .ib-m p{ font-size:15px; line-height:1.5; margin-bottom:5px; max-width:none; }
   .ib.is-side .ib-m p.is-1:not(:first-child), .ib.is-side .ib-m .ib-src:not(:first-child){ margin-top:12px; }
   .ib.is-side .ib-m :is(.ib-more, .ib-src){ font-size:14px; line-height:1.5; }
+  /* the foot: a structure page's color key (2026-12-06), pinned under the words whatever they explain; the words scroll above it */
+  .ib .ib-key[hidden]{ display:none !important; }          /* (gone means gone in every mode: the strip's rules below set a display of their own) */
+  .ib-key{ min-width:0; margin-top:8px; padding-top:7px; border-top:1px solid var(--line); }
+  .ib-key-k{ margin:0 0 3px; font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; line-height:1.35; color:var(--ink-soft); }
+  .ib-key-b p{ margin:0 0 2px; max-width:110ch; font-size:12.5px; line-height:1.4; color:color-mix(in srgb, var(--ink-soft) 70%, var(--ink)); }
+  .ib-key-b p:last-child{ margin-bottom:0; }
+  .ib-key-b b{ font-weight:700; color:var(--ink); }
+  .ib-key-row{ display:flex; flex-wrap:wrap; gap:2px 12px; }
+  .ib-key-b .ib-key-row{ margin:3px 0 4px; color:var(--ink); }
+  .ib-key-row span{ display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+  .ib-key-row i{ width:11px; height:11px; border-radius:2px; background:var(--rc); box-shadow:0 0 0 1px var(--line); }
+  .ib.is-strip.has-key{ grid-template-rows:minmax(0,1fr) auto; }
+  .ib.is-strip.has-key .ib-key{ grid-column:1 / -1; grid-row:2; display:grid; grid-template-columns:subgrid; max-height:calc(var(--ib-cap) * .5); overflow:auto; overscroll-behavior:contain; }          /* (the word "Color key" under the heading, the key under the words; on a short strip it scrolls in half the box, the words keep the rest) */
+  .ib.is-strip .ib-key-k{ grid-column:1; }
+  .ib.is-strip .ib-key-b{ grid-column:2; min-width:0; }
+  .ib.is-strip.is-slim .ib-key{ display:none; }
+  .ib:is(.is-col, .is-flow).has-key{ grid-template-rows:auto minmax(0,1fr) auto; }
+  .ib:is(.is-col, .is-flow) .ib-key{ grid-column:1 / -1; grid-row:3; margin-right:8px; }
+  .ib:is(.is-col, .is-flow) .ib-key-b p{ font-size:11.5px; }
+  .ib.is-side .ib-key{ flex:0 1 auto; min-height:0; max-height:50%; overflow:auto; overscroll-behavior:contain; touch-action:pan-y; margin-top:14px; padding-top:12px; padding-right:14px; }          /* (a short drawer: it scrolls in half, the words keep the rest) */
+  .ib-key:focus-visible{ outline:2px solid var(--focus); outline-offset:-2px; border-radius:6px; }
+  .ib.is-side .ib-key-k{ font-size:11px; margin-bottom:6px; }
+  .ib.is-side .ib-key-b p{ font-size:13.5px; line-height:1.5; max-width:none; }
+  .ib.is-in .ib-key{ animation:ibIn .18s ease both; }
+  @media (max-width:700px){
+    .ib.is-strip.has-key{ grid-template-rows:auto minmax(0,1fr) auto; }
+    .ib.is-strip.has-key .ib-key{ grid-row:3; display:block; margin-right:12px; }
+  }
   /* the page beside it: #wrap moved right by --ib-px (registered, not inherited: a new width restyles #wrap alone), centered in what is
      left and as narrow as that, never in a play view (the review keeps its own box); the rows that need more room take the narrower
      windows' shapes there (ib-n1: of 960-1179px windows, ib-n2: a phone's) */
@@ -3768,7 +3796,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   #wrap.ib-push.ib-n2:not(.play-mode) .ga-r4b{ grid-area:b; }
   #wrap.ib-push.ib-n2:not(.play-mode) .ga-r4n{ grid-area:n; text-align:left; }
   #wrap.ib-push.ib-n2:not(.play-mode) .ga-r4x{ grid-area:x; }
-  @media (prefers-reduced-motion:reduce){ .ib, .ib-fab, .ib-tab, .home-fab{ transition:none !important; } .ib.is-in .ib-m, .ib.is-in .ib-hd{ animation:none; } }
+  @media (prefers-reduced-motion:reduce){ .ib, .ib-fab, .ib-tab, .home-fab{ transition:none !important; } .ib.is-in .ib-m, .ib.is-in .ib-hd, .ib.is-in .ib-key{ animation:none; } }
   @media print{
     .ib, .ib-fab, .ib-rvw, .ib-tab{ display:none !important; }
     #wrap.ib-push:not(.play-mode){ margin-left:0; }
@@ -37992,8 +38020,6 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       });
       if(codes.size) u.dataset.ru = '1';
     });
-    const lg = document.getElementById('ps-rleg');
-    if(lg && n) lg.querySelectorAll('p').forEach(q=>{ q.hidden = false; });
     return n;
   }
   // a press: that thing on the board (again: off); another paragraph's starts afresh
@@ -38092,16 +38118,26 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     bd.addEventListener('pointerup', end);
     bd.addEventListener('pointercancel', end);
   }
-  // the key to the colors, in the Info tab (the user 2026-12-06: "move the color legend into the info tab"): three paragraphs
-  // there, nothing under the board; hidden until the words have links
-  function psRefLegend(){
-    const lg = ghEl('div', 'ps-rleg'); lg.id = 'ps-rleg';
-    const ords = ['1st', '2nd', '3rd', '4th', '5th'].map((o, i)=> o+' '+PS_RNAME[PS_RCODES[i]]).join(', ');
-    [ 'Tap an underlined square, pawn or move in the text to see it on the board. Its color is the order it comes in its paragraph: '+ords+'.',
-      'Tap it again to take it off; the board\u2019s own arrows come back.',
-      'Draw your own: right-click and drag on the board (or press Draw, then drag with a finger or the mouse); right-click or tap a square to mark it. They take the same colors in the order you draw; Clear takes them off.'
-    ].forEach(x=>{ const q = ghEl('p', 'info-only', x); q.hidden = true; lg.appendChild(q); });
-    return lg;
+  // the color key, pinned to the foot of the Info box on a structure's page whatever the box explains (the user 2026-12-06: "always
+  // pinned to the bottom" of the Info box, "the same way you have the color coding, the legend"); built once, by the Info box
+  function psRefKey(){
+    const f = document.createDocumentFragment(), b = ghEl('div', 'ib-key-b');
+    f.appendChild(ghEl('p', 'ib-key-k', 'Color key'));
+    b.appendChild(ghEl('p', '', 'Tap an underlined square, pawn or move in the text to see it on the board. Its color is the order it comes in its paragraph:'));
+    const row = ghEl('p', 'ib-key-row');
+    ['1st', '2nd', '3rd', '4th', '5th'].forEach((o, i)=>{
+      const c = PS_RCODES[i], x = ghEl('span', ''), sw = ghEl('i', '');
+      sw.style.setProperty('--rc', NB_CODES[c]); sw.setAttribute('aria-hidden', 'true');
+      x.append(sw, document.createTextNode(o+' '+PS_RNAME[c]+(i < 4 ? ',' : '.')));
+      row.appendChild(x);
+      if(i < 4) row.appendChild(document.createTextNode(' '));
+    });
+    b.appendChild(row);
+    b.appendChild(ghEl('p', '', 'Tap it again to take it off; the board\u2019s own arrows come back.'));
+    const d = ghEl('p', ''); d.append(ghEl('b', '', 'Draw your own:'), document.createTextNode(' right-click and drag on the board (or press Draw, then drag with a finger or the mouse); right-click or tap a square to mark it. They take the same colors in the order you draw; Clear takes them off.'));
+    b.appendChild(d);
+    f.appendChild(b);
+    return f;
   }
   function psBtn(cls, text){ const b = ghEl('button', cls, text); b.type = 'button'; return b; }
   // the games still coming in (chess.com asked to wait a moment: they come after it), so a count would be too low
@@ -38316,7 +38352,6 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     L.appendChild(ctl);
     const drw = ghEl('div', 'ps-drw'); drw.appendChild(pen); drw.appendChild(clr);          // (your arrows: a row of their own under the board's)
     L.appendChild(drw);
-    L.appendChild(psRefLegend());
     if(r.mirror && !r.sym){
       const o = ghEl('div', 'toggle-row ghv-chips ps-ori'); o.id = 'ps-ori';
       o.setAttribute('role', 'group'); o.setAttribute('aria-label', 'Which color has which side');
@@ -82265,7 +82300,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     say.setAttribute('role', 'status');
     t.id = 'ib-t'; m.setAttribute('role', 'group'); m.setAttribute('aria-labelledby', 'ib-t');
     cl.type = 'button'; cl.title = 'Close (I)'; cl.setAttribute('aria-label', 'Close the Info box');
-    hd.append(k, t); box.append(hd, m, cl, say);
+    // the foot (2026-12-06): a structure page's color key, under whatever the box explains
+    const kf = ghEl('div', 'ib-key'); kf.hidden = true; kf.setAttribute('role', 'group'); kf.setAttribute('aria-label', 'Color key');
+    hd.append(k, t); box.append(hd, m, kf, cl, say);
     document.body.appendChild(box);
 
     let open = get(), touch = mq('(hover:none)'), cur = null, scr = '', sig = '', onEl = null, pend = null, pendT = 0, lastT = 0, px = -1, py = -1, trail = [], byKey = false, due = 0;
@@ -82345,17 +82382,28 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const g = getComputedStyle(c);
       if(Math.min(parseFloat(g.paddingTop), parseFloat(g.paddingLeft), parseFloat(g.paddingRight)) < 8) c.classList.add('ib-on-out');
     }
+    // a structure's page, its words linked: the color key at the foot
+    function keyOn(S){
+      if(!S || currentView!=='history' || GH_UI.view!=='positions' || !GH_UI.pcard || typeof psRefKey!=='function') return false;
+      const p = $('ps-page'); return !!p && !p.hidden && !!p.querySelector('.ps-ref');
+    }
+    function foot(on){
+      if(on && !kf.firstChild) kf.appendChild(psRefKey());
+      if(kf.hidden===on) kf.hidden = !on;
+      if(box.classList.contains('has-key')!==on) box.classList.toggle('has-key', on);
+    }
     function draw(S, title, lit, more, src, c, all){
-      const s = JSON.stringify([S.name, title, lit, more, src]), turn = !cur || cur.title!==title;
+      const kk = keyOn(S), s = JSON.stringify([S.name, title, lit, more, src, kk]), turn = !cur || cur.title!==title;
       cur = c ? { c, id:c.id, title } : null;
       ring(c);
       if(s===sig) return;
       sig = s;
       last = [S, title, lit, more, src, c, all];
       k.textContent = S.name; t.textContent = title;
+      foot(kk);
       // How tall: set when the box opens and when the card it explains changes (or its words, or the box's width). A part of the
       // same card pointed at only puts other sentences first: the box holds still, at the larger of the whole card's height and this.
-      const key = JSON.stringify([S.name, title, src, lit.concat(more).map(sents).reduce((a, x)=> a.concat(x), []).sort()]), again = key!==fitK || box.clientWidth!==fitW;
+      const key = JSON.stringify([S.name, title, src, lit.concat(more).map(sents).reduce((a, x)=> a.concat(x), []).sort(), kk]), again = key!==fitK || box.clientWidth!==fitW;
       let h = 0;
       if(box.classList.contains('is-side')){ fill(lit, more, src, c); fitK = ''; }          // (the drawer: top to bottom, nothing to fit)
       else {
@@ -82384,7 +82432,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(a && m.getClientRects().length){
         const wh = z.getBoundingClientRect().bottom - a.getBoundingClientRect().top + (parseFloat(getComputedStyle(z).marginBottom) || 0), hr = hd.getBoundingClientRect(), mr = m.getBoundingClientRect();
         const side = Math.abs(hr.top - mr.top) < 4 && hr.right <= mr.left + 1;
-        h = Math.ceil(box.offsetHeight - m.clientHeight + (side ? Math.max(wh, hd.scrollHeight, 32) : wh)) + 1;
+        // (the color key at the foot taller than the room the box has now: the words' row is squeezed to nothing, so the box's height
+        // is short of its fixed part by what runs past its foot; that is added back)
+        let over = 0;
+        if(!kf.hidden){ const br = box.getBoundingClientRect(), cs = getComputedStyle(box); over = Math.max(0, kf.getBoundingClientRect().bottom - (br.bottom - (parseFloat(cs.paddingBottom) || 0) - (parseFloat(cs.borderBottomWidth) || 0))); }
+        h = Math.ceil(box.offsetHeight - m.clientHeight + over + (side ? Math.max(wh, hd.scrollHeight, 32) : wh)) + 1;
       }
       if(was) box.classList.add('is-slim');
       return h;
@@ -82406,22 +82458,26 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       let o = m.scrollHeight > m.clientHeight + 1;
       if(o && fitN && !box.classList.contains('is-side') && Math.abs(box.offsetHeight - fitN) < 1.5){ setFit(fitN + m.scrollHeight - m.clientHeight); o = m.scrollHeight > m.clientHeight + 1; }          // (a few pixels more than measured: it grows to them, up to its cap)
       if(o!==(m.tabIndex===0)) m.tabIndex = o ? 0 : -1;
+      const ko = !kf.hidden && kf.scrollHeight > kf.clientHeight + 1;          // (the color key past its room: reached with Tab too)
+      if(ko!==(kf.tabIndex===0)) kf.tabIndex = ko ? 0 : -1;
       if(box.classList.contains('is-over')!==o) box.classList.toggle('is-over', o);
       more();
     }
     function more(){ m.classList.toggle('is-more', m.scrollHeight - m.clientHeight - m.scrollTop > 3); }
     m.addEventListener('scroll', more, { passive:true });
+    kf.addEventListener('keydown', (e)=>{ if(kf.tabIndex===0 && /^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) e.stopPropagation(); });
     m.addEventListener('keydown', (e)=>{ if(m.tabIndex===0 && /^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) e.stopPropagation(); });      // the arrows scroll the words, never the review's moves
     // over the heading, the margins or the X: the wheel and a finger scroll the words too, never the page behind (over the words they
     // scroll as ever, and stop at their ends)
+    const inKey = (n)=> kf.contains(n) && kf.scrollHeight > kf.clientHeight + 1;          // (the color key, where it scrolls in its own room: it scrolls itself)
     box.addEventListener('wheel', (e)=>{
-      if(!box.classList.contains('is-over') || m.contains(e.target) || e.ctrlKey) return;
+      if(!box.classList.contains('is-over') || m.contains(e.target) || inKey(e.target) || e.ctrlKey) return;
       e.preventDefault();
       m.scrollTop += e.deltaY*(e.deltaMode===1 ? 18 : e.deltaMode===2 ? m.clientHeight : 1);
     }, { passive:false });
     let fy = null;
     let fz = false;
-    box.addEventListener('touchstart', (e)=>{ fy = box.classList.contains('is-over') && e.touches.length===1 && !m.contains(e.target) ? e.touches[0].clientY : null; fz = box.classList.contains('is-side') && !box.classList.contains('is-over'); }, { passive:true });
+    box.addEventListener('touchstart', (e)=>{ const k = inKey(e.target); fy = box.classList.contains('is-over') && e.touches.length===1 && !m.contains(e.target) && !k ? e.touches[0].clientY : null; fz = box.classList.contains('is-side') && !box.classList.contains('is-over') && !k; }, { passive:true });
     box.addEventListener('touchmove', (e)=>{ if(fz){ if(e.cancelable) e.preventDefault(); return; } if(fy==null || e.touches.length!==1) return; const y = e.touches[0].clientY; if(e.cancelable) e.preventDefault(); m.scrollTop += fy - y; fy = y; }, { passive:false });
     box.addEventListener('touchend', ()=>{ fy = null; fz = false; }, { passive:true });
     function rest(S){
@@ -82743,7 +82799,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     // the page between and behind the cards (what holds cards is no card): the box holds still there
     const gap = (S, n)=> !S.el.contains(n) ? n.contains(S.el) : !!n.querySelector(SCOPE);
     const drop = ()=>{ pend = null; clearTimeout(pendT); };
-    const same = (x)=> !!cur && cur.c===x.c && sig===JSON.stringify([screen().name, x.title, x.lit, x.more, x.src]);
+    const same = (x)=>{ if(!cur || cur.c!==x.c) return false; const S = screen(); return sig===JSON.stringify([S.name, x.title, x.lit, x.more, x.src, keyOn(S)]); };          // (as draw() signs it)
     // on its way to the box: the line of the pointer's last moves ends in it
     function heading(x, y){
       const a = trail[0], r = box.getBoundingClientRect();
