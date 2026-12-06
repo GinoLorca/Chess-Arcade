@@ -5270,6 +5270,18 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   :root[data-skin="chessbook"] :is(.ps-board, .ghp-board, .pl-bd) .sq.dark .ghp-coord{ color:#1a1a1a; text-shadow:0 0 2px #fff, 0 0 2px #fff; }      /* its dark squares are hatched paper */
   :is(.ps-board, .pl-bd) .ghp-coord.f{ right:2px; bottom:1px; } :is(.ps-board, .pl-bd) .ghp-coord.r{ left:2px; top:2px; }
   .ps-ctl{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px; }
+  /* the words' squares, pawns and moves (2026-12-06): an underline in its color, a tint while it is on the board; the legend under the board */
+  .ps-ref{ font:inherit; color:inherit; background:none; border:0; margin:0; padding:0 1px; cursor:pointer; border-radius:3px; text-decoration:underline; text-decoration-color:var(--rc); text-decoration-thickness:2px; text-underline-offset:3px; }
+  .ps-ref[aria-pressed="true"]{ background:color-mix(in srgb, var(--rc) 32%, transparent); text-decoration-thickness:3px; }
+  @media (hover:hover){ .ps-ref:hover{ background:color-mix(in srgb, var(--rc) 18%, transparent); } }
+  .ps-ref:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+  /* a finger's target (44px) on a touch screen, with nothing in the line moving: the padding is taken back by the margins, the tint stays on the word */
+  @media (pointer:coarse){ .ps-ref{ padding:12px 13px; margin:0 -13px; background-clip:content-box; } }
+  .ps-rleg{ margin-top:10px; font-size:12.5px; line-height:1.45; color:var(--ink-soft); }
+  .ps-rleg-t{ margin:0; }
+  .ps-rleg-row{ display:flex; flex-wrap:wrap; gap:4px 12px; margin:6px 0; color:var(--ink); }
+  .ps-rleg-row span{ display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+  .ps-rleg-row i{ width:11px; height:11px; border-radius:2px; background:var(--rc); box-shadow:0 0 0 1px var(--line); }
   .btn.ps-flip, .btn.ps-px-b{ padding:7px 14px; font-size:12.5px; }
   .ghv-chips.ps-ori .toggle{ flex:1 1 150px; min-width:0; white-space:normal; text-align:left; line-height:1.3; }
   .ps-keys{ display:flex; flex-direction:column; gap:4px; }
@@ -37894,6 +37906,129 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       t.parentNode.replaceChild(fr, t);
     });
   }
+  // ---- the page's words on its board (2026-12-06, the user: "anything ... I want to be able to click it and it to be shown on the
+  // board, highlighted ... especially for my younger students"): every square (b4), pawn (the b-pawn), pawn move (...f6,
+  // c3-c4, b5-b4, cxd4), piece move (Nd3: its square), file (the c-file) and chain (c3-d4) in the page's own explanations is
+  // a button that marks it on the page's board, in the Sequential profile's colors by the order things are first mentioned
+  // in their paragraph (1 green, 2 yellow, 3 blue, 4 red ...; the same thing again keeps its color). A press adds to that
+  // paragraph's picture (again: off), a press in another paragraph starts a new one; while anything is pressed the board
+  // shows only that, its usual arrows come back after. Automatic: a new structure's text written the same way (squares
+  // a1-h8, "the b-pawn", "...e5", "c3-c4", "the c-file", "Nd3") gets its buttons with no other work.
+  const PS_RCODES = ['G', 'Y', 'B', 'R', 'O', 'P', 'K', 'L', 'N', 'X', 'W'];
+  const PS_RNAME = { G:'green', Y:'yellow', B:'blue', R:'red', O:'orange', P:'purple', K:'pink', L:'light blue', N:'brown', X:'black', W:'white' };
+  const PS_RX = /(\.\.\.)?([NBRQK])?([a-h])?(x)?([a-h][1-8])(?:-([a-h][1-8]))?(?![A-Za-z0-9])|\b([a-h])-pawns?\b|\b([a-h])-files?\b/g;
+  // the paragraphs that explain this board (not the move orders of other positions: where it comes from, look-alikes, games)
+  const PS_RUNITS = '.ps-what, .ps-ul > li, .ps-two .ps-p, .ps-sec-x > .ps-p, .ps-dt > .ps-p';
+  function psRefsOn(){ return !!(PS_UI.refs && PS_UI.refs.on.size); }
+  // what a match marks on the board shown (fen): squares [s], an arrow {f, t}, or null (nothing to show: no link)
+  function psRefOf(m, fen, col){
+    const at = (s)=> psPieceAt(fen, s), sq = (f, r)=> (r >= 1 && r <= 8) ? f+r : '';
+    if(m[7]){        // the b-pawn: that side's pawns on the file (both sides' when the words don't say whose)
+      const L = []; for(let r = 1; r <= 8; r++){ const p = at(m[7]+r); if((p==='P' && col!=='b') || (p==='p' && col!=='w')) L.push(m[7]+r); }
+      return L.length ? { k:'pw:'+m[7]+':'+(col || ''), s:L } : null;
+    }
+    if(m[8]){ const L = []; for(let r = 1; r <= 8; r++) L.push(m[8]+r); return { k:'fl:'+m[8], s:L }; }
+    const t = m[5], dots = !!m[1], piece = m[2], from = m[3], cap = !!m[4];
+    if(m[6]){        // c3-c4, b5-b4: a pawn move (one file); c3-d4, a1-h8: two squares (a chain, a diagonal)
+      return t.charAt(0)===m[6].charAt(0) ? { k:'mv:'+t+m[6], f:t, t:m[6] } : { k:'pr:'+t+m[6], s:[t, m[6]] };
+    }
+    if(piece) return { k:'sq:'+t, s:[t] };           // Nd3, ...Bd6: where the piece goes
+    const black = dots || (!from && !cap ? false : col==='b');
+    if(dots || cap){                                   // ...f6, ...e5, cxd4, ...cxd4: the pawn that moves, when the board shows it
+      const f = cap && from ? from : t.charAt(0), rk = Number(t.charAt(1)), dir = black ? 1 : -1;
+      for(let k = 1; k <= (cap ? 1 : 2); k++){
+        const s = sq(f, rk + dir*k); if(!s) break;
+        const p = at(s);
+        if(p===(black ? 'p' : 'P')) return { k:'mv:'+s+t, f:s, t };
+        if(p) break;
+      }
+    }
+    return { k:'sq:'+t, s:[t] };
+  }
+  // the side the words are about: the last White or Black before it in its sentence, else its column's side
+  function psRefSide(txt, col){
+    const sen = txt.slice(Math.max(txt.lastIndexOf('. '), txt.lastIndexOf('; ')) + 1), w = sen.lastIndexOf('White'), b = sen.lastIndexOf('Black');
+    return w < 0 && b < 0 ? col : w > b ? 'w' : 'b';
+  }
+  function psRefsLink(root){
+    const X = PS_UI.cur;
+    if(!X || !root) return 0;
+    const fen = PS_UI.mode!=='pos' ? ghbPawnFen(X.fen) : X.fen;
+    let n = 0;
+    root.querySelectorAll(PS_RUNITS).forEach(u=>{
+      if(u.closest('#ps-x-from, #ps-x-confused, #ps-x-games, .ps-src, .ps-hint') || u.querySelector('.ps-ref')) return;
+      const cl = u.closest('.ps-col'), sw = cl && cl.querySelector('.ps-sw'), role = sw ? (sw.classList.contains('is-a') ? 'a' : 'b') : '';
+      const ucol = role ? (psColor(role, X.m)==='White' ? 'w' : 'b') : null;
+      const codes = new Map(), w = document.createTreeWalker(u, NodeFilter.SHOW_TEXT), T = [];
+      let before = '';
+      for(let t = w.nextNode(); t; t = w.nextNode()) if(!t.parentNode.closest('a, button')) T.push(t);
+      T.forEach(t=>{
+        const txt = t.data, fr = document.createDocumentFragment();
+        let last = 0, any = false;
+        PS_RX.lastIndex = 0;
+        for(let m = PS_RX.exec(txt); m; m = PS_RX.exec(txt)){
+          const pre = m.index > 0 ? txt.charAt(m.index - 1) : (before ? before.slice(-1) : '');
+          if(/[A-Za-z0-9]/.test(pre)) continue;
+          const R = psRefOf(m, fen, psRefSide(before + txt.slice(0, m.index), ucol));
+          if(!R) continue;
+          if(!codes.has(R.k)) codes.set(R.k, PS_RCODES[codes.size % PS_RCODES.length]);
+          const c = codes.get(R.k), b = psBtn('ps-ref', m[0]);
+          b.dataset.rk = R.k; b.dataset.rc = c;
+          if(R.s) b.dataset.rs = R.s.join(','); else { b.dataset.rf = R.f; b.dataset.rt = R.t; }
+          b.style.setProperty('--rc', NB_CODES[c]);
+          b.setAttribute('aria-pressed', 'false');
+          b.setAttribute('aria-label', 'Show '+m[0]+' on the board ('+PS_RNAME[c]+')');
+          fr.appendChild(document.createTextNode(txt.slice(last, m.index)));
+          fr.appendChild(b);
+          last = m.index + m[0].length; any = true; n++;
+        }
+        before += txt;
+        if(!any) return;
+        fr.appendChild(document.createTextNode(txt.slice(last)));
+        t.parentNode.replaceChild(fr, t);
+      });
+      if(codes.size) u.dataset.ru = '1';
+    });
+    const lg = document.getElementById('ps-rleg');
+    if(lg && n && lg.hidden) lg.hidden = false;
+    return n;
+  }
+  // a press: that thing on the board (again: off); another paragraph's starts afresh
+  function psRefPress(b){
+    const u = b.closest('[data-ru]');
+    if(!u) return;
+    if(PS_UI.refs && PS_UI.refs.unit!==u) psRefsClear(false);
+    if(!PS_UI.refs) PS_UI.refs = { unit:u, on:new Map() };
+    const k = b.dataset.rk, on = PS_UI.refs.on;
+    if(on.has(k)) on.delete(k);
+    else on.set(k, b.dataset.rs ? { s:b.dataset.rs.split(','), c:b.dataset.rc } : { f:b.dataset.rf, t:b.dataset.rt, c:b.dataset.rc });
+    u.querySelectorAll('.ps-ref').forEach(x=> x.setAttribute('aria-pressed', on.has(x.dataset.rk) ? 'true' : 'false'));
+    if(!on.size) PS_UI.refs = null;
+    if(PS_UI.brk >= 0 && on.size){ PS_UI.brk = -1; psDetail(); }        // (a pressed break gives way)
+    psBoard();
+    const bd = document.getElementById('ps-board'), r = bd && bd.getBoundingClientRect();
+    if(r && (r.bottom < 0 || r.top > window.innerHeight)) bd.scrollIntoView({ block:'nearest', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+  function psRefsClear(draw){
+    if(PS_UI.refs) PS_UI.refs.unit.querySelectorAll('.ps-ref[aria-pressed="true"]').forEach(x=> x.setAttribute('aria-pressed', 'false'));
+    PS_UI.refs = null;
+    if(draw) psBoard();
+  }
+  // the legend under the board (shown once the page has a button)
+  function psRefLegend(){
+    const lg = ghEl('div', 'ps-rleg'); lg.id = 'ps-rleg'; lg.hidden = true;
+    lg.appendChild(ghEl('p', 'ps-rleg-t', 'Tap an underlined square, pawn or move in the text to see it on the board. Its color is the order it comes in its paragraph:'));
+    const row = ghEl('div', 'ps-rleg-row');
+    ['1st', '2nd', '3rd', '4th', '5th'].forEach((o, i)=>{
+      const c = PS_RCODES[i], x = ghEl('span', '');
+      const sw = ghEl('i', ''); sw.style.setProperty('--rc', NB_CODES[c]); sw.setAttribute('aria-hidden', 'true');
+      x.appendChild(sw); x.appendChild(document.createTextNode(o+' '+PS_RNAME[c]));
+      row.appendChild(x);
+    });
+    lg.appendChild(row);
+    lg.appendChild(ghEl('p', 'ps-rleg-t', 'Tap it again to take it off; the board\u2019s own arrows come back.'));
+    return lg;
+  }
   function psBtn(cls, text){ const b = ghEl('button', cls, text); b.type = 'button'; return b; }
   // the games still coming in (chess.com asked to wait a moment: they come after it), so a count would be too low
   function psCcMore(){ return ghCcBusy() || (ghCcUp() && ccState()==='waiting' && !ccProgress().quiet && !ccFinal()); }
@@ -38098,6 +38233,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const fl = psBtn('btn btn-ghost ps-flip', 'Flip'); fl.id = 'ps-flip'; fl.dataset.fid = 'ps-flip'; fl.setAttribute('aria-label', 'Flip the board');
     ctl.appendChild(fl);
     L.appendChild(ctl);
+    L.appendChild(psRefLegend());
     if(r.mirror && !r.sym){
       const o = ghEl('div', 'toggle-row ghv-chips ps-ori'); o.id = 'ps-ori';
       o.setAttribute('role', 'group'); o.setAttribute('aria-label', 'Which color has which side');
@@ -38229,8 +38365,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     psTie(body);
     const mine = ghEl('div', 'ps-mine'); mine.id = 'ps-mine'; mine.hidden = true;        // your games in this structure, last (psnPage fills it)
     body.appendChild(mine);
+    PS_UI.refs = null;
     psBoard();
     psDetail();
+    psRefsLink(body);           // the squares, pawns and moves in the words: buttons on the board (2026-12-06)
   }
   // a model game's page on Lichess (the explorer's own link to a master game), from the side that plays what the board's
   // bottom side plays here, at its key move
@@ -38244,8 +38382,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(!X || !box) return;
     PS_UI.ps = PIECE_SVG;
     const pawns = PS_UI.mode!=='pos', flip = psBottom()==='black', f = pawns ? ghbPawnFen(X.fen) : X.fen;
-    const bd = nbMiniBoard({ fen:f, flip, arrows:X.B.map(b=> ({ f:b.from, t:b.to, c:b.role==='a' ? 'G' : 'B' })),
-      squares:X.c.k.map(k=> ({ s:psAt(k[0], X.m), c:NB_CODES[k[1]==='a' ? 'G' : 'B'], o:true })), label:'', ply:null, line:null, extra:[] });
+    const RF = psRefsOn() ? [...PS_UI.refs.on.values()] : null;          // (pressed in the words: only that, 2026-12-06)
+    const bd = nbMiniBoard({ fen:f, flip, arrows:RF ? RF.filter(x=> x.f).map(x=> ({ f:x.f, t:x.t, c:x.c })) : X.B.map(b=> ({ f:b.from, t:b.to, c:b.role==='a' ? 'G' : 'B' })),
+      squares:RF ? RF.filter(x=> x.s).flatMap(x=> x.s.map(s=> ({ s, c:x.c }))) : X.c.k.map(k=> ({ s:psAt(k[0], X.m), c:NB_CODES[k[1]==='a' ? 'G' : 'B'], o:true })), label:'', ply:null, line:null, extra:[] });
     // the squares' names along the edges
     Array.from(bd.querySelector('.nb-board').children).forEach((sq, i)=>{
       const row = i >> 3, col = i & 7;
@@ -38265,7 +38404,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   // the pressed break's arrow alone, or every one
   function psLight(){
-    document.querySelectorAll('#ps-board .nb-board-svg > g').forEach(g=>{ const off = PS_UI.brk >= 0 && Number(g.dataset.b)!==PS_UI.brk; g.style.display = off ? 'none' : ''; });
+    document.querySelectorAll('#ps-board .nb-board-svg > g').forEach(g=>{ const off = !psRefsOn() && PS_UI.brk >= 0 && Number(g.dataset.b)!==PS_UI.brk; g.style.display = off ? 'none' : ''; });
     document.querySelectorAll('#ps-page-body .ps-chip').forEach(b=>{ const on = Number(b.dataset.i)===PS_UI.brk; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   }
   // what the pressed break changes, what it needs first, what goes wrong too early, the answer
@@ -38286,8 +38425,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       box.appendChild(ghEl('p', 'ps-p', x[1]));
     });
     psTie(box);
+    psRefsLink(box);
   }
-  function psPress(i){ PS_UI.brk = PS_UI.brk===i ? -1 : i; psLight(); psDetail(); }
+  function psPress(i){ if(psRefsOn()) psRefsClear(true); PS_UI.brk = PS_UI.brk===i ? -1 : i; psLight(); psDetail(); }
   // Play it out: the typical position against the built-in Stockfish (px*), as either color; never while a game of yours is on
   function psPlay(color, btn){
     const X = PS_UI.cur, was = btn.parentNode.querySelector('.px-note');
@@ -39330,6 +39470,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         else try{ b.scrollIntoView({ block:'nearest' }); }catch(err){}
       }
     });
+    document.getElementById('ps-page-body').addEventListener('click', (e)=>{ const r = e.target.closest('.ps-ref'); if(r) psRefPress(r); });       // the words' squares, pawns and moves
     document.getElementById('ps-page-body').addEventListener('click', (e)=>{
       const b = e.target.closest('#ps-mine button'), P = PSN.pg;
       if(!b || b.closest('.history-row') || psnCtlPress(b)) return;
