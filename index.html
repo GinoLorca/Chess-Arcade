@@ -5277,19 +5277,14 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .ps-ref:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
   /* a finger's target (44px) on a touch screen, with nothing in the line moving: the padding is taken back by the margins, the tint stays on the word */
   @media (pointer:coarse){ .ps-ref{ padding:12px 13px; margin:0 -13px; background-clip:content-box; } }
-  .ps-rleg{ margin-top:10px; font-size:12.5px; line-height:1.45; color:var(--ink-soft); }
+
   /* your own arrows (2026-12-06): Draw on, a finger draws instead of scrolling; Draw and Clear sit beside Flip */
   .ps-board{ -webkit-user-select:none; user-select:none; }
   .ps-board.is-pen{ touch-action:none; cursor:crosshair; }
   .ps-ghost{ pointer-events:none; }
   .ps-drw{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-top:8px; }
   .ps-pen[aria-pressed="true"]{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
-  .ps-rleg-draw{ margin-top:6px; }
   @media (pointer:coarse){ .ps-pen, .ps-clr{ min-height:44px; min-width:44px; } }
-  .ps-rleg-t{ margin:0; }
-  .ps-rleg-row{ display:flex; flex-wrap:wrap; gap:4px 12px; margin:6px 0; color:var(--ink); }
-  .ps-rleg-row span{ display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
-  .ps-rleg-row i{ width:11px; height:11px; border-radius:2px; background:var(--rc); box-shadow:0 0 0 1px var(--line); }
   .btn.ps-flip, .btn.ps-px-b, .btn.ps-pen, .btn.ps-clr{ padding:7px 14px; font-size:12.5px; }
   .ghv-chips.ps-ori .toggle{ flex:1 1 150px; min-width:0; white-space:normal; text-align:left; line-height:1.3; }
   .ps-keys{ display:flex; flex-direction:column; gap:4px; }
@@ -37998,7 +37993,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(codes.size) u.dataset.ru = '1';
     });
     const lg = document.getElementById('ps-rleg');
-    if(lg && n && lg.hidden) lg.hidden = false;
+    if(lg && n) lg.querySelectorAll('p').forEach(q=>{ q.hidden = false; });
     return n;
   }
   // a press: that thing on the board (again: off); another paragraph's starts afresh
@@ -38097,20 +38092,15 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     bd.addEventListener('pointerup', end);
     bd.addEventListener('pointercancel', end);
   }
-  // the legend under the board (shown once the page has a button)
+  // the key to the colors, in the Info tab (the user 2026-12-06: "move the color legend into the info tab"): three paragraphs
+  // there, nothing under the board; hidden until the words have links
   function psRefLegend(){
-    const lg = ghEl('div', 'ps-rleg'); lg.id = 'ps-rleg'; lg.hidden = true;
-    lg.appendChild(ghEl('p', 'ps-rleg-t', 'Tap an underlined square, pawn or move in the text to see it on the board. Its color is the order it comes in its paragraph:'));
-    const row = ghEl('div', 'ps-rleg-row');
-    ['1st', '2nd', '3rd', '4th', '5th'].forEach((o, i)=>{
-      const c = PS_RCODES[i], x = ghEl('span', '');
-      const sw = ghEl('i', ''); sw.style.setProperty('--rc', NB_CODES[c]); sw.setAttribute('aria-hidden', 'true');
-      x.appendChild(sw); x.appendChild(document.createTextNode(o+' '+PS_RNAME[c]));
-      row.appendChild(x);
-    });
-    lg.appendChild(row);
-    lg.appendChild(ghEl('p', 'ps-rleg-t', 'Tap it again to take it off; the board\u2019s own arrows come back.'));
-    lg.appendChild(ghEl('p', 'ps-rleg-t ps-rleg-draw', 'Draw your own: right-click and drag on the board (or press Draw, then drag with a finger or the mouse); right-click or tap a square to mark it. They take the same colors in the order you draw; Clear takes them off.'));
+    const lg = ghEl('div', 'ps-rleg'); lg.id = 'ps-rleg';
+    const ords = ['1st', '2nd', '3rd', '4th', '5th'].map((o, i)=> o+' '+PS_RNAME[PS_RCODES[i]]).join(', ');
+    [ 'Tap an underlined square, pawn or move in the text to see it on the board. Its color is the order it comes in its paragraph: '+ords+'.',
+      'Tap it again to take it off; the board\u2019s own arrows come back.',
+      'Draw your own: right-click and drag on the board (or press Draw, then drag with a finger or the mouse); right-click or tap a square to mark it. They take the same colors in the order you draw; Clear takes them off.'
+    ].forEach(x=>{ const q = ghEl('p', 'info-only', x); q.hidden = true; lg.appendChild(q); });
     return lg;
   }
   function psBtn(cls, text){ const b = ghEl('button', cls, text); b.type = 'button'; return b; }
