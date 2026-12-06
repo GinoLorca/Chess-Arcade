@@ -5194,6 +5194,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .ghp-field{ display:flex; flex-direction:column; gap:6px; }
   .ghp-fen{ font-size:12.5px; }
   .ghp-mode .toggle, .ghp-color .toggle{ flex:1 1 auto; }
+  .ghp-mode, .ghp-color{ max-width:560px; }          /* (a wide column, 2026-12-06: the choices stay a row's width, not the page's) */
   .ghp-go{ align-self:flex-start; min-width:160px; }
   .ghp-acts{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
   .ghp-px-msg{ font-size:12.5px; color:var(--bad); min-height:0; }
@@ -5478,12 +5479,13 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      960px window (as Openings and Puzzles), then Analytics' widths: from a 1440px window the window less 96px each side, up to
      1600px; 1172-1439px less 52px each side (96 with the Info button at the top). The rows and the filters take the room as they
      are (the opponent and opening columns widen, the boards grid fits more), nothing moves. Phones and upright 11-inch iPads keep
-     theirs (the window is narrower than 880px there); Positions keeps its own */
-  @media (min-width:960px){ .wrap:has(#view-history.active:not(.is-gho):not(.is-gha):not(.is-ghz):not(.is-ghp)){ max-width:1180px; } }
-  @media (min-width:1440px){ .wrap:has(#view-history.active:not(.is-gho):not(.is-gha):not(.is-ghz):not(.is-ghp)){ max-width:max(1180px, min(1600px, calc(100vw - var(--ib-px) - 192px))); } }
+     theirs (the window is narrower than 880px there). Since 2026-12-06 Positions' Pawn structures list, its library and Find a
+     position too (the user: "this positions page looks like it's for mobile"); a structure's own page keeps its own column */
+  @media (min-width:960px){ .wrap:has(#view-history.active:not(.is-gho):not(.is-gha):not(.is-ghz):not(.is-ghp.is-psp)){ max-width:1180px; } }
+  @media (min-width:1440px){ .wrap:has(#view-history.active:not(.is-gho):not(.is-gha):not(.is-ghz):not(.is-ghp.is-psp)){ max-width:max(1180px, min(1600px, calc(100vw - var(--ib-px) - 192px))); } }
   @media (min-width:1172px) and (max-width:1439.98px){
-    #ib-fab[hidden] ~ .wrap:has(#view-history.active:not(.is-gho):not(.is-gha):not(.is-ghz):not(.is-ghp)){ max-width:max(1180px, calc(100vw - var(--ib-px) - 104px)); }
-    #ib-fab:not([hidden]) ~ .wrap:has(#view-history.active:not(.is-gho):not(.is-gha):not(.is-ghz):not(.is-ghp)){ max-width:max(1180px, calc(100vw - var(--ib-px) - 192px)); }
+    #ib-fab[hidden] ~ .wrap:has(#view-history.active:not(.is-gho):not(.is-gha):not(.is-ghz):not(.is-ghp.is-psp)){ max-width:max(1180px, calc(100vw - var(--ib-px) - 104px)); }
+    #ib-fab:not([hidden]) ~ .wrap:has(#view-history.active:not(.is-gho):not(.is-gha):not(.is-ghz):not(.is-ghp.is-psp)){ max-width:max(1180px, calc(100vw - var(--ib-px) - 192px)); }
   }
   /* your own numbers (psn*): Your structures and, on a structure's page, your games in it */
   .ps-view{ margin:0; }
@@ -82227,7 +82229,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(calm){ box.classList.add('is-still'); sTab.classList.add('is-still'); }
       fab.hidden = !S || W > 0; sTab.hidden = !W; rvw.hidden = !(S && S.rv);
       const vh = $('view-history').classList;
-      fab.classList.toggle('in-rv', !!(S && S.rv)); fab.classList.toggle('is-wide', vh.contains('is-gho') || vh.contains('is-gha') || vh.contains('is-ghz') || !vh.contains('is-ghp'));     // (every tab but Positions is wide since 2026-12-03)
+      fab.classList.toggle('in-rv', !!(S && S.rv)); fab.classList.toggle('is-wide', vh.contains('is-gho') || vh.contains('is-gha') || vh.contains('is-ghz') || !(vh.contains('is-ghp') && vh.contains('is-psp')));     // (every tab is wide since 2026-12-03/06, but a structure's own page)
       [fab, rv, sTab].forEach(b=>{ const x = on ? 'true' : 'false'; if(b.getAttribute('aria-expanded')!==x) b.setAttribute('aria-expanded', x); });
       atShow();
       if(W) stick(W);
