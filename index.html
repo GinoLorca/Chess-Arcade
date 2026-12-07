@@ -6079,6 +6079,28 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   :root[data-skin="bauhaus"] .gh-grp-btn{ border-radius:0; }
   .gh-note-btn.has-note:hover{ color:var(--surface); opacity:.88; }
   .gh-note-btn:focus-visible, .gh-note-line:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  /* ---- Favorites (fv*, 2026-12-06): a row's star, first of its buttons and as round as they are; once the game is a favorite,
+     filled in the text colour as a noted game's button is (its pair reads on every skin) and the star itself filled. The review's
+     among its own actions, beside Groups: pressed like the Calculator; its 36px reaches 44px to a finger. The chip has the star too.
+     Never in Repertoire Lab's frame (fvOn). ---- */
+  .gh-fav{
+    width:34px; height:34px; padding:0; flex:0 0 auto; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center;
+    background:var(--surface); color:var(--ink-soft); border:1px solid var(--line); border-radius:999px;
+  }
+  .gh-fav:hover{ border-color:var(--brass-soft); color:var(--ink); }
+  .gh-fav.is-on{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  .gh-fav.is-on:hover{ color:var(--surface); opacity:.88; }
+  .gh-fav:focus-visible, .hv-fav:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  :root[data-skin="bauhaus"] .gh-fav{ border-radius:0; }
+  :is(.gh-fav, .hv-fav).is-on .fv-p{ fill:currentColor; }
+  .hv-fav{ position:relative; justify-content:center; min-width:44px; padding-left:10px; padding-right:10px; }
+  .hv-fav svg{ display:block; margin:-2px 0; }
+  #view-play-history .hv-fav.is-on{ background-color:var(--ink); border-color:var(--ink); color:var(--surface); }
+  #view-play-history .hv-fav.is-on:hover{ background-color:color-mix(in srgb, var(--ink) 86%, var(--surface)); }
+  @media (pointer:coarse){ .hv-fav::after{ content:''; position:absolute; inset:-5px 0; } .hv-actions:has(> .hv-fav:not([hidden])){ padding-bottom:4px; } }      /* (4px past its edges: 44; room below it, as a pane that scrolls clips what passes its edge) */
+  .gh-fav-chip svg{ margin:0 5px 0 0; vertical-align:-1px; }
+  html.rl-embed :is(.gh-fav, #hv-fav, #gh-fav){ display:none !important; }
   .history-row:focus{ outline:none; }
   .history-row:focus-visible{ outline:2px solid var(--focus); outline-offset:-2px; border-radius:6px; }
   :root[data-skin="bauhaus"] .gh-note-btn{ border-radius:0; }
@@ -6531,8 +6553,19 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     .gh-when{ display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
     .gh-acts{ flex-direction:column; gap:4px; }       /* one button wide: the opponent keeps its room */
   }
+  /* the star (fv*, 2026-12-06), up to 820px: out of the buttons' line (a third beside them would squeeze the opponent's name on a
+     phone, a third under them would make every row 48px taller from 641px), at the foot of the mini board's column, centered under
+     it: the board at the column's top, the row at least as tall as both (20px more from 641px, nothing more on a phone) */
+  @media (max-width:820px){
+    .history-row:has(> .gh-acts > .gh-fav){ position:relative; min-height:122px; }
+    .history-row:has(> .gh-acts > .gh-fav) > .history-thumb{ align-self:start; }
+    .gh-acts:has(> .gh-fav){ position:static; }
+    .gh-acts:has(> .gh-fav) > :is(.gh-grp-btn, .gh-note-btn){ position:relative; z-index:3; }
+    .gh-acts > .gh-fav{ position:absolute; z-index:3; left:19px; bottom:10px; }
+    @media (pointer:coarse){ .history-row:has(> .gh-acts > .gh-fav){ min-height:132px; } .gh-acts > .gh-fav{ left:14px; } }
+  }
   @media (pointer:coarse){
-    .gh-note-btn, .gh-grp-btn{ width:44px; height:44px; }
+    .gh-note-btn, .gh-grp-btn, .gh-fav{ width:44px; height:44px; }
     .gh-combo-input, .gh-fpanel .select-input{ font-size:16px; }   /* iOS zooms into anything smaller */
     .gh-combo-clear{ width:36px; height:36px; }
   }
@@ -12199,6 +12232,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
               <option value="">All time controls</option>
             </select>
             <button type="button" class="toggle gh-chip" id="gh-notes" aria-pressed="false">Has notes</button>
+            <!-- Favorites (fv*, 2026-12-06): the games you starred -->
+            <button type="button" class="toggle gh-chip gh-fav-chip" id="gh-fav" aria-pressed="false"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.2l2.66 5.39 5.95.87-4.31 4.2 1.02 5.92L12 16.78l-5.32 2.8 1.02-5.92-4.31-4.2 5.95-.87z"/></svg>Favorites</button>
           </div>
           <button type="button" class="btn-link gh-more-toggle" id="gh-more-toggle" aria-expanded="false" aria-controls="gh-fmore">More filters<span class="gh-badge" id="gh-more-badge" hidden></span></button>
           <div class="gh-fmore" id="gh-fmore">
@@ -12838,6 +12873,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         <div class="hv-actions">
           <a class="btn btn-ghost hv-act" id="hv-lichess" target="_blank" rel="noopener noreferrer">Open on Lichess</a>
           <button class="btn btn-ghost hv-act" id="hv-groups" type="button" aria-haspopup="menu" aria-expanded="false">Groups</button>
+          <!-- the game's star (fv*, 2026-12-06): the same as its row's; S presses it -->
+          <button class="btn btn-ghost hv-act hv-fav" id="hv-fav" type="button" aria-pressed="false" aria-label="Favorite" aria-keyshortcuts="S" title="Favorite (S)" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path class="fv-p" d="M12 3.2l2.66 5.39 5.95.87-4.31 4.2 1.02 5.92L12 16.78l-5.32 2.8 1.02-5.92-4.31-4.2 5.95-.87z"/></svg></button>
         </div>
         </div>
         <!-- Phase of the game (hpf*): the game as a drive down a field, the opening green, the
@@ -17424,6 +17461,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     // Game History opened on Analytics: Your record on 24 hours (gaRecReset; nothing while the page is still starting)
     if(name==='history' && currentView!=='history') try{ if(GH_UI.view==='analytics') gaRecReset(); }catch(e){}
     if(name!=='history' && currentView==='history') try{ GA_REC.keep = false; }catch(e){}        // (Game History left: opened afresh)
+    if(name!=='history' && currentView==='history') GH_FAV_KEEP = null;          // (the games whose star was taken off under Favorites go: fvKept)
     if(currentView==='history' && name!=='history' && typeof ojLeave==='function') ojLeave(name);
     if(currentView==='history' && name!=='history' && typeof ghClampClose==='function') ghClampClose(false);    // a CLAMP letter's box stays with its list
     if(currentView !== name && currentView.indexOf('play')===0){
@@ -33351,11 +33389,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
 
   /* ---- Filters: state, validation, storage, the #history link ---- */
-  const GH_F_DEFAULT = { speed:'', result:'', opening:'', oq:'', color:'', tc:'', rated:'', opp:'', gap:'', end:'', eg:'', oj:'', len:'', date:'', variant:'', notes:false, rep:'', ck:'', ga:'', gold:false };
+  const GH_F_DEFAULT = { speed:'', result:'', opening:'', oq:'', color:'', tc:'', rated:'', opp:'', gap:'', end:'', eg:'', oj:'', len:'', date:'', variant:'', notes:false, rep:'', ck:'', ga:'', gold:false, fav:false };
   const GH_F_SETS = { speed:['ultraBullet','bullet','blitz','rapid','classical','correspondence'], result:['win','loss','draw'],
     color:['white','black'], rated:['rated','casual'], gap:['higher','even','lower'], end:['mate','resign','time','draw','other'],
     len:['short','medium','long'], date:['3','7','15','30','90','year'], oj:['done','not','lost','away','open','below'], eg:['yes','no','ahead','level','behind','levelq','levelo','pawn','rook','queen','bishopOpp','bishopSame','knight','bishopKnight','minor','rookMinor','queenMix','uneven'] };
-  const GH_PARAM_KEYS = ['speed','result','opening','oq','color','tc','rated','opp','gap','end','eg','oj','len','date','variant','notes','rep','ck','ga','gold'];
+  const GH_PARAM_KEYS = ['speed','result','opening','oq','color','tc','rated','opp','gap','end','eg','oj','len','date','variant','notes','rep','ck','ga','gold','fav'];
   var EG = new Map(), EG_JOB = null, EG_SIG = '', EG_DONE = false;       // each game's endgame (where it begins, the kinds it went through): egEnsure
   // the repertoire filter (gho*, SPEC B.7): opening / trunk / course / chapter / line, outside, or a spot
   const GH_REP_RE = /^(?:w\.[A-Za-z0-9_-]{1,64}\.[A-Za-z0-9_-]{1,64}\.(?:[0-9a-f]{32}|n)\.[0-9a-z]{1,12}|[ot]\.[A-Za-z0-9_-]{1,64}|[kc]\.[A-Za-z0-9_-]{1,64}\.[A-Za-z0-9_-]{1,64}|l(?:\.[A-Za-z0-9_-]{1,64}){3}|x\.[wb](?:\.(?:none|[a-z0-9]+(?:-[a-z0-9]+)*))?|s\.[0-9a-f]{8}(?:\.(?:t\.[A-Za-z0-9_-]{1,64}|c\.[A-Za-z0-9_-]{1,64}\.[A-Za-z0-9_-]{1,64}|x\.[wb]))?|m\.[0-9a-f]{16})$/;
@@ -33375,6 +33413,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     o.opp = ghCleanText(f.opp).trim();
     o.notes = f.notes===true || f.notes==='1' || f.notes===1;
     o.gold = f.gold===true || f.gold==='1' || f.gold===1;      // Golden rules (2026-11-24): games whose analysis has one
+    o.fav = f.fav===true || f.fav==='1' || f.fav===1;          // Favorites (2026-12-06): your starred games (fv*)
     if(typeof f.rep==='string' && f.rep.length<=200 && GH_REP_RE.test(f.rep)) o.rep = f.rep;
     if(/^(?:[CLAMP]|none)$/.test(String(f.ck))) o.ck = String(f.ck);      // CLAMP: games with that letter, or with no marks (ct*)
     // Analytics' drill-down key (ga*): links only, never saved. The app decodes the hash before URLSearchParams reads it, so a
@@ -33407,12 +33446,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function ghSaveFilters(){
     try{ localStorage.setItem(GH_FILTERS_KEY, JSON.stringify({ v:1, f:Object.assign({}, GH_FILTERS, { ga:'' }), ui:{ more:!!GH_UI.more, view:GH_UI.view, osort:GH_UI.osort, site:GH_UI.site, boards:!!GH_UI.boards, bmom:GH_UI.bmom==='b' || GH_UI.bmom==='k' ? GH_UI.bmom : 'a', osub:GH_UI.osub==='variations' ? 'variations' : 'overview', asub:GH_UI.asub==='blunders' ? 'blunders' : 'overview', same:!!GH_UI.same, psub:GH_UI.psub==='find' ? 'find' : 'structures', vrank:GH_UI.vrank, vlvl:GH_UI.vlvl==='l' ? 'l' : 'c', gaf:gaFoldsValid(GH_UI.gaf), gzk:gzValidK(GH_UI.gzk), dil:diValidL(GH_UI.dil) } })); }catch(e){}
   }
-  function ghIsOn(k){ return k==='oq' ? (!GH_FILTERS.opening && !!GH_FILTERS.oq) : !!GH_FILTERS[k]; }
+  function ghIsOn(k){ return k==='oq' ? (!GH_FILTERS.opening && !!GH_FILTERS.oq) : k==='fav' ? !!GH_FILTERS.fav && fvOn() : !!GH_FILTERS[k]; }      // (no Favorites in Repertoire Lab's frame: fvOn)
   function ghActiveCount(){ return GH_PARAM_KEYS.filter(ghIsOn).length; }
   function ghSecondaryCount(){ return GH_SECONDARY.filter(ghIsOn).length; }
   function ghFilterParams(){
     const p = new URLSearchParams();
-    GH_PARAM_KEYS.forEach(k=>{ if(!ghIsOn(k)) return; p.set(k, k==='notes' || k==='gold' ? '1' : GH_FILTERS[k]); });
+    GH_PARAM_KEYS.forEach(k=>{ if(!ghIsOn(k)) return; p.set(k, k==='notes' || k==='gold' || k==='fav' ? '1' : GH_FILTERS[k]); });
     return p;
   }
   // A link with any filter in it replaces the whole set (and is remembered);
@@ -33430,6 +33469,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function ghSyncHash(){ if(currentView==='history') dlSyncHash('history'); }
   function ghFiltersChanged(now){
     GH_STATE.shown = GH_WINDOW;
+    GH_FAV_KEEP = null;              // (a star taken off under Favorites: its game goes with any change of the filters, fvKept)
     ghSaveFilters();
     clearTimeout(ghTextTimer);
     // the link first, then the redraw: written while the page is still clean, the address costs nothing
@@ -33526,6 +33566,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(f.variant && (g.variant || 'standard')!==f.variant) return false;
     if(f.notes && !gnHasNote(g.id) && !gnHasAnn(g.id)) return false;      // a note, or your analysis on the board
     if(f.gold && !gnHasGold(g.id)) return false;                          // a golden rule in your analysis (its synced record)
+    if(f.fav && fvOn() && !fvIs(g.id) && !fvKept(g.id)) return false;    // a favorite (or one whose star was just taken off here, fvKept)
     if(f.rep && rpReady() && !rpRepMatch(g, f.rep)) return false;     // kept but ignored until your repertoire is here
     if(f.ck){ const k = gnClampOf(String(g.id)); if(f.ck==='none' ? k.length > 0 || !ctHasMine(g, u) : !k.some(x=> x[1]===f.ck)) return false; }     // your CLAMP marks (none: a game with a move of yours to mark)
     if(f.ga && !gaMatch(g, u, f.ga)) return false;                    // a number from Analytics (its base rules, then the atom)
@@ -33569,12 +33610,15 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     GH_STATE.humans = out.length;
     const cc = ghCcBase();
     if(site==='chesscom') return cc;
-    if(typeof GN==='object' && GN && (GH_FILTERS.notes || GH_FILTERS.gold || GH_STATE.offline)){
+    const fav = !!GH_FILTERS.fav && fvOn();
+    if(typeof GN==='object' && GN && (GH_FILTERS.notes || GH_FILTERS.gold || fav || GH_STATE.offline)){
       let added = false;
       Object.values(GN.notes).forEach(n=>{
         if(!(n.text || n.conflict) || !n.g || ccIsId(n.id) || gnIsMeta(n.id) || gnIsLr(n.id) || gnIsDu(n.id) || gnIsLv(n.id) || GH_STATE.ids.has(n.id)) return;
         // your analysis on a game not loaded (CLAMP marks too: its row's letters show them): that game (once, if it has a note too)
         if(gnIsAn(n.id)){ const gid = n.id.slice(3); if(ccIsId(gid) || GH_STATE.ids.has(gid) || gnListed(gid) || (!n.conflict && !gnHasAnn(gid) && !gnClampOf(gid).length) || out.some(x=> x.id===gid)) return; n = Object.assign({}, n, { id:gid }); }
+        // a favorite not loaded (2026-12-06): with Favorites on only, so a star never adds a game anywhere else (fv*)
+        else if(gnIsFv(n.id)){ const gid = n.id.slice(3); if(!fav || ccIsId(gid) || GH_STATE.ids.has(gid) || gnListed(gid) || out.some(x=> x.id===gid)) return; n = Object.assign({}, n, { id:gid }); }
         else if(out.some(x=> x.id===n.id)) return;
         const g = GH_STATE.extras.get(n.id) || ghGameFromSummary(n);
         if(ghVsComputer(g)) return;
@@ -33890,6 +33934,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     ghGroupBtnState(gb, g);
     gb.addEventListener('click', e=>{ e.stopPropagation(); gpMenu(gb, g, ()=> ({ suggest:'', game:String(g.id) }), ()=> ghGroupBtnState(gb, g)); });
     gb.addEventListener('keydown', e=> e.stopPropagation());       // Enter on it isn't the row's Enter (open the game)
+    if(fvOn() && fvIdOf(g)) acts.appendChild(fvBtn(g));            // the star first (fv*, 2026-12-06; up to 820px wide it sits under the mini board)
     acts.appendChild(gb);
     acts.appendChild(nb);
     row.appendChild(acts);
@@ -34028,7 +34073,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function ghRowFocusSel(fa){
     if(fa.classList.contains('gh-clamp-l')) return '.gh-clamp-l[data-ck="'+fa.dataset.ck+'"]';
     if(fa.classList.contains('gh-ps')) return '.gh-ps[data-k="'+fa.dataset.k+'"]';
-    return ['.gh-bl', '.gh-note-btn', '.gh-grp-btn', '.gh-note-line', '.ghg-out'].find(q=> fa.matches(q)) || '';
+    return ['.gh-bl', '.gh-note-btn', '.gh-grp-btn', '.gh-fav', '.gh-note-line', '.ghg-out'].find(q=> fa.matches(q)) || '';
   }
   // a move as you'd write it ("12. Rf1", "12...Rf1"); off 1 in a game from a set position where Black moved first
   function ghClampLabel(p, san, off){ const a = p + (off || 0), n = Math.ceil(a/2); return n+(a % 2 ? '. ' : '...')+(san || '\u2026'); }
@@ -34484,6 +34529,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const gb = document.getElementById('gh-gold');
     gb.classList.toggle('active', !!f.gold);
     gb.setAttribute('aria-pressed', f.gold ? 'true' : 'false');
+    const fb = document.getElementById('gh-fav'), fo = !!f.fav && fvOn();
+    fb.classList.toggle('active', fo);
+    fb.setAttribute('aria-pressed', fo ? 'true' : 'false');
     ghSyncCombo('gh-opening', f.opening ? ghOpeningLabel(f.opening) : f.oq, !!f.opening);
     ghSyncCombo('gh-opp', f.opp, false);
     const n = ghActiveCount();
@@ -34734,13 +34782,15 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     empty.style.display = 'none';
     if(!n && !(liOn && GH_STATE.loading)){
       if(active){
-        empty.appendChild(document.createTextNode('No games match these filters. '));
+        // Favorites on with no favorite anywhere yet (fv*): what the chip is for, and how to start (more games loaded would add none)
+        const noFav = !!GH_FILTERS.fav && fvOn() && !fvCount();
+        empty.appendChild(document.createTextNode(noFav ? 'No favorites yet. Press the star on a game to keep it here. ' : 'No games match these filters. '));
         const c = ghEl('button', 'btn-link', 'Clear filters');
         c.type = 'button';
         c.addEventListener('click', ghClearFilters);
         empty.appendChild(c);
         if(onClear){ empty.style.display = 'block'; try{ c.focus({ preventScroll:true }); }catch(e){} }
-        if(liOn && !GH_STATE.exhausted && GH_STATE.games.length) empty.appendChild(ghEl('div', 'gh-empty-more', mix ? 'Load more Lichess games to search further back.' : 'Load more games to search further back.'));
+        if(liOn && !GH_STATE.exhausted && GH_STATE.games.length && !noFav) empty.appendChild(ghEl('div', 'gh-empty-more', mix ? 'Load more Lichess games to search further back.' : 'Load more games to search further back.'));
         empty.style.display = 'block';
       } else if(site==='chesscom' || (mix && ghCcBusy())){
         // waiting / gave up / offline / blocked: the progress line says so
@@ -35059,6 +35109,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   });
   document.getElementById('gh-notes').addEventListener('click', ()=> ghSetFilters({ notes:!GH_FILTERS.notes }));
   document.getElementById('gh-gold').addEventListener('click', ()=> ghSetFilters({ gold:!GH_FILTERS.gold }));
+  document.getElementById('gh-fav').addEventListener('click', ()=> ghSetFilters({ fav:!GH_FILTERS.fav }));
   document.getElementById('gh-clear').addEventListener('click', ghClearFilters);
   document.getElementById('gh-filter-toggle').addEventListener('click', ()=>{ GH_UI.open = !GH_UI.open; ghSyncFilterUI(); });
   document.getElementById('gh-more-toggle').addEventListener('click', ()=>{ GH_UI.more = !GH_UI.more; ghSaveFilters(); ghSyncFilterUI(); });
@@ -35761,7 +35812,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(ghCcUp()) ccGames().forEach(g=>{ if(rpCounted(g)) out.push(g); });
     if(typeof GN==='object' && GN && GN.notes){
       Object.values(GN.notes).forEach(n=>{
-        if(!n || !n.g || gnIsMeta(n.id) || gnIsAn(n.id) || gnIsLr(n.id) || gnIsDu(n.id) || gnIsLv(n.id) || (ccIsId(n.id) ? ghCcUp() && ccHas(n.id) : GH_STATE.ids.has(n.id))) return;
+        if(!n || !n.g || gnIsMeta(n.id) || gnIsAn(n.id) || gnIsLr(n.id) || gnIsDu(n.id) || gnIsLv(n.id) || gnIsFv(n.id) || (ccIsId(n.id) ? ghCcUp() && ccHas(n.id) : GH_STATE.ids.has(n.id))) return;
         let g = GH_STATE.extras.get(n.id);
         if(!g){ try{ g = ghGameFromSummary(n); }catch(e){ g = null; } }
         if(g && rpCounted(g)) out.push(g);
@@ -36896,6 +36947,108 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       ghoApply(fl);
     });
   })();
+  /* ---- Favorites (fv*, 2026-12-06, the user: "Let's please add the ability to favorite games."): a star on every Game History
+     row (first of its buttons; under the mini board up to 820px wide), the same star among the review's own actions (beside Groups, or
+     S), and a Favorites chip beside Has notes. A favorite is a record of its own, fv-<the game's id>: '1' while the game is one, ''
+     once it isn't (a tombstone, the way any record is taken back), with the game's summary (n.g), so the chip lists a favorite that
+     isn't loaded. It syncs in the Game notes study as every record does, one chapter a game, and that settles the hard cases: two
+     devices starring different games write different records (nothing to join); the same game ends as the later press, and a star
+     added on one device while another took it off stays (a delete only takes what it was shown: gnReconcile, gnMergeFrom); the two
+     texts are never two different non-empty ones, so there is never a box to choose from. Not a field of the game's analysis record
+     (an-): that record can be full (GN_MAX), a different version of it waits in a box, and the Mac's Larry-Duet door reads any
+     field it doesn't know there as work of the user's. Not a group (gp-): one record for every favorite is one chapter every device
+     rewrites, joined by union, so a star taken off on one device while another starred a game came back. An older build refuses the
+     id (gnIdOk): its sync never touches the chapter, and a tab of it that drops the record here gets it back from its copy
+     (GN_FV_KEY, gnRestoreCc); its edits to the game's note or analysis are other records. A star counts nowhere: no list, number or
+     tab reads it but the star, the chip and the chip's filter. Repertoire Lab's frame has neither the study nor a way to keep one
+     (its bridge carries a game's note and analysis only): no star, no chip, no key there (fvOn). ---- */
+  const FV_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">'
+    + '<path class="fv-p" d="M12 3.2l2.66 5.39 5.95.87-4.31 4.2 1.02 5.92L12 16.78l-5.32 2.8 1.02-5.92-4.31-4.2 5.95-.87z"/></svg>';
+  function fvOn(){ return !document.documentElement.classList.contains('rl-embed'); }
+  function fvIdOf(g){ const id = g && g.id!=null ? 'fv-'+String(g.id) : ''; return gnIsFv(id) ? id : ''; }
+  function fvIs(gid){ return typeof GN==='object' && !!GN && !!gnNoteText('fv-'+String(gid)); }
+  // how many games are favorites (any site, loaded or not): the empty list says "No favorites yet" only at none
+  function fvCount(){
+    if(typeof GN!=='object' || !GN) return 0;
+    let k = 0;
+    for(const id in GN.notes){ if(id.charCodeAt(0)===102 && id.charCodeAt(1)===118 && id.charCodeAt(2)===45 && GN.notes[id].text) k++; }
+    return k;
+  }
+  // A star taken off a row while Favorites is on: its game stays on the list (the star empty) until the filters change or Game
+  // History is left, so a slip is put right where it happened. GH_FAV_KEEP: { k: the filters and tab it was kept under, ids }
+  var GH_FAV_KEEP = null;
+  function fvKeepKey(){ return ghFilterParams().toString()+'|'+GH_UI.view+'|'+GH_UI.site; }
+  function fvKept(gid){ return !!GH_FAV_KEEP && GH_FAV_KEEP.ids.has(String(gid)) && GH_FAV_KEEP.k===fvKeepKey(); }
+  // a star as the game is: filled and pressed while it's a favorite; its name stays "Favorite" (a toggle's state is aria-pressed),
+  // its tooltip says what a press does
+  function fvBtnState(b, on){
+    const k = b.id==='hv-fav' ? ' (S)' : '', t = (on ? 'Unfavorite' : 'Favorite')+k;
+    if(b.classList.contains('is-on')!==on) b.classList.toggle('is-on', on);
+    if(b.getAttribute('aria-pressed')!==(on ? 'true' : 'false')) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if(b.title!==t) b.title = t;
+  }
+  function fvBtn(g){
+    const b = ghEl('button', 'gh-fav');
+    b.type = 'button';
+    b.dataset.gid = String(g.id);
+    b.setAttribute('aria-label', 'Favorite');
+    b.innerHTML = FV_SVG;
+    fvBtnState(b, fvIs(g.id));
+    b.addEventListener('click', e=>{ e.stopPropagation(); fvSet(g, !fvIs(g.id), 'row'); });
+    b.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' ') e.stopPropagation(); });       // its Enter or Space isn't the row's (open the game)
+    return b;
+  }
+  // the game's star on, or off: written at once (synced like any edit). from: 'row' (a row's star) or 'review'
+  function fvSet(g, on, from){
+    const id = fvIdOf(g);
+    if(!id || !fvOn() || typeof GN!=='object' || !GN) return false;
+    const gid = String(g.id);
+    on = !!on;
+    if(on===fvIs(gid)) return false;
+    if(!on && from==='row' && GH_FILTERS.fav && currentView==='history'){
+      const k = fvKeepKey();
+      if(!GH_FAV_KEEP || GH_FAV_KEEP.k!==k) GH_FAV_KEEP = { k, ids:new Set() };
+      GH_FAV_KEEP.ids.add(gid);
+    }
+    gnSetNote(id, on ? '1' : '', g);
+    fvPageSync(gid);
+    return true;
+  }
+  // every star on the page shows its game as it is now (rows in any list, the review); gid: that game's only. A row changed in
+  // place is built again at the next redraw (ghKeepRows)
+  function fvPageSync(gid){
+    document.querySelectorAll(gid ? '.gh-fav[data-gid="'+CSS.escape(gid)+'"]' : '.gh-fav[data-gid]').forEach(b=>{
+      const on = fvIs(b.dataset.gid);
+      if(b.getAttribute('aria-pressed')===(on ? 'true' : 'false')) return;
+      fvBtnState(b, on);
+      const row = b.closest('.history-row');
+      if(row) row._ghMark = '';
+    });
+    fvRevSync();
+  }
+  // the review's star: a game of yours only (not a puzzle, a position played out or a master game), not in Repertoire Lab
+  function fvRevGame(){
+    let S = null;
+    try{ S = HV_STATE; }catch(e){ S = null; }          // (HV_STATE is a let further down: nothing before it has run)
+    const g = S && S.game;
+    return g && !g._puzzle && !g._practice && !g._model && fvOn() && fvIdOf(g) ? g : null;
+  }
+  function fvRevSync(){
+    const b = document.getElementById('hv-fav');
+    if(!b) return;
+    const g = fvRevGame();
+    if(b.hidden!==!g){ if(!g && document.activeElement===b) try{ document.getElementById('hv-groups').focus({ preventScroll:true }); }catch(e){} b.hidden = !g; }
+    if(g) fvBtnState(b, fvIs(g.id));
+  }
+  // S in the review (and the star there): the game on the board in, or out; said for a screen reader
+  function fvKey(){
+    const g = fvRevGame();
+    if(!g || pxPlaying()) return;
+    const on = !fvIs(g.id);
+    fvSet(g, on, 'review');
+    hvSay(on ? 'Favorite' : 'Not a favorite');
+  }
+
   /* ---- Groups (gp*): games you gather yourself under a name of yours ("vs 3...c5"). You make
      a group and add games to it, one by one, from a game on the board (its Groups button); a
      group's page has its north star on top (gq-<the group's hex>, a note of its own: the line's
@@ -60273,11 +60426,13 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     GH_STATE.ccHumans = out.length;
     const st = ccState();
     const off = !ccUser() || st==='offline' || st==='blocked' || (st==='error' && !out.length);
-    if(typeof GN==='object' && GN && GN.notes && (GH_FILTERS.notes || GH_FILTERS.gold || off)){
+    const fav = !!GH_FILTERS.fav && fvOn();
+    if(typeof GN==='object' && GN && GN.notes && (GH_FILTERS.notes || GH_FILTERS.gold || fav || off)){
       let added = false;
       Object.values(GN.notes).forEach(n=>{
         if(!n || !(n.text || n.conflict) || !n.g) return;
-        if(gnIsAn(n.id)){ const gid = n.id.slice(3); if(!ccIsId(gid) || ccHas(gid) || gnListed(gid) || (!n.conflict && !gnHasAnn(gid) && !gnClampOf(gid).length)) return; n = Object.assign({}, n, { id:gid }); }      // your analysis on a game not loaded, as on Lichess (2026-11-24)
+        if(gnIsAn(n.id)){ const gid = n.id.slice(3); if(!ccIsId(gid) || ccHas(gid) || gnListed(gid) || (!n.conflict && !gnHasAnn(gid) && !gnClampOf(gid).length) || out.some(x=> x.id===gid)) return; n = Object.assign({}, n, { id:gid }); }      // your analysis on a game not loaded, as on Lichess (2026-11-24)
+        else if(gnIsFv(n.id)){ const gid = n.id.slice(3); if(!fav || !ccIsId(gid) || ccHas(gid) || gnListed(gid) || out.some(x=> x.id===gid)) return; n = Object.assign({}, n, { id:gid }); }      // a favorite not loaded, with Favorites on (2026-12-06)
         if(!ccIsId(n.id) || ccHas(n.id)) return;
         let g = null;
         try{ g = ghGameFromSummary(n); }catch(e){ g = null; }
@@ -61467,6 +61622,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     back.textContent = '\u2190 '+(P ? pxBackText(P) : Z ? Z.back : M ? M.back : 'Game History');      // (a master game: back to its structure's page, plReturn)
     back.dataset.nav = Z && !P ? Z.view : 'history';
     ['hv-top-clock', 'hv-bottom-clock', 'hv-groups'].forEach(id=>{ document.getElementById(id).hidden = !!(Z || P || M); });
+    fvRevSync();                             // the game's star: a game of yours only (fv*)
     pxModeClass();
     ['hv-tab-notes', 'hv-pane-notes', 'hv-notes-card'].forEach(id=>{ document.getElementById(id).hidden = hvNotesOff(); });
   }
@@ -63260,6 +63416,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     return { suggest, fen:n.parent ? n.fen : '', line:sans.join(' '), flip:!!S.flipped, label, game:String(S.game.id) };
   }
   document.getElementById('hv-groups').addEventListener('click', (e)=> hvGroupsMenu(e.currentTarget));
+  document.getElementById('hv-fav').addEventListener('click', ()=>{ const g = fvRevGame(); if(g && !pxPlaying()) fvSet(g, !fvIs(g.id), 'review'); });
 
   function hvPromote(node){
     const p = node.parent;
@@ -65824,7 +65981,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(e.ctrlKey || e.metaKey || e.altKey) return;
     if(a && a.closest && a.closest('.hv-pop')) return;
     const k = e.key;
-    if(pxPlaying() && (k==='l' || k==='L' || k==='e' || k==='E' || k==='b' || k==='B' || k==='t' || k==='T' || k==='m' || k==='M' || k==='h' || k==='H' || k==='a' || k==='A' || k==='n' || k==='N' || hvArrowKeyOf(e))){
+    if(pxPlaying() && (k==='l' || k==='L' || k==='e' || k==='E' || k==='b' || k==='B' || k==='t' || k==='T' || k==='m' || k==='M' || k==='h' || k==='H' || k==='a' || k==='A' || k==='n' || k==='N' || k==='s' || k==='S' || hvArrowKeyOf(e))){
       e.preventDefault(); return;
     }
     // a letter card open (2026-11-28): Escape closes it (never the review); Tab goes into it, its first move link (else its x);
@@ -65862,6 +66019,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     else if((k==='a' || k==='A') && !e.shiftKey){ e.preventDefault(); if(!e.repeat) hvAltKey(); }
     // N: the card of the move on the board's CLAMP letters, all of them (yours, then theirs); N again closes it (2026-11-28)
     else if((k==='n' || k==='N') && !e.shiftKey){ e.preventDefault(); if(!e.repeat) hvLcKey(); }
+    // S: the game is a favorite, or not anymore (2026-12-06, fv*: the star beside Groups). Not with Shift; a puzzle, a position played
+    // out, a master game and Repertoire Lab's frame have no star (the key does nothing there)
+    else if((k==='s' || k==='S') && !e.shiftKey && fvRevGame()){ e.preventDefault(); if(!e.repeat) fvKey(); }
     else if(k==='Escape' && hvCalcOn()){ e.preventDefault(); hvCalcToggle(); }      // Esc ends the Capture Calculator first
     else if(k==='Escape'){ e.preventDefault(); if(HV_STATE.game._practice) pxBack(); else if(HV_STATE.game._puzzle) pzaReturn(); else if(HV_STATE.game._model) plReturn(); else showView('history'); }
   });
@@ -74006,7 +74166,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   var GN_DU_KEY = 'wavyChessPrepDuetChoices', GN_LV_KEY = 'wavyChessPrepDuetReviews';          // what happened to Larry-Duet's review of a game (du-<game id>, dzDuParse), and its review when it has a record of its own (lv-): their copies
   // A habit you test in Blunder Forensics (ex-<hex>, 2026-11-26: bf*): its copy, GN_EX_KEY.
   var GN_EX_KEY = 'wavyChessPrepExperiments';
-  var GN_COPIES = [[GN_CC_KEY, /^cc-d?\d{1,15}$/], [GN_OP_KEY, /^op-[0-9a-f]{8}$/], [GN_AN_KEY, /^an-(?:\w{8}|cc-d?\d{1,15})$/], [GN_GP_KEY, /^g[pq]-[0-9a-f]{8}$/], [GN_DU_KEY, /^du-(?:\w{8}|cc-d?\d{1,15})$/], [GN_LV_KEY, /^lv-(?:\w{8}|cc-d?\d{1,15})$/], [GN_EX_KEY, /^ex-[0-9a-f]{8}$/]];
+  // Your favorite games (fv-<game id>, 2026-12-06: fv*): their copy, GN_FV_KEY.
+  var GN_FV_KEY = 'wavyChessPrepFavorites';
+  var GN_COPIES = [[GN_CC_KEY, /^cc-d?\d{1,15}$/], [GN_OP_KEY, /^op-[0-9a-f]{8}$/], [GN_AN_KEY, /^an-(?:\w{8}|cc-d?\d{1,15})$/], [GN_GP_KEY, /^g[pq]-[0-9a-f]{8}$/], [GN_DU_KEY, /^du-(?:\w{8}|cc-d?\d{1,15})$/], [GN_LV_KEY, /^lv-(?:\w{8}|cc-d?\d{1,15})$/], [GN_EX_KEY, /^ex-[0-9a-f]{8}$/], [GN_FV_KEY, /^fv-(?:\w{8}|cc-d?\d{1,15})$/]];
   var GN_STUDY_NAME = SP_STUDY_PREFIX + 'Game notes';
   var GN_MAX = 10000, GN_TOMB_TTL = 30*86400e3;
   var gnSyncTimer = 0, gnSyncRunning = false, gnSyncAgain = false, gnOtherTabValue = null;
@@ -74053,7 +74215,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   // what a note can belong to: a Lichess game (8 characters), a chess.com one (cc-<n>, daily
   // cc-d<n>) or an opening (op-<hash>, gnOpId)
-  function gnIdOk(id){ return /^(?:\w{8}|cc-d?\d{1,15}|op-[0-9a-f]{8}|(?:an|lr|du|lv)-(?:\w{8}|cc-d?\d{1,15})|g[pq]-[0-9a-f]{8}|ex-[0-9a-f]{8})$/.test(String(id || '')); }
+  function gnIdOk(id){ return /^(?:\w{8}|cc-d?\d{1,15}|op-[0-9a-f]{8}|(?:an|lr|du|lv|fv)-(?:\w{8}|cc-d?\d{1,15})|g[pq]-[0-9a-f]{8}|ex-[0-9a-f]{8})$/.test(String(id || '')); }
   function gnIsOp(id){ return /^op-[0-9a-f]{8}$/.test(String(id || '')); }
   function gnIsGp(id){ return /^gp-[0-9a-f]{8}$/.test(String(id || '')); }
   // a record that isn't a game's (an opening's note, a group, a group's note): never listed as a game
@@ -74066,6 +74228,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // closed): its own record, joined key by key, never listed as a game; an older build reads its chapter as not its own and leaves it alone, as it does lr-'s
   function gnIsDu(id){ return /^du-(?:\w{8}|cc-d?\d{1,15})$/.test(String(id || '')); }
   function gnIsLv(id){ return /^lv-(?:\w{8}|cc-d?\d{1,15})$/.test(String(id || '')); }          // Larry-Duet's review in a record of its own (2026-11-26)
+  // a favorite game (2026-12-06, fv*): '1' while it is one, '' once it isn't; a game's record, never listed as a game itself
+  function gnIsFv(id){ return /^fv-(?:\w{8}|cc-d?\d{1,15})$/.test(String(id || '')); }
   function gnListed(gid){ const n = GN.notes[gid]; return !!(n && (n.text || n.conflict) && n.g); }      // a note that lists its game by itself (an emptied one stays, with no text)
   function gnHasAnn(gid){ return !!gnAnnSummary(gid); }      // (a record with only b:[] in it is none; nor one with only CLAMP marks: the row's letters show those)
   // "2 comments \u00b7 1 badge \u00b7 1 side line \u00b7 arrows" for a game's saved analysis ('' when none)
@@ -74547,6 +74711,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     gnRenderSync();
     if(outside){
       gnRefreshFields();
+      fvPageSync();                  // stars another tab or device pressed (fv*): every star on the page as it is now
       if(typeof currentView!=='undefined' && currentView==='history' && !gnEd) ghRender();
     }
     if(sync && getLichessToken()) gnScheduleSync(4000);
@@ -74665,7 +74830,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(gnIsOp(n.id)) return (n.id+' \u00b7 Opening \u00b7 '+((n.g && n.g.opening) || '?')).slice(0, 100);
     if(gnIsMeta(n.id)) return (n.id+' \u00b7 '+(gnIsGp(n.id) ? 'Group' : bfIsEx(n.id) ? 'Habit' : 'Group notes')+' \u00b7 '+((n.g && n.g.opening) || '?')).slice(0, 100);
     const g = n.g || {}, fam = gnFamilyOf(g);
-    return (n.id+' \u00b7 '+(gnIsAn(n.id) ? 'Analysis \u00b7 ' : gnIsLr(n.id) ? 'Larry review \u00b7 ' : gnIsDu(n.id) ? 'Larry-Duet choice \u00b7 ' : gnIsLv(n.id) ? 'Larry-Duet review \u00b7 ' : '')+'vs '+(g.opp || '?')+(fam ? ' \u00b7 '+fam : '')).slice(0, 100);
+    return (n.id+' \u00b7 '+(gnIsAn(n.id) ? 'Analysis \u00b7 ' : gnIsLr(n.id) ? 'Larry review \u00b7 ' : gnIsDu(n.id) ? 'Larry-Duet choice \u00b7 ' : gnIsLv(n.id) ? 'Larry-Duet review \u00b7 ' : gnIsFv(n.id) ? 'Favorite \u00b7 ' : '')+'vs '+(g.opp || '?')+(fam ? ' \u00b7 '+fam : '')).slice(0, 100);
   }
   function gnReadable(t){
     let r = nbPlain(String(t||'')).replace(/\r/g, '').replace(/\{/g, '(').replace(/\}/g, ')').replace(/\[%/g, '[ %').replace(/\n[ \t]*(\n[ \t]*)+/g, '\n');
@@ -74696,7 +74861,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const rd = !n.text ? '(deleted)' : (gnIsGp(n.id) ? 'A group of games in Chess Arcade: '+((n.g && n.g.opening) || '') : bfIsEx(n.id) ? 'A habit you test in Chess Arcade: '+String((n.g && n.g.opening) || '').replace(/^Habit: /, '') : gnReadable(n.text));
       return t.join('\n')+'\n\n{ '+gnMeta(n)+'\n'+rd+' } '+(mv ? mv+' ' : '')+'*';
     }
-    const an = gnIsAn(n.id), gid = an || gnIsLr(n.id) || gnIsDu(n.id) || gnIsLv(n.id) ? n.id.slice(3) : n.id;      // an analysis record or Larry's review: its game's tags
+    const an = gnIsAn(n.id), gid = an || gnIsLr(n.id) || gnIsDu(n.id) || gnIsLv(n.id) || gnIsFv(n.id) ? n.id.slice(3) : n.id;      // an analysis record or Larry's review (or the game's star): its game's tags
     const cc = ccIsId(gid);      // a chess.com game's note: its chess.com page, your chess.com name
     const mine = cc ? ((ghCcUp() && ccName()) || 'Me') : (GH_STATE.username || GN.sync.user || 'Me'), opp = g.opp || '?';
     const pad = x=> String(x).padStart(2, '0');
@@ -74723,7 +74888,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(moves && n.text){ try{ mt = gnAnnMovetext(g.san, n.text) || moves; }catch(e){ mt = moves; } }
       return t.join('\n')+'\n\n{ '+gnMeta(n)+'\n'+(n.text ? 'Your analysis from Chess Arcade: comments, badges, CLAMP marks and side lines.' : '(analysis deleted)')+' } '+(mt ? mt+' ' : '')+result;
     }
-    return t.join('\n')+'\n\n{ '+gnMeta(n)+'\n'+(n.text ? (gnIsDu(n.id) ? 'What happened to the Larry-Duet review of this game (added, Undo). Chess Arcade keeps it here.' : gnReadable(n.text)) : '(note deleted)')+' } '+(moves ? moves+' ' : '')+result;
+    return t.join('\n')+'\n\n{ '+gnMeta(n)+'\n'+(n.text ? (gnIsDu(n.id) ? 'What happened to the Larry-Duet review of this game (added, Undo). Chess Arcade keeps it here.' : gnIsFv(n.id) ? 'One of your favorite games in Chess Arcade.' : gnReadable(n.text)) : gnIsFv(n.id) ? '(not a favorite anymore)' : '(note deleted)')+' } '+(moves ? moves+' ' : '')+result;
   }
   // A game's moves with an analysis record's side lines, comments and badges, as PGN movetext:
   // '1. d4 d5 2. Nc3 $1 { Jobava } (2. c4 e6) 2... Nf6'. Every move is replayed and written by
@@ -74956,7 +75121,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const data = await res.json();
     const got = {};
     ((data && data.chapters) || []).forEach(ch=>{
-      const m = String(ch.name||'').match(/^(\w{8}|cc-d?\d{1,15}|op-[0-9a-f]{8}|(?:an|lr|du|lv)-(?:\w{8}|cc-d?\d{1,15})|g[pq]-[0-9a-f]{8}|ex-[0-9a-f]{8}) /);
+      const m = String(ch.name||'').match(/^(\w{8}|cc-d?\d{1,15}|op-[0-9a-f]{8}|(?:an|lr|du|lv|fv)-(?:\w{8}|cc-d?\d{1,15})|g[pq]-[0-9a-f]{8}|ex-[0-9a-f]{8}) /);
       if(m && /^\w{8}$/.test(String(ch.id||''))) got[m[1]] = String(ch.id);
     });
     return got;
