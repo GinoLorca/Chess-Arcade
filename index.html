@@ -32407,9 +32407,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
 
   // over: another game like the one that just ended (olPlayAgain), instead of the settings
   function startOnlineSeek(over){
-    const gen = ++olGeneration;
     const token = getLichessToken();
     const seek = over || { time:settingsOnline.time, increment:settingsOnline.increment, rated:settingsOnline.rated, color:settingsOnline.color };
+    // onto the screen FIRST (2026-12-07), as olStartChallengeGame does: from another play-* screen showView's leave hooks run
+    // olTeardown, which would drop the round built here and leave its event stream open with nothing to close it
+    showView('play-online');
+    const gen = ++olGeneration;
 
     roundOl = { phase:'seeking', gameId:null, color:null, state:null,
       wtime:0, btime:0, winc:0, binc:0, status:'created', winner:null,
@@ -32419,7 +32422,6 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     hraTick();
     clearMarksObj(marksOl);
 
-    showView('play-online');
     olSetPhaseSeeking();
 
     const eventHandle = readNDJSON('https://lichess.org/api/stream/event', {
@@ -32517,6 +32519,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     more.forEach(b=> b.style.display = 'flex');
   }
   function olResumeGame(gameId, color, source){
+    // onto the screen FIRST (2026-12-07): Forward from a game's review onto a game still on came here from play-history, and
+    // showView's leave hooks (olTeardown) dropped the round built before it: stuck on "Reconnecting", no stream ever opened
+    showView('play-online');
     const gen = ++olGeneration;
     roundOl = { phase:'connecting', gameId, color, state:null,
       wtime:0, btime:0, winc:0, binc:0, status:'created', winner:null,
@@ -32526,7 +32531,6 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       challenge: source==='friend' ? { id:gameId, name:'', terms:null, c:null } : null };     // a friend game: "Challenge again" after
     hraTick();
     clearMarksObj(marksOl);
-    showView('play-online');
     // Reuses the seeking phase's own DOM resets (clears the board, hides
     // the live/result/error panels) then overwrites its "looking for an
     // opponent" copy -- accurate for a fresh seek, not for reconnecting to
