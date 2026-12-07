@@ -6130,7 +6130,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   #view-play-history .hv-fav.is-on:hover{ background-color:color-mix(in srgb, var(--ink) 86%, var(--surface)); }
   @media (pointer:coarse){ .hv-fav::after{ content:''; position:absolute; inset:-8px 0 0; } }      /* (44 to a finger, all of it upward, into the 9px over its line: the card ends at the line's foot and clips what passes it, and is no taller for the star: 2026-12-07) */
   .gh-fav-chip svg{ margin:0 5px 0 0; vertical-align:-1px; }
-  html.rl-embed :is(.gh-fav, #hv-fav, #gh-fav){ display:none !important; }
+  html.rl-embed :is(.gh-fav, #hv-fav, #gh-fav, #gh-sub .gh-sub-b[data-val="favorites"]){ display:none !important; }      /* (the Games tab's Favorites view too, 2026-12-07) */
   .history-row:focus{ outline:none; }
   .history-row:focus-visible{ outline:2px solid var(--focus); outline-offset:-2px; border-radius:6px; }
   :root[data-skin="bauhaus"] .gh-note-btn{ border-radius:0; }
@@ -6641,7 +6641,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .history-head > .gh-view{ align-self:center; }
   #gh-view .toggle{ min-width:0; }             /* seven tabs from 641px (Positions, 2026-11-23): as wide as their words, one row, so the title keeps its room beside them */
   #gh-view .toggle.active{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
-  /* a tab's own views (Games: All games | Groups; Openings: Overview | Variations; Positions: Pawn structures | Find a
+  /* a tab's own views (Games: All games | Groups | Favorites; Openings: Overview | Variations; Positions: Pawn structures | Find a
      position): a quieter row under the site tabs, shown only on its tab */
   .gh-sub{ display:flex; flex-wrap:wrap; gap:2px 6px; margin:2px 0 0; }
   .gh-sub[hidden]{ display:none; }
@@ -12220,7 +12220,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         <button type="button" role="tab" id="gh-site-lichess" class="gh-site-tab" data-site="lichess" aria-selected="false" tabindex="-1" aria-controls="history-list gho ct tt ga gz cc-setup">Lichess <span class="gh-site-n"></span></button>
         <button type="button" role="tab" id="gh-site-chesscom" class="gh-site-tab" data-site="chesscom" aria-selected="false" tabindex="-1" aria-controls="history-list gho ct tt ga gz cc-setup">Chess.com <span class="gh-site-n"></span></button>
       </div>
-      <div class="gh-sub" id="gh-sub" role="group" aria-label="Games: what to show"><button type="button" class="gh-sub-b is-on" data-val="games" aria-pressed="true">All games</button><button type="button" class="gh-sub-b" data-val="groups" aria-pressed="false">Groups</button></div>
+      <div class="gh-sub" id="gh-sub" role="group" aria-label="Games: what to show"><button type="button" class="gh-sub-b is-on" data-val="games" aria-pressed="true">All games</button><button type="button" class="gh-sub-b" data-val="groups" aria-pressed="false">Groups</button><button type="button" class="gh-sub-b" data-val="favorites" aria-pressed="false">Favorites</button></div>
       <div class="gh-sub" id="gho-sub" role="group" aria-label="Openings: what to show" hidden><button type="button" class="gh-sub-b is-on" data-val="overview" aria-pressed="true">Overview</button><button type="button" class="gh-sub-b" data-val="variations" aria-pressed="false">Variations</button></div>
       <div class="gh-sub" id="ghp-sub" role="group" aria-label="Positions: what to show" hidden><button type="button" class="gh-sub-b is-on" data-val="structures" aria-pressed="true">Pawn structures</button><button type="button" class="gh-sub-b" data-val="find" aria-pressed="false">Find a position</button></div>
       <div class="gh-sub" id="ga-sub" role="group" aria-label="Analytics: what to show" hidden><button type="button" class="gh-sub-b is-on" data-val="overview" aria-pressed="true">Overview</button><button type="button" class="gh-sub-b" data-val="blunders" aria-pressed="false">Blunder Forensics</button></div>
@@ -17478,6 +17478,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
           showView(tv);
           if(slug==='history'){ const i = h.indexOf('?'); route.applyParams(new URLSearchParams(i < 0 ? '' : h.slice(i+1))); }
         } else r = openDeepLink(h, { showOnly:ours });
+        // the Games tab's Favorites view is a step (ghGamesSub): a step of this page in the Games view without fav=1 is All games
+        // (a bare #history keeps the remembered filters, the Favorites filter aside), on Back, Forward and a reload alike
+        if(slug==='history' && state && state.ca && typeof ghStepFav==='function') ghStepFav(h);
       }
     }catch(e){}
     const done = ()=>{
@@ -17499,7 +17502,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     done();
     return null;
   }
-  function dlSyncHash(slug, withStart){
+  function dlSyncHash(slug, withStart, opts){
     if(!slug){ dlWrite(''); return; }
     const route = DEEP_LINKS[slug];
     const params = route ? (route.getParams ? route.getParams() : dlCurrentParamsForRoute(route)) : new URLSearchParams();
@@ -17508,7 +17511,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     // the same address: nothing to write (Safari allows 100 replaceState calls per 10 s, then throws; a write after a
     // redraw also forces the browser to restyle the page there and then)
     if(location.hash===h) return;
-    dlWrite(h);
+    dlWrite(h, opts);
   }
   // showView('menu') below immediately rewrites the address bar, wiping any
   // incoming #hash before the page-bottom deep-link handler ever runs -- so
@@ -33560,7 +33563,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     ghFiltersChanged(true);
     return true;
   }
-  function ghSyncHash(){ if(currentView==='history') dlSyncHash('history'); }
+  function ghSyncHash(){ if(currentView==='history') dlSyncHash('history', false, GH_TAB_STEP ? { step:true } : null); }      // (a Games sub-tab pressed: a step, ghGamesSub)
   function ghFiltersChanged(now){
     GH_STATE.shown = GH_WINDOW;
     GH_FAV_KEEP = null;              // (a star taken off under Favorites: its game goes with any change of the filters, fvKept)
@@ -40470,6 +40473,30 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     return rpChapterPath(o, c)+(l ? ' \u203a '+l.short : '');
   }
   var GH_GSUB = 'games';           // the Games view last shown (All games or Groups): the top Games button goes back to it
+  // the Games tab's own views (2026-12-07, the user: "in order to access favorites, can we put a favorite tab next to groups"):
+  // All games | Groups | Favorites. Favorites is the Games list with the Favorites filter on (the chip beside Has notes, fav), so
+  // the two always agree: the underline follows the filter (the chip, Clear filters, a #history?fav=1 link, Back, a reload) and a
+  // tab pressed sets it. A tab pressed is a step of its own, as Groups is (Back: the tab before). Never in Repertoire Lab's frame (fvOn)
+  function ghGamesSubOn(){ return GH_GSUB==='games' && ghIsOn('fav') ? 'favorites' : GH_GSUB; }
+  var GH_TAB_STEP = false;         // a sub-tab pressed: its address is a new step (ghSyncHash), not the filter's in-place write
+  function ghGamesSub(v){
+    if(v==='groups'){ ghoSetView('groups'); return; }
+    const fav = v==='favorites';
+    if(fav && !fvOn()) return;
+    if(GH_UI.view==='games' && !!GH_FILTERS.fav===fav) return;          // there already
+    if(!!GH_FILTERS.fav!==fav){
+      GH_FILTERS = ghValidFilters(Object.assign({}, GH_FILTERS, { fav }));
+      GH_STATE.shown = GH_WINDOW;
+      GH_FAV_KEEP = null;
+    }
+    if(GH_UI.view!=='games'){ ghoSetView('games'); return; }           // from Groups (or another tab): one redraw, a new step (the view)
+    GH_TAB_STEP = true;
+    try{ ghFiltersChanged(true); } finally{ GH_TAB_STEP = false; }
+  }
+  function ghStepFav(h){
+    const i = h.indexOf('?'), p = new URLSearchParams(i < 0 ? '' : h.slice(i+1));
+    if(currentView==='history' && GH_UI.view==='games' && GH_FILTERS.fav && p.get('fav')!=='1') ghSetFilters({ fav:false });
+  }
   function ghoSyncControls(){
     const on = ghoOn(), cv = ctOn(), tv = ttOn(), av = gaOn(), zv = gzOn(), pv = GH_UI.view==='positions';
     if(!on && !cv && !tv && !av && !zv && !pv) GH_GSUB = GH_UI.view==='groups' ? 'groups' : 'games';
@@ -40479,12 +40506,13 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       b.classList.toggle('active', a);
       b.setAttribute('aria-pressed', a ? 'true' : 'false');
     });
-    // under the site tabs, in the Games view only: All games / Groups
+    // under the site tabs, in the Games view only: All games / Groups / Favorites (the Favorites filter on: ghGamesSubOn)
     const sub = document.getElementById('gh-sub');
     if(sub){
       sub.hidden = on || cv || tv || av || zv || pv;
+      const gsv = ghGamesSubOn();
       sub.querySelectorAll('.gh-sub-b').forEach(b=>{
-        const a = !on && !cv && !tv && !av && !zv && !pv && b.dataset.val===GH_GSUB;
+        const a = !on && !cv && !tv && !av && !zv && !pv && b.dataset.val===gsv;
         b.classList.toggle('is-on', a);
         b.setAttribute('aria-pressed', a ? 'true' : 'false');
       });
@@ -41259,7 +41287,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(b.dataset.val==='openings' || b.dataset.val==='positions' || b.dataset.val==='clamp' || b.dataset.val==='tactics' || b.dataset.val==='analytics' || b.dataset.val==='puzzles') ghoSetView(b.dataset.val);
       else ghoSetView(ghoOn() || GH_UI.view==='positions' || ctOn() || ttOn() || gaOn() || gzOn() ? GH_GSUB : 'games');
     });
-    document.getElementById('gh-sub').addEventListener('click', e=>{ const b = e.target.closest('.gh-sub-b'); if(b) ghoSetView(b.dataset.val); });
+    document.getElementById('gh-sub').addEventListener('click', e=>{ const b = e.target.closest('.gh-sub-b'); if(b) ghGamesSub(b.dataset.val); });
     document.getElementById('gh-rep-chip').addEventListener('click', ()=>{ if(!ghoOn()){ ghSetFilters({ rep:'' }); ctFocusList(); } });
     document.getElementById('gho-connect-btn').addEventListener('click', ()=>{
       if(rlState()==='in' && !RP && rlMessage().kind!=='error') rlRefresh(); else rlOpenSettings();      // no copy, nothing wrong: read it here
