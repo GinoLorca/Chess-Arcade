@@ -11129,6 +11129,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   /* as White / as Black: in the card's free room on the right; a line of its own on phones */
   .ga-recc{ margin-left:auto; align-self:center; display:grid; grid-template-columns:auto auto minmax(96px, 170px) auto; align-items:center; gap:10px 14px; }
   .ga-reccl{ font-size:12.5px; line-height:1.2; color:var(--ink-soft); white-space:nowrap; }
+  button.ga-reccl{ justify-self:start; text-decoration-thickness:1px; text-underline-offset:3px; }      /* the words open that color's games (2026-12-07): underlined as the numbers beside them */
   .ga-reccn{ font-size:20px; font-weight:700; line-height:1.1; color:var(--ink); white-space:nowrap; font-variant-numeric:tabular-nums; }
   .ga-reccn .ga-b{ color:var(--ink); text-decoration-thickness:1px; text-underline-offset:4px; }
   .ga-reccd{ margin:0 5px; font-weight:300; color:var(--ink-soft); }
@@ -47357,9 +47358,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const cb = ghEl('div', 'ga-recc');
       cb.setAttribute('role', 'group');
       cb.setAttribute('aria-label', 'By color in '+w[2]);
+      // (2026-12-07, the user: "make as white and as black ... as links, so I can click them and I can easily see the games that are
+      // being referenced"): the words open all that color's games of the window, as the bar does (every result); a color with no
+      // games: plain words, as a 0
       [['white', 'As White'], ['black', 'As Black']].forEach(([col, lab])=>{
         const x = K.C[col], Lc = col==='white' ? 'White' : 'Black';
-        const l = ghEl('span', 'ga-reccl', lab);
+        const l = x.n ? gaGo(lab, patch({ color:col }), 'rec|colall|'+col, gaOpenLab(x.n, 'you played as '+Lc, words), 'ga-reccl') : ghEl('span', 'ga-reccl', lab);
         cb.appendChild(l);
         if(!x.n){ const z = ghEl('span', 'ga-recc0', 'no games'); cb.appendChild(z); return; }
         const nums = ghEl('span', 'ga-reccn');
