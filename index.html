@@ -68215,8 +68215,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   /* ================= GAMES REVIEWED BY THEMSELVES (hra*, 2026-11-23) =================
      The user: "after a game is automatically done, let's have the game analyzed automatically." Finished games against
      people that have no review get one in the background: the review the Review button runs (hrRun, depth hrDepth), kept
-     the same way (hrSave) and carried to the other devices (hrs*), newest first, one at a time, the last 14 days (older
-     ones only when asked: Settings). A Stockfish of its own (HRA.eng), never hve, and it gives way at once to anything
+     the same way (hrSave) and carried to the other devices (hrs*), newest first (the game you're looking at before them: hraNext),
+     one at a time, the last 14 days (older ones only when asked: Settings). A Stockfish of its own (HRA.eng), never hve, and it gives way at once to anything
      else of the engine's (hve.send, smEngNext, hveBoot call hraNudge), to a live game, and while the page isn't on screen;
      it goes on 1.5 s after that ends, from the position it was at (what it has is kept as a partial: store p, so a reload
      or the Review button picks it up too). Phones and tablets: a few games a visit, a rest between them, the worker gone
@@ -68224,11 +68224,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      (navigator.locks); a game another device has claimed (hrs* claims) is left to it. Never in Repertoire Lab's frame.
      HRA_OK = false turns it off (the kits). */
   var HRA_OK = true, HRA_KEY = 'wavyChessPrepAutoReview', HRA_OLD_KEY = 'wavyChessPrepAutoReviewOlder', HRA_MS_KEY = 'wavyChessPrepAutoReviewMs';
-  var HRA_DAYS = 14, HRA_BOOT = 20000, HRA_IDLE = 3000, HRA_CLEAR = 1500, HRA_DOG = 120000, HRA_TICK = 1000, HRA_WANT = 30000, HRA_CLAIM = 20*60e3, HRA_KEEP = 60000, HRA_DEAD_MS = 600000, HRA_ACK = 10000, HRA_LIVE_MS = 60000;
+  var HRA_DAYS = 14, HRA_BOOT = 20000, HRA_IDLE = 3000, HRA_CLEAR = 1500, HRA_DOG = 120000, HRA_TICK = 1000, HRA_WANT = 30000, HRA_CLAIM = 20*60e3, HRA_KEEP = 60000, HRA_DEAD_MS = 600000, HRA_ACK = 10000, HRA_LIVE_MS = 60000, HRA_LOOK = 30*60e3;
   var HRA_BUDGET = { mac:{ games:Infinity, rest:1000, bat:0.2 }, tablet:{ games:10, rest:10000, bat:0.3 }, phone:{ games:4, rest:30000, bat:0.3 } };
   var HRA_F = new Map(), HRA_FI = new Set(), HRA_PT = new Map(), HRA_FV = 0, HRA_H = new WeakMap(), HRA_TODO = null;
   var HRA = { cur:null, eng:null, held:true, why:'boot', clear:0, idle:0, t:0, boot:Date.now(), input:Date.now(), rest:0, done:0, visit:0, paused:false, dead:'', bat:null, save:'',
-    lead:false, unlead:null, asking:false, otherTab:0, starting:false, want:[], wantBusy:false, got:new Map(), live:null, liveTry:0, liveTab:0, deadAt:0, deadN:0, nnAt:0, nn:false, ms:[], drawn:0, drawT:0, hid:0, ask:false };
+    lead:false, unlead:null, asking:false, otherTab:0, starting:false, want:[], wantBusy:false, got:new Map(), live:null, liveTry:0, liveTab:0, deadAt:0, deadN:0, nnAt:0, nn:false, ms:[], drawn:0, drawT:0, hid:0, ask:false, look:null };
   function hraRead(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   var HRA_ON = hraRead(HRA_KEY)!=='off', HRA_OLD = hraRead(HRA_OLD_KEY)==='on';
   function hraOn(){ return !!HRA_OK && hrsOn() && HRS_LOADED; }
@@ -68307,6 +68307,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(!hraOn()) return;
     if(HRS_BC && olBusy()) try{ HRS_BC.postMessage({ live:document.hidden ? 70000 : 4000 }); }catch(e){}          // a game here: no other tab's engine either
     const now = Date.now();
+    if(HV_STATE && HV_STATE.game && HV_STATE.game.id && hvViewActive()) HRA.look = { id:String(HV_STATE.game.id), at:now };          // (hraNext: it goes first)
     if(HRA.dead && HRA.dead!=='no' && HRA.deadN <= 3 && now - HRA.deadAt > HRA_DEAD_MS) HRA.dead = '';          // it didn't start: tried again
     const why = hraBlock();
     if(why==='game' && !olBusy() && nowPlayingGame && hraLiveDue(30000) && (HRA.cur || HRA.want.length || hraTodo().list.length)) hraLive();
@@ -68390,9 +68391,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function hraAt(g){ const t = hraEnd(g); return t > 0 ? Math.min(t, Date.now()) : 1; }
   // you cleared its review: only Analyze game makes a new one
   function hraCleared(g){ return HRX.size > 0 && HRX.has(g.id+'.'+hraSigOf(g).h); }
+  // the game you're looking at goes first (2026-12-07): the one on the review screen, else the one you opened there in the last
+  // half hour, so its badges come while you're on it (or soon after), not after every newer game's; newest first otherwise
   function hraNext(){
-    const now = Date.now();
-    return hraTodo().list.find(x=>{ const c = HRS_CLAIMS.get(x.id+'.'+hraSigOf(x.g).h); return !(c && c > now); }) || null;
+    const now = Date.now(), L = hraTodo().list, free = (x)=>{ const c = HRS_CLAIMS.get(x.id+'.'+hraSigOf(x.g).h); return !(c && c > now); };
+    const lk = HRA.look, on = HV_STATE && HV_STATE.game && hvViewActive() ? String(HV_STATE.game.id || '') : lk && now - lk.at < HRA_LOOK ? lk.id : '';
+    return (on && L.find(x=> x.id===on && free(x))) || L.find(free) || null;
   }
   // its review came meanwhile (the button, another device), or the same one is here already
   function hraSettled(J){ const r = HRS.get(J.k); return HRX.has(J.k) || (!!r && r.d >= J.depth); }          // (or it was cleared meanwhile)
