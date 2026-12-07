@@ -2762,12 +2762,19 @@
   @keyframes nn-c5{ from{ transform:translateX(0); } to{ transform:translateX(554.55%); } }
   #nn-sky .nn-c6{ left:-25%; top:26.5%; width:25%; aspect-ratio:var(--a6); background-image:var(--c6); opacity:var(--c-op, 1); animation:nn-c6 300s linear -186.0s infinite; }
   @keyframes nn-c6{ from{ transform:translateX(0); } to{ transform:translateX(500.00%); } }
-  #nn-sky :is(.nn-sun,.nn-glow,.nn-shine){ display:var(--sun-d, none); }
+  #nn-sky :is(.nn-sun,.nn-glow,.nn-shine,.nn-rays){ display:var(--sun-d, none); }
   #nn-sky .nn-sun{ left:78.75%; top:42.95%; width:8.5%; aspect-ratio:1; background-image:var(--nn-sky-sun); }
   #nn-sky .nn-glow{ left:69.4%; top:26.339%; width:27.2%; aspect-ratio:1; background:radial-gradient(closest-side, rgb(255 196 120 / .62), rgb(255 150 130 / .30) 42%, rgb(255 120 160 / 0)); }
   #nn-sky .nn-shine{ left:79.175%; top:60.5%; width:7.65%; height:17%; background:repeating-linear-gradient(rgb(255 206 140 / .55) 0 2px, rgb(255 206 140 / 0) 2px 7px);
     -webkit-mask-image:radial-gradient(50% 100% at 50% 0, #000, transparent); mask-image:radial-gradient(50% 100% at 50% 0, #000, transparent); animation:nn-shine 5s ease-in-out infinite alternate; }
   @keyframes nn-shine{ from{ opacity:.55; } to{ opacity:1; } }
+  #nn-sky .nn-glow{ animation:nn-glow 7s ease-in-out infinite alternate; }
+  @keyframes nn-glow{ from{ transform:scale(.94); opacity:.78; } to{ transform:scale(1.07); opacity:1; } }
+  #nn-sky .nn-rays{ left:60.9%; top:11.238%; width:44.2%; aspect-ratio:1; opacity:.26;
+    background:repeating-conic-gradient(from 0deg, rgb(255 240 212 / 0) 0deg, rgb(255 240 212 / .95) 6deg, rgb(255 240 212 / 0) 12deg 20deg);
+    -webkit-mask-image:radial-gradient(closest-side, #000 30%, rgb(0 0 0 / .55) 60%, transparent); mask-image:radial-gradient(closest-side, #000 30%, rgb(0 0 0 / .55) 60%, transparent);
+    animation:nn-rays 120s linear infinite; }
+  @keyframes nn-rays{ from{ transform:rotate(0deg); } to{ transform:rotate(360deg); } }
   #nn-sky .nn-fg{ left:0; top:0; width:100%; height:var(--fg-h); background-image:var(--fg); }
   #nn-sky .nn-far{ display:var(--sun-d, none); left:70%; top:30%; width:27%; height:30.5%; background-image:var(--nn-sky-far); }
   #nn-sky :is(.nn-wr,.nn-wg,.nn-sp){ left:var(--wx); top:var(--wy); width:var(--ww); height:var(--wh); background-size:100% 100%; }
@@ -19743,7 +19750,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function nnSky(){
     if(NN_SKY.el || !document.body) return;
     const el = document.createElement('div'); el.id = 'nn-sky'; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = "<div class='nn-box'><i class='nn-glow'></i><i class='nn-sun'></i>"
+    el.innerHTML = "<div class='nn-box'><i class='nn-glow'></i><i class='nn-rays'></i><i class='nn-sun'></i>"
       + [1, 2, 3, 4, 5, 6].map((k)=> "<i class='nn-c" + k + "'></i>").join('')
       + "<i class='nn-far'></i><i class='nn-wr nn-wr1'></i><i class='nn-wr nn-wr2'></i><i class='nn-wr nn-wr3'></i><i class='nn-wr nn-wr4'></i><i class='nn-wg'></i><i class='nn-sp nn-sp1'></i><i class='nn-sp nn-sp2'></i><i class='nn-shine'></i>"
       + "<i class='nn-hw'><i class='nn-heli'><i class='nn-beam'></i><i class='nn-hb'></i><i class='nn-rotor'></i><i class='nn-glare'></i></i></i>"
