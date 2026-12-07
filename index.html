@@ -8457,9 +8457,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .hv-pop-group[aria-checked="true"]::before{ background:var(--brass); border-color:var(--brass); box-shadow:inset 0 0 0 2px var(--surface); }
   .hv-pop-sep{ height:1px; margin:4px 6px; background:var(--line); }
   :root[data-skin="bauhaus"] :is(.hv-pop, .hv-pop-item){ border-radius:0; }
-  /* the review's Why (fn*, 2026-12-07): right after the star; its box over the page (fnRevOpen). On a card too narrow for all
-     four, "Open on Lichess" says "Lichess" (its name stays the whole words: fnRevFit) */
+  /* the review's Highlight (fn*, 2026-12-07; class hv-why): right after the star; its box over the page (fnRevOpen). On a card too narrow for all
+     four, first the buttons sit closer (fn-snug: less space between and inside them, the star as it was), then "Open on Lichess" says
+     "Lichess" too (fn-tight; its name stays the whole words): fnRevFit, so the four stay on one line */
   .hv-why{ justify-content:center; padding-left:10px; padding-right:10px; }
+  .hv-actions.fn-snug{ column-gap:4px; }
+  .hv-actions.fn-snug > .hv-act:not(.hv-fav){ padding-left:7px; padding-right:7px; }
   .hv-actions.fn-tight .hv-site-pre{ display:none; }
   .fn-pop{ z-index:60; width:min(360px, calc(100vw - 16px)); box-sizing:border-box; padding:10px 12px; gap:7px; }
   .fn-pop-l{ font-size:12.5px; font-weight:600; color:var(--ink); }
@@ -13174,8 +13177,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
           <button class="btn btn-ghost hv-act" id="hv-groups" type="button" aria-haspopup="menu" aria-expanded="false">Groups</button>
           <!-- the game's star (fv*, 2026-12-06): the same as its row's; S presses it -->
           <button class="btn btn-ghost hv-act hv-fav" id="hv-fav" type="button" aria-pressed="false" aria-label="Favorite" aria-keyshortcuts="S" title="Favorite (S)" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path class="fv-p" d="M12 3.2l2.66 5.39 5.95.87-4.31 4.2 1.02 5.92L12 16.78l-5.32 2.8 1.02-5.92-4.31-4.2 5.95-.87z"/></svg></button>
-          <!-- why it's a favorite (fn*, 2026-12-07): a favorite's only; opens a one-line box (fnRevOpen) -->
-          <button class="btn btn-ghost hv-act hv-why" id="hv-why" type="button" aria-haspopup="dialog" aria-expanded="false" hidden>Why</button>
+          <!-- a favorite's highlight (fn*, 2026-12-07; "Why" until the user renamed it): a favorite's only; opens a one-line box (fnRevOpen) -->
+          <button class="btn btn-ghost hv-act hv-why" id="hv-why" type="button" aria-haspopup="dialog" aria-expanded="false" hidden>Highlight</button>
         </div>
         </div>
         <!-- Phase of the game (hpf*): the game as a drive down a field, the opening green, the
@@ -37481,8 +37484,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // a star as the game is: filled and pressed while it's a favorite; its name stays "Favorite" (a toggle's state is aria-pressed),
   // its tooltip says what a press does
   function fvBtnState(b, on){
-    const w = on && b.id!=='hv-fav' && b.dataset.gid ? fnText(b.dataset.gid) : '';          // (a row's star of a game with a why: "Favorite: <why>", fn*)
-    const k = b.id==='hv-fav' ? ' (S)' : '', t = w ? 'Favorite: '+w : (on ? 'Unfavorite' : 'Favorite')+k;
+    const w = on && b.id!=='hv-fav' && b.dataset.gid ? fnText(b.dataset.gid) : '';          // (a row's star of a game with a highlight: "Highlight: <text>", fn*)
+    const k = b.id==='hv-fav' ? ' (S)' : '', t = w ? 'Highlight: '+w : (on ? 'Unfavorite' : 'Favorite')+k;
     if(b.classList.contains('is-on')!==on) b.classList.toggle('is-on', on);
     if(b.getAttribute('aria-pressed')!==(on ? 'true' : 'false')) b.setAttribute('aria-pressed', on ? 'true' : 'false');
     if(b.title!==t) b.title = t;
@@ -37540,7 +37543,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const g = fvRevGame();
     if(b.hidden!==!g){ if(!g && document.activeElement===b) try{ document.getElementById('hv-groups').focus({ preventScroll:true }); }catch(e){} b.hidden = !g; }
     if(g) fvBtnState(b, fvIs(g.id));
-    fnRevSync();               // Why, after the star: a favorite's only (fn*)
+    fnRevSync();               // Highlight, after the star: a favorite's only (fn*)
   }
   // S in the review (and the star there): the game on the board in, or out; said for a screen reader
   function fvKey(){
@@ -37557,10 +37560,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      Shown on the Favorites tab only (the Games list with Favorites on): from 1024px wide a cell of its own (fnWide), beside the
      opening's column from 1340px (a column of its own, the rows no taller), under the time control and date 1024-1339px; under
      the opponent 641-1023px (one line, the rest in its tooltip); on a phone a line of the row's own under the opponent and the
-     buttons (fnPhone, one line). A favorite without one: "Add why" there. On All games only the
-     star's tooltip says it ("Favorite: <why>", fvBtnState).
+     buttons (fnPhone, one line). A favorite without one: "Add highlight" there. On All games only the
+     star's tooltip says it ("Highlight: <text>", fvBtnState). (On screen it is "Highlight" since 2026-12-07, the user: "Change the
+     Y copy to highlight"; the code still calls it the why: fn*, gh-why*, hv-why.)
      Written there (a click on it, or Tab to it and Enter: a one-line box; Enter or leaving it saves, Esc puts it back as it was,
-     saved empty it's gone) or in the review (Why, right after the star: the same box over the page, fnRevOpen). Starring opens
+     saved empty it's gone) or in the review (Highlight, right after the star: the same box over the page, fnRevOpen). Starring opens
      nothing.
      A record of its own beside the star's, fn-<the game's id>: the text, '' once taken away (a tombstone), the game's summary
      with it; its own chapter in the Game notes study. Two devices' edits: the newer one, never a box (gnMergeFrom, gnReconcile,
@@ -37622,14 +37626,14 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     // (its words in a span of their own, cut to their lines there: the button itself clips nothing, so its reach to a finger shows)
     const w = ghEl('span', 'gh-why-in');
     if(t){
-      w.appendChild(ghEl('span', 'gh-why-k', 'Why:'));
+      w.appendChild(ghEl('span', 'gh-why-k', 'Highlight:'));
       w.appendChild(document.createTextNode(' '));
       w.appendChild(ghEl('span', 'gh-why-t', t));
       b.title = t;
-      b.setAttribute('aria-label', 'Why it\u2019s a favorite: '+t+'. Edit');
+      b.setAttribute('aria-label', 'Highlight: '+t+'. Edit');
     } else {
-      w.appendChild(ghEl('span', 'gh-why-t', 'Add why'));
-      b.setAttribute('aria-label', 'Add why this game is a favorite');
+      w.appendChild(ghEl('span', 'gh-why-t', 'Add highlight'));
+      b.setAttribute('aria-label', 'Add a highlight for this favorite');
     }
     b.appendChild(w);
     b.addEventListener('click', e=>{ e.stopPropagation(); fnEdit(c, g); });
@@ -37645,8 +37649,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     inp.maxLength = FN_MAX;
     inp.autocomplete = 'off';
     inp.setAttribute('enterkeyhint', 'done');
-    inp.setAttribute('aria-label', 'Why this game is a favorite');
-    inp.placeholder = 'Why it\u2019s a favorite';
+    inp.setAttribute('aria-label', 'Highlight of this favorite');
+    inp.placeholder = 'Your highlight';
     const orig = inp.value = fnText(g.id);
     const n = ghEl('span', 'fn-n');
     n.setAttribute('aria-hidden', 'true');
@@ -37705,7 +37709,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // on a phone): across 1024 or 640, again
   function fnWideChanged(){ if(typeof currentView!=='undefined' && currentView==='history' && fnShown()) ghRender(); }
   try{ fnWide(); fnPhone(); [FN_MQ, FN_MQP].forEach(q=>{ if(q.addEventListener) q.addEventListener('change', fnWideChanged); else q.addListener(fnWideChanged); }); }catch(e){}
-  // the review's Why (after the star): a favorite of yours only
+  // the review's Highlight (after the star): a favorite of yours only
   function fnRevSync(){
     const b = document.getElementById('hv-why');
     if(!b) return;
@@ -37720,25 +37724,26 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       b.hidden = !on;
     }
     if(on){
-      const t = fnText(g.id), title = t ? 'Why it\u2019s a favorite: '+t : 'Add why this game is a favorite';
+      const t = fnText(g.id), title = t ? 'Highlight: '+t : 'Add a highlight for this favorite';
       if(b.title!==title){ b.title = title; b.setAttribute('aria-label', title); }
       if(b.classList.contains('has-why')!==!!t) b.classList.toggle('has-why', !!t);
     }
     fnRevFit();
   }
-  // the review's actions on one line: "Open on Lichess" says "Lichess" when Why would go to a line of its own (narrow cards)
+  // the review's actions on one line where Highlight would go to a line of its own (narrow cards): first the buttons closer together
+  // (fn-snug), then "Open on Lichess" saying "Lichess" too (fn-tight) (2026-12-07: "Highlight" is longer than "Why" was)
   function fnRevFit(){
     const b = document.getElementById('hv-why'), a = b && b.parentElement, f = document.getElementById('hv-fav');
     if(!a) return;
-    const was = a.classList.contains('fn-tight');
-    if(b.hidden || !b.getClientRects().length){ if(was && b.hidden) a.classList.remove('fn-tight'); return; }
-    if(was) a.classList.remove('fn-tight');
+    const was = a.classList.contains('fn-tight') || a.classList.contains('fn-snug');
+    if(b.hidden || !b.getClientRects().length){ if(was && b.hidden) a.classList.remove('fn-tight', 'fn-snug'); return; }
+    if(was) a.classList.remove('fn-tight', 'fn-snug');
     const first = a.firstElementChild && [...a.children].find(x=> !x.hidden && x.getClientRects().length);
-    const wraps = !!first && b.offsetTop > first.offsetTop + 2;
-    if(wraps) a.classList.add('fn-tight');
+    const wraps = ()=> !!first && b.offsetTop > first.offsetTop + 2;
+    if(wraps()){ a.classList.add('fn-snug'); if(wraps()) a.classList.add('fn-tight'); }
   }
   try{ const a = document.getElementById('hv-why'); if(a && window.ResizeObserver) new ResizeObserver(()=> fnRevFit()).observe(a.parentElement); }catch(e){}
-  // the review's box: over the page under Why (or above it), like Groups' menu; Enter, Tab or leaving it saves, Esc puts it back
+  // the review's box: over the page under Highlight (or above it), like Groups' menu; Enter, Tab or leaving it saves, Esc puts it back
   function fnRevOpen(btn){
     let m = null;
     try{ m = hvMenu; }catch(e){ m = null; }
@@ -37749,10 +37754,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const el = hvEl('div', 'hv-pop fn-pop');
     el.id = 'fn-pop';
     el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-label', 'Why this game is a favorite');
+    el.setAttribute('aria-label', 'Highlight of this favorite');
     const box = fnBox(g, (how)=>{ if(hvMenu && hvMenu.el===el) hvMenuClose(how==='key'); });
     box.inp.id = 'fn-pop-in';
-    const lab = hvEl('label', 'fn-pop-l', 'Why it\u2019s one of your favorites');
+    const lab = hvEl('label', 'fn-pop-l', 'Your highlight of this game');
     lab.htmlFor = 'fn-pop-in';
     const line = hvEl('div', 'fn-pop-row');
     line.appendChild(box.inp);
@@ -37760,12 +37765,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     el.appendChild(lab);
     el.appendChild(line);
     el.appendChild(hvEl('div', 'fn-pop-hint', 'Enter saves \u00b7 Esc cancels'));
-    box.inp.addEventListener('keydown', e=>{ if(e.key==='Tab' && !box.done()){ e.preventDefault(); box.end(true, 'key'); } });          // (Tab leaves it: saved, the keyboard back on Why)
+    box.inp.addEventListener('keydown', e=>{ if(e.key==='Tab' && !box.done()){ e.preventDefault(); box.end(true, 'key'); } });          // (Tab leaves it: saved, the keyboard back on Highlight)
     // leaving it for something else on the page: saved and closed; the window going behind another (no element given): saved, left open
     box.inp.addEventListener('blur', e=>{ const t = e.relatedTarget; if(!t){ if(!document.hasFocus()) box.save(); return; } if(!el.contains(t) && t!==btn && hvMenu && hvMenu.el===el) hvMenuClose(); });
     el.addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); box.end(false, 'key'); } });          // (Esc anywhere in it: put back, never saved)
     document.body.appendChild(el);
-    // (2026-12-07) in the page, under Why (or above it, decided once): it goes with the page as it scrolls, so a scroll (the
+    // (2026-12-07) in the page, under Highlight (or above it, decided once): it goes with the page as it scrolls, so a scroll (the
     // iPhone's keyboard bringing it into view, a wheel) never closes it while it's being typed in; a panel that scrolls by
     // itself or a new size: placed again
     el.style.position = 'absolute';
@@ -62465,7 +62470,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(typeof hpRender==='function') hpRender(S);     // review prep (hp*): your Repertoire Lab line
   }
   // the game on its own site: chess.com (its game page, rebuilt from the id) or Lichess (at the move shown)
-  // "Open on <site>": its first words a span of their own, left out on a narrow card when the review's Why needs the room
+  // "Open on <site>": its first words a span of their own, left out on a narrow card when the review's Highlight needs the room
   // (fnRevFit, .fn-tight); its name stays the whole words
   function hvSiteLabel(a, site){
     // (one inline span round both: as two of the button's flex items, the space after "Open on" was dropped)
@@ -75658,7 +75663,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(gnIsOp(n.id)) return (n.id+' \u00b7 Opening \u00b7 '+((n.g && n.g.opening) || '?')).slice(0, 100);
     if(gnIsMeta(n.id)) return (n.id+' \u00b7 '+(gnIsGp(n.id) ? 'Group' : bfIsEx(n.id) ? 'Habit' : 'Group notes')+' \u00b7 '+((n.g && n.g.opening) || '?')).slice(0, 100);
     const g = n.g || {}, fam = gnFamilyOf(g);
-    return (n.id+' \u00b7 '+(gnIsAn(n.id) ? 'Analysis \u00b7 ' : gnIsLr(n.id) ? 'Larry review \u00b7 ' : gnIsDu(n.id) ? 'Larry-Duet choice \u00b7 ' : gnIsLv(n.id) ? 'Larry-Duet review \u00b7 ' : gnIsFv(n.id) ? 'Favorite \u00b7 ' : gnIsFn(n.id) ? 'Why a favorite \u00b7 ' : '')+'vs '+(g.opp || '?')+(fam ? ' \u00b7 '+fam : '')).slice(0, 100);
+    return (n.id+' \u00b7 '+(gnIsAn(n.id) ? 'Analysis \u00b7 ' : gnIsLr(n.id) ? 'Larry review \u00b7 ' : gnIsDu(n.id) ? 'Larry-Duet choice \u00b7 ' : gnIsLv(n.id) ? 'Larry-Duet review \u00b7 ' : gnIsFv(n.id) ? 'Favorite \u00b7 ' : gnIsFn(n.id) ? 'Highlight \u00b7 ' : '')+'vs '+(g.opp || '?')+(fam ? ' \u00b7 '+fam : '')).slice(0, 100);
   }
   function gnReadable(t){
     let r = nbPlain(String(t||'')).replace(/\r/g, '').replace(/\{/g, '(').replace(/\}/g, ')').replace(/\[%/g, '[ %').replace(/\n[ \t]*(\n[ \t]*)+/g, '\n');
@@ -75716,7 +75721,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(moves && n.text){ try{ mt = gnAnnMovetext(g.san, n.text) || moves; }catch(e){ mt = moves; } }
       return t.join('\n')+'\n\n{ '+gnMeta(n)+'\n'+(n.text ? 'Your analysis from Chess Arcade: comments, badges, CLAMP marks and side lines.' : '(analysis deleted)')+' } '+(mt ? mt+' ' : '')+result;
     }
-    return t.join('\n')+'\n\n{ '+gnMeta(n)+'\n'+(n.text ? (gnIsDu(n.id) ? 'What happened to the Larry-Duet review of this game (added, Undo). Chess Arcade keeps it here.' : gnIsFv(n.id) ? 'One of your favorite games in Chess Arcade.' : gnIsFn(n.id) ? 'Why it is one of your favorite games: '+gnReadable(n.text) : gnReadable(n.text)) : gnIsFv(n.id) ? '(not a favorite anymore)' : gnIsFn(n.id) ? '(no why anymore)' : '(note deleted)')+' } '+(moves ? moves+' ' : '')+result;
+    return t.join('\n')+'\n\n{ '+gnMeta(n)+'\n'+(n.text ? (gnIsDu(n.id) ? 'What happened to the Larry-Duet review of this game (added, Undo). Chess Arcade keeps it here.' : gnIsFv(n.id) ? 'One of your favorite games in Chess Arcade.' : gnIsFn(n.id) ? 'Highlight of this favorite game: '+gnReadable(n.text) : gnReadable(n.text)) : gnIsFv(n.id) ? '(not a favorite anymore)' : gnIsFn(n.id) ? '(no highlight anymore)' : '(note deleted)')+' } '+(moves ? moves+' ' : '')+result;
   }
   // A game's moves with an analysis record's side lines, comments and badges, as PGN movetext:
   // '1. d4 d5 2. Nc3 $1 { Jobava } (2. c4 e6) 2... Nf6'. Every move is replayed and written by
