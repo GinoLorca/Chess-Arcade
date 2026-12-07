@@ -35017,7 +35017,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       return;
     }
     const shownG = rows.slice(0, GH_STATE.shown);
+    const keepY = ghYAt(listEl);
     ghKeepRows(listEl, shownG.map(g=> ghRow(g, u)));
+    ghYKeep(listEl, keepY);
     ghThumbsFill(listEl);
     // what the rows' repertoire lines were drawn from: a sorting batch that changes none of them redraws nothing (ghoSoon)
     GH_DRAWN = { games:shownG, rp:shownG.map(g=> rpReady() ? rpResult(g) : null) };
@@ -35060,6 +35062,27 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const m = r.outerHTML+'|'+(g ? g.lastFen || '' : '');
     at.insertBefore(p, nx);
     return m;
+  }
+  // A redraw that came by itself (new games arrived, a sync) while you're down the Games list, its first row above the screen:
+  // the row you're reading stays where it is on screen, whatever rows come in above it (2026-12-07, the page left open:
+  // ghRecheck). Chrome's scroll anchoring does it already (this then finds nothing moved); Safari's doesn't.
+  function ghYAt(listEl){
+    if(ghUserGo || currentView!=='history' || !(window.scrollY > 0)) return null;
+    const f = listEl.firstElementChild;
+    if(!f || f.getBoundingClientRect().top >= 0) return null;               // the list's top in sight: a new game shows there
+    for(let r = f; r; r = r.nextElementSibling){
+      if(!r.dataset || !r.dataset.gid) continue;
+      const t = r.getBoundingClientRect();
+      if(t.bottom > 0) return { gid:r.dataset.gid, top:t.top };
+    }
+    return null;
+  }
+  function ghYKeep(listEl, at){
+    if(!at) return;
+    let r = null;
+    for(let x = listEl.firstElementChild; x && !r; x = x.nextElementSibling) if(x.dataset && x.dataset.gid===at.gid) r = x;
+    const dy = r ? r.getBoundingClientRect().top - at.top : 0;
+    if(Math.abs(dy) > 1) window.scrollBy(0, dy);
   }
   var GH_ROWS_PS = null;            // the piece set the list's rows were drawn with (a board filled since may have reset ghThumbStyle)
   function ghKeepRows(listEl, want){
@@ -35229,11 +35252,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
   }
   // Game History on screen again and its newest games read over 10 minutes ago: the games since, one page (the list is
-  // otherwise loaded once a visit, so a game played elsewhere meanwhile would wait for a reload)
+  // otherwise loaded once a visit, so a game played elsewhere meanwhile would wait for a reload). any: on any screen (ghRecheck)
   var GH_NEW_MS = 600000;
-  async function ghNewer(){
+  async function ghNewer(any){
     const u = GH_STATE.username, gen = GH_STATE.gen;
-    if(currentView!=='history' || document.hidden || !GH_STATE.games.length || GH_STATE.loading || ghVerifying || !getLichessToken() || !u || u.toLowerCase()!==GH_STATE.loadedFor
+    if((!any && currentView!=='history') || document.hidden || !GH_STATE.games.length || GH_STATE.loading || ghVerifying || !getLichessToken() || !u || u.toLowerCase()!==GH_STATE.loadedFor
       || Date.now() - (GH_STATE.newAt || 0) < GH_NEW_MS || Date.now() < spBackoffUntil) return;
     GH_STATE.newAt = Date.now();                          // a try that fails waits for its 10 minutes too
     await ghWaitIdle();
@@ -35292,6 +35315,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     hrsShown();                      // reviews from the other devices: read again when the last read is 10 minutes old
     dzShown();                       // Larry-Duet's deliveries, the same way
     if(ghCcUp()) ccShown();          // chess.com: the saved copy, then what's due (chesscom SPEC A.6)
+    ghReStart();                     // from now on, new games are looked for on any screen while the page is on screen (ghRecheck)
     // the account check starts before the first draw, so All's chess.com offer waits for it
     const verify = !!GH_STATE.games.length && !!GH_STATE.loadedFor && !!getLichessToken() && String(GH_STATE.username||'').toLowerCase()!==GH_STATE.loadedFor;
     if(verify) ghVerifyAccount();
@@ -35304,6 +35328,30 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     gnViewShown();
   }
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && currentView==='history'){ ghScheduleFill(400); ghNewer(); } });
+  /* ---- Left open on a screen (2026-12-07) ----
+     The user plays on chess.com with Chess Arcade open in a window of its own on another screen, so the automatic reviews (hra*)
+     take each game as it comes. They review what Game History has loaded, and its games were only asked for when Game History
+     came on screen: a page left open never learned of a game finished after that. Now, once Game History has been opened in this
+     page, a page on screen looks again by itself (every GH_RE_MS), on any screen but a live game, Play Online, Puzzle Rush and
+     Check Storm: chess.com by its own rules (A.6: the current month at most every CC_MONTH_TTL, 10 minutes, the archives list
+     every 6 hours; ccKick's run, Web Lock, backoffs and the error that waits for Try again, so two tabs or windows ask once) and
+     Lichess's games since (ghNewer: at most every GH_NEW_MS, 10 minutes, never while Lichess asked to slow down). A hidden page
+     never asks; back on screen it asks at once when due. New games reach Game History's rows and the reviews as on opening it.
+     Not in Repertoire Lab's frame: its Game History stays as it was (nothing there reviews by itself). */
+  var GH_RE_OK = true, GH_RE_MS = 30000, ghReT = 0;
+  function ghReStart(){ if(!ghReT && GH_RE_OK) ghReT = setTimeout(ghReTick, GH_RE_MS); }
+  function ghReTick(){ clearTimeout(ghReT); ghReT = setTimeout(ghReTick, GH_RE_MS); ghRecheck(); }
+  function ghRecheck(){
+    if(!GH_RE_OK || !ghReT || document.hidden || document.documentElement.classList.contains('rl-embed')) return;
+    if(/^play-(online|rush|checkstorm)$/.test(currentView)) return;                 // Play Online; a drill against the clock
+    if(hraPlaying()){                                                                // a game of yours is on: Lichess's word on it kept fresh,
+      if(!olBusy() && nowPlayingGame && hraLiveDue(HRA_LIVE_MS)) hraLive();          // as the reviews do (one that ended elsewhere frees this)
+      return;
+    }
+    if(ghCcUp() && CC.shown && CC.user && !CC.blocked && !CC.checking && CC.runGen!==CC_GEN && CC.phase!=='error' && ccDueAny(false)) ccKick();
+    ghNewer(true);
+  }
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) ghRecheck(); });
   // A noted game that isn't loaded opens from Lichess when it can (moves,
   // clocks, PGN), else from the summary kept with the note.
   // opts go through to hvOpen (opts.at: open at that move, for a note's diagram)
