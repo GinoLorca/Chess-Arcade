@@ -6022,6 +6022,15 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .tr-nw{ white-space:nowrap; }          /* (fix round 2) a word with a hyphen in Train it's plan block never breaks there (the d5-pawn) */
   @media (max-width:520px){ #ps-train .ps-split{ grid-template-columns:minmax(0, 1fr); } }
   @media (pointer:coarse){ .tr-sd .tr-go{ min-height:44px; } }
+  /* (Train it, stage 2) a Mac's look under the state line: Find my positions or Stop (.tr-act), and while it checks the bar (6 px,
+     the theme's accent on its track, as the review's) with "Start uses what is found so far."; a two-sentence result title is one
+     unit a sentence (.tr-snt, pzLineSet), so it breaks between them */
+  .tr-act{ display:flex; flex-wrap:wrap; gap:8px; }
+  .tr-act .btn{ padding:7px 16px; font-size:13px; }
+  .tr-bar{ display:block; height:6px; max-width:820px; border-radius:3px; background:var(--surface-2); box-shadow:inset 0 0 0 1px var(--line); overflow:hidden; }
+  .tr-bar-in{ display:block; height:100%; width:0; background:var(--brass); transition:width .3s ease; }
+  @media (prefers-reduced-motion:reduce){ .tr-bar-in{ transition:none; } }
+  .tr-snt{ display:inline-block; }
   html.rl-embed :is(#ps-totrain, .ps-tos-sep), html.rl-history :is(#ps-totrain, .ps-tos-sep){ display:none; }
   html.rl-embed #ps-train > :not(.tr-rl), html.rl-history #ps-train > :not(.tr-rl){ display:none !important; }
   .ps-fams{ align-items:center; }
@@ -29559,10 +29568,20 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // a result line's words with each move's name in its own span (.pz-san keeps its case where the line is in capitals:
   // "RIGHT: 16.d5", not "16.D5"); a line without one stays one text node, as before. The box's title copies these nodes
   function pzLineSet(el, s){
-    const L = String(s).split(/(\b\d+\.(?:\.\.)?(?:O-O(?:-O)?|[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h](?:x[a-h])?[1-8](?:=[QRBN])?)[+#]?)/);
+    const re = /(\b\d+\.(?:\.\.)?(?:O-O(?:-O)?|[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h](?:x[a-h])?[1-8](?:=[QRBN])?)[+#]?)/, L = String(s).split(re);
     if(L.length < 2){ if(el.textContent!==L[0]) el.textContent = L[0]; return; }
     el.textContent = '';
-    L.forEach((t, i)=>{ if(!t) return; if(i % 2){ const sp = document.createElement('span'); sp.className = 'pz-san'; sp.textContent = t; el.appendChild(sp); } else el.appendChild(document.createTextNode(t)); });
+    const fill = (box, x)=> x.split(re).forEach((t, i)=>{ if(!t) return; if(i % 2){ const sp = document.createElement('span'); sp.className = 'pz-san'; sp.textContent = t; box.appendChild(sp); } else box.appendChild(document.createTextNode(t)); });
+    // (Train it, stage 2) its two-sentence title ("Right: 24...Ra4. Also right: 24...Bc6.") one unit a sentence: span.tr-snt, an
+    // inline block that still wraps inside itself when a sentence is wider than the line, so a narrow title breaks between them
+    const P = gzRoundOn() && roundPz.replay.door==='ps' ? String(s).split(/\. (?=[A-Z])/) : [];
+    if(P.length < 2){ fill(el, String(s)); return; }
+    P.forEach((x, i)=>{
+      if(i) el.appendChild(document.createTextNode(' '));
+      const u = document.createElement('span'); u.className = 'tr-snt';
+      fill(u, i < P.length - 1 ? x+'.' : x);
+      el.appendChild(u);
+    });
   }
   const pzResultSub = document.getElementById('pz-result-sub');
   const pzErrorBanner = document.getElementById('pz-error-banner');
@@ -40688,7 +40707,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const sec = document.getElementById('ps-train');
       if(!sec || sec.closest('[hidden]') || !sec.firstChild) return;
       e.preventDefault();
-      const go = sec.querySelector('.tr-go:not(:disabled)');
+      const go = sec.querySelector('.tr-find:not(:disabled)') || sec.querySelector('.tr-go:not(:disabled)');          // (stage 2) Find my positions first (a Mac's look)
       psShow(sec, go ? null : '#ps-train-h');
       if(go) try{ go.focus({ preventScroll:true }); }catch(err){}
     });
@@ -55580,6 +55599,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function gaDrawWd(md, frag){
     const K = md.wd;
     if(!K || hrRl()) return;
+    try{ trLoad(); }catch(e){}          // (Train it, stage 2) its records read, so Try it and Train: Find the plan judge a board with one from it (R2, trFtp)
     const c = gaCard('ga-wd', 'What do I miss when nothing is hanging?', 'Weakness Detector', true), N = (v)=> Number(v).toLocaleString('en-US');
     const top = ghEl('div', 'ga-num wd-top');
     c.appendChild(top);
@@ -56773,7 +56793,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const src = G.mo==='r' ? 'm' : G.src;
     if(sub) sub.textContent = R.done ? (GZ_SRCW[src] || GZ_SRCW.s)+(src!=='m' ? ' \u00b7 checked by Stockfish 16 on this device ('+(gkKind(P.kind) ? GK_NODES : GZ_NODES).multi.toLocaleString('en-US')+' nodes)' : '') : (GZ_KW[P.kind] || '');
     if(sub && P.kind==='def') sub.textContent = R.done ? diFoundW() : GZ_KW.def;
-    if(sub && P.kind==='plan') sub.textContent = R.done ? wdpFoundW(G) : GZ_KW.plan;
+    if(sub && P.kind==='plan') sub.textContent = R.done ? wdpFoundW(G, rp.door!=='ps' ? P.rec : null) : GZ_KW.plan;
     const row = document.getElementById('pz-meta-game-row'), tc = gzTcW(G.tc);
     row.style.display = '';
     document.getElementById('pz-meta-game').textContent = (G.site==='c' ? 'chess.com' : 'Lichess')+' \u00b7 '+gaSpeedW(G.speed)+(tc && G.speed!=='correspondence' ? ' '+tc : '')+' \u00b7 '+ghFormatDate(G.at);
@@ -57055,6 +57075,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const R = roundPz;
     if(!gzRoundOn() || !R.done) return;
     if(trMasterG(R.replay.G)) return trOpenMaster(R);          // a master position (Train it, by its game's id): its game from the masters database
+    if(R.replay.door==='ps' && TR.back) TR.back.og = String(R.replay.G.id);          // (Train it, stage 2) your own position: the review's way back puts the structure's page back (its leave hook)
     const G = R.replay.G, id = String(G.id);
     let g = R.replay.g && R.replay.g.moves ? R.replay.g : null;
     if(!g) g = GH_STATE.games.find(x=> String(x.id)===id) || (ghCcUp() && ccIsId(id) ? ccGameById(id) : null) || { id, _summary:true, _me:G.me==='b' ? 'black' : 'white' };
@@ -57737,6 +57758,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function gzLost(){ if(GZ_MEM) return; GZ_MEM = true; gzStatus(); gzSoon(true); }
   // everything kept, read once (one getAll a store); the device tag made the first time
   function gzLoad(){
+    try{ trLoad(); }catch(e){}          // (Train it, stage 2) its records read with the answers, so Find the plan's door finds a board's record (R2, trFtp); never in Repertoire Lab
     if(GZ_LOADED || GZ_LOADING) return;
     GZ_LOADING = true;
     gzIdb().then(db=> new Promise(res=>{
@@ -59544,7 +59566,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // ---- the board ----
   // the HUD's line: "Your positions . 3 of 10" (the kind's name is on the meta card; the idea nowhere before the answer)
   function wdpHudLine(rp){ return rp.again ? 'Again: '+rp.total+' you missed \u00b7 '+rp.pos+' of '+rp.total : 'Your positions \u00b7 '+rp.pos+' of '+rp.total; }
-  function wdpFoundW(G){ return (G && G.ab ? 'Found by Add best moves to older reviews' : 'Found in your review')+' \u00b7 Stockfish 16, depth 15'; }
+  function wdpFoundW(G, rec){ return (G && G.ab ? 'Found by Add best moves to older reviews' : 'Found in your review')+(rec && Number(rec.nd) > 0 ? ' \u00b7 checked by Stockfish 16 on your Mac ('+Number(rec.nd).toLocaleString('en-US')+' nodes)' : ' \u00b7 Stockfish 16, depth 15'); }          // (stage 2, R28: a board judged from your record says what checked it)
   // within 0.25 (your side): both scores from the same search; a mate for you is right, missing the engine's mate is not
   function wdpNear(b, y, me){
     const sg = me==='w' ? 1 : -1, mt = (s)=> s && s.type==='mate' && s.value ? (s.value*sg > 0 ? 1 : -1) : 0;
@@ -59651,9 +59673,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const rp = R.replay, P = rp.P, G = rp.G, m = G.wd, me = G.me==='b' ? 'b' : 'w';
     wdpReveal(R);
     if(!m) return '';
-    let t = 'Engine: '+wdMoveName(m.ply, m.best)+'. In the game: '+wdMoveName(m.ply, m.played)+', '+wdScore(m.before)+' \u2192 '+wdScore(m.after)+' ('+m.loss.toFixed(1)+' points).';
+    const W = P.rec && typeof trFtpWords==='function' ? trFtpWords(R) : null;          // (Train it, stage 2: a board with a record is judged from it, R28)
+    let t = (W ? W.eng : 'Engine: '+wdMoveName(m.ply, m.best)+'.')+' In the game: '+wdMoveName(m.ply, m.played)+', '+wdScore(m.before)+' \u2192 '+wdScore(m.after)+' ('+m.loss.toFixed(1)+' points).';
     const good = R.wdpGood;
-    if(good) t += ' Yours, '+gzLineSan(P.fen, [good.u], Number(G.q) || 0)+', is within 0.25 of it ('+ghbScoreText(good.y, me)+' against '+ghbScoreText(good.b, me)+', Stockfish 16 on this device).';
+    if(good && W && good.rec) t += W.yours;
+    else if(good) t += ' Yours, '+gzLineSan(P.fen, [good.u], Number(G.q) || 0)+', is within 0.25 of it ('+ghbScoreText(good.y, me)+' against '+ghbScoreText(good.b, me)+', Stockfish 16 on this device).';
     const A = GZ.A.get(P.f);
     if(wdpRight(P.f) >= 2) t += ' Right twice: it leaves the set.';
     else if(A && A.due > 0) t += ' Next: '+ctDay(gzDayTs(A.due))+'.';
@@ -59688,16 +59712,19 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     box.classList.remove('tr-rev');
     if(!m){ box.hidden = true; return; }
     const cat = WD_CATS.indexOf(m.label) >= 0 ? m.label : 'rest', nm = m.struct ? psName(m.struct) : '';
+    const rec = R.replay.P ? R.replay.P.rec : null;
+    let off = false;          // (stage 2, R28: a board judged from your record whose moves don't hold the review's best: the review's reason, its break and "One clear move" left out)
+    if(rec && Array.isArray(rec.ok)){ let st = null; try{ st = hvStateFromFen(R.replay.P.fen); }catch(e){ st = null; } const cn = (u)=> gzCastleNorm(st, String(u || '')); off = !rec.ok.some(u=> cn(u)===cn(m.bu)); }
     const row = ghEl('div', 'wdp-chips'), c = ghEl('span', 'wdp-cat wd-c-'+cat), sw = ghEl('i', 'wd-sw');
     sw.setAttribute('aria-hidden', 'true');
     c.appendChild(sw);
     c.appendChild(document.createTextNode(cat==='rest' ? (m.label==='several good moves' ? 'Several moves were fine' : 'No idea fit') : WD_NAMES[cat]));
     row.appendChild(c);
-    wdChips(m).filter(w=> w!==nm).forEach(w=> row.appendChild(ghEl('span', 'ct-chip', w)));
+    wdChips(m).filter(w=> w!==nm && !(off && w==='One clear move')).forEach(w=> row.appendChild(ghEl('span', 'ct-chip', w)));
     box.appendChild(row);
-    box.appendChild(ghEl('p', 'wdp-why', wdReason(m)));
+    if(!off) box.appendChild(ghEl('p', 'wdp-why', wdReason(m)));
     if(nm){
-      const br = wdpBreak(m);
+      const br = off ? null : wdpBreak(m);
       if(br){ const p = ghEl('p', 'wdp-brk'); p.appendChild(ghEl('b', '', nm+', '+br.name+':')); p.appendChild(document.createTextNode(' '+br.what)); box.appendChild(p); }
       const lk = ghEl('div', 'wdp-links'), mk = (w, pl)=>{ const b = ghEl('button', 'btn-link wdp-ps', w); b.type = 'button'; b.dataset.id = m.struct; b.dataset.m = m.sm===1 ? '1' : '0'; if(pl) b.dataset.pl = '1'; lk.appendChild(b); };
       mk('Positions \u2192 Pawn structures: '+nm, false);
@@ -59754,7 +59781,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   var TR_OK = true, TR_FTP_BANDS = true;
   // P: the runner items by key; back: where a run returns to (the page's scroll, card, orientation, role); mb: the masters
   // built; ask: the answers store asked for; draw, poll: the page's redraw once it is read, and the timer that waits for it
-  var TR = { P:new Map(), back:null, mb:false, ask:false, draw:null, poll:0 };
+  // (stage 2) mem: the Train it database can't be used (your records live in memory for the visit); g: the look's rows by game id
+  // (store g); m: this device's measures by k (store m); ld: your records read (0 not asked, 1 reading, 2 read); ldp: that read
+  var TR = { P:new Map(), back:null, mb:false, ask:false, draw:null, poll:0, mem:false, g:new Map(), m:new Map(), ld:0, ldp:null };
   var PL_VAL = { p:1, n:3, b:3, r:5, q:9 };          // a unit's value (plSig's even; plFacts' order, a king after the queen)
   var PL_UNIT = { p:'pawn', n:'knight', b:'bishop', r:'rook', q:'queen' };
   // a card's Train it data (PS_TRAIN.cards[id]: by, sig, pos), or null; Train it is on for a card that has it
@@ -59787,7 +59816,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function trBy(rec){
     if(!trMasterIt(rec)) return 'Stockfish 16 on your Mac';
     const C = trCardOf(rec.st && rec.st[0]), d = Number(rec.d);
-    return String((C && typeof C.by==='string' && C.by) || 'Stockfish 18').replace(/ /g, '\u00a0')+(d > 0 ? ' at depth\u00a0'+d : '');          // "Stockfish 18" and "depth 24" each on one line
+    return String((C && typeof C.by==='string' && C.by) || 'Stockfish 18').replace(/ /g, '\u00a0')+(d > 0 ? ' at\u00a0depth\u00a0'+d : '');          // "Stockfish 18" and "at depth 24" each on one line (stage 2: the line breaks before "at")
   }
   // the key of a board as Find the plan writes it (wdpKey of wdFen): 'w:' + the first four FEN fields, castling only where king
   // and rook still stand, en passant only when a legal capture can use it
@@ -60024,7 +60053,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // then who checked it
   function trMeta(R){
     const rp = R.replay, G = rp.G, P = rp.P, q = Number(G.q) || 0, sub = document.getElementById('pz-meta-gzsub');
-    if(!trMasterG(G)) return;
+    if(!trMasterG(G)){          // (stage 2) your own position: gzMeta's title ("From your game . move 19 . Middlegame"), game row and players; this line
+      if(sub) sub.textContent = R.done ? 'Found by '+trBy(P)+' ('+(Number(P.nd) > 0 ? Number(P.nd) : 400000).toLocaleString('en-US')+' nodes)' : 'Train it';
+      return;
+    }
     const t = document.getElementById('pz-meta-gz'), row = document.getElementById('pz-meta-game-row'), gm = document.getElementById('pz-meta-game');
     if(t) t.textContent = 'From a master game \u00b7 move\u00a0'+Math.ceil((q + 1) / 2);          // move and its number on one line (a no-break space)
     if(sub) sub.textContent = R.done ? 'Checked by '+trBy(P) : 'Train it';
@@ -60049,7 +60081,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     trReveal(R);
     trBadgeAfter(R);
     let t = '';
-    if(trMasterIt(P) && top.length){
+    if(!trMasterIt(P) && top.length){          // (stage 2) your own position: your move, its score and the game's result; Stockfish 16's best (and the plan move)
+      const best = String(top[0][0]), sc = trSc(top[0][1]), my = Array.isArray(P.my) ? P.my : [], sol = String(P.sol), res = { loss:'lost', draw:'drew', win:'won' }[R.replay.G.res];
+      t = 'In the game: '+trName(R, String(my[0] || ''))+', '+sc+' \u2192 '+trSc(my[1])+(res ? ', '+res : '')+'. Stockfish 16: '+trName(R, best)+', '+sc+' after it'+(best!==sol ? '; '+trName(R, sol)+', the plan move, is within 0.25 of it' : '')+'.';
+    }
+    else if(trMasterIt(P) && top.length){
       const by = trBy(P), best = String(top[0][0]), sc = trSc(top[0][1]), mu = String(Array.isArray(P.my) ? P.my[0] : ''), sol = String(P.sol);
       const pm = best!==sol && mu!==sol ? '; '+trName(R, sol)+', the plan move, is within 0.25 of it' : '';
       if(mu===best) t = 'In the game: '+trName(R, mu)+', the best move here ('+sc+', '+by+')'+pm+'.';
@@ -60058,7 +60094,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     const A = GZ.A.get(P.f);
     if(A && A.lv >= GZ_LEARNED) t += ' Learned.';
-    else if(A && A.due > 0) t += ' Next: '+ctDay(gzDayTs(A.due))+'.';
+    else if(A && A.due > 0) t += ' Next: '+trDay(gzDayTs(A.due))+'.';          // (stage 2) "Nov 21" kept together
     const S = SP_PLAY;
     if(gzRunLast()) t += ' Run done: '+Array.from(S.first.values()).filter(c=> c==='s').length+' of '+S.n0+' on the first try.';
     return t.trim();
@@ -60226,7 +60262,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(!T.n) return '';
     if(T.nw===T.n) return 'Not tried yet';
     if(T.learned===T.n) return 'All '+T.n+' learned.';
-    if(!T.nw && !T.due) return 'All done for today'+(T.tried ? ': '+T.right+' of '+T.tried+' right.' : '.')+(T.next ? ' Next due '+ctDay(gzDayTs(T.next))+'.' : '');
+    if(!T.nw && !T.due) return 'All done for today'+(T.tried ? ': '+T.right+' of '+T.tried+' right.' : '.')+(T.next ? ' Next due '+trDay(gzDayTs(T.next))+'.' : '');          // (stage 2: trDay, "Nov 21" kept together)
     return [T.nw ? 'New '+T.nw : '', T.due ? 'Due today '+T.due : ''].filter(Boolean).join(' \u00b7 ');
   }
   // the run a side's Start plays (SPEC 8.2): up to GZ_RUN of its positions, the due ones first (the most overdue first), then the
@@ -60238,7 +60274,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     let L = [];
     if(!again){
       const due = T.L.filter(it=> tried(it) && A(it).lv < GZ_LEARNED && A(it).due > 0 && A(it).due <= today).sort((p, q)=> A(p).due - A(q).due);
-      const nw = T.L.filter(it=> !tried(it)), at = (it)=> Number(it.games && it.games[0] && it.games[0].at) || 0;
+      const nw = T.L.filter(it=> !tried(it)), at = (it)=> Number((trG(it) || {}).at) || 0;
       L = due.concat(nw.filter(it=> !trMasterIt(it)).sort((p, q)=> at(q) - at(p)), nw.filter(it=> trMasterIt(it)));
     }
     else {
@@ -60246,7 +60282,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       L = T.L.filter(it=> A(it).lv < GZ_LEARNED).sort((p, q)=> miss(p) - miss(q) || A(p).due - A(q).due);
       if(!L.length) L = T.L.slice();
     }
-    return { again, L:L.filter(it=> !!gzRunItem(it.f, { it, G:it.games[0], g:null, tr:1 })).slice(0, GZ_RUN) };
+    return { again, L:L.filter(it=> !!gzRunItem(it.f, { it, G:trG(it), g:null, tr:1 })).slice(0, GZ_RUN) };
   }
   // Start: the side's run on the puzzle board, back to this page at its end (TR.back: where the page was scrolled, the card, its
   // orientation, the side). Never while the answers aren't read (an attempt would be written over a row not read: must-never 12)
@@ -60257,9 +60293,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(!GZ_LOADED || hraPlaying()){ trDraw(null); return false; }
     const R = trRunSet(card, role, gzDay(ghoBriefNow()));
     if(!R.L.length) return false;
-    const L = R.L.map(it=> ({ it, G:it.games[0], g:null, fid:'gz|'+it.f, tr:1 }));
+    const L = R.L.map(it=> ({ it, G:trG(it), g:null, fid:'gz|'+it.f, tr:1 }));
     TR.back = { y:window.scrollY, card, m:X.m, role };
     spPlayQueue(L.map(e=> e.it.f), 0, 'Train it', { home:'ps', kind:'game', n0:L.length, first:new Map(), again:0, ents:new Map(L.map(e=> [e.it.f, e])), card, m:X.m, role });
+    try{ trlSoonTick(); }catch(e){}          // (stage 2: the look's next tick at once: the page is left, its search held now)
     return true;
   }
   // what changes the section with nothing else drawing the page: the answers read, the store lost, a game of yours starting or
@@ -60291,26 +60328,33 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       return;
     }
     trReadAnswers(()=> trDraw(null));
+    trLoad();          // (stage 2) your own positions read with them, once a visit (the section drawn again once they are)
+    trlStart(id);          // (stage 2) the look's own timer (SPEC 9.1): a Mac's, when it isn't running
     const m = X.m, today = gzDay(ghoBriefNow()), busy = GZ_LOADED && hraPlaying();
+    // (stage 2) a Mac: the look's lead, sources and state line (L: trlState once the answers are read; lk: its shape) and its news
+    // heard (TRL.ls); any other device stage 1's words (STAGE2.md: hraClass(), the test trlAble uses)
+    const mac = hraClass()==='mac', L = mac && GZ_LOADED ? trlState() : { k:'off' }, lk = trLookShape(L);
+    if(mac && TRL.ls.indexOf(trLookNews) < 0) TRL.ls.push(trLookNews);
     const S = psSides(m).map(r=>{
       const T = trTally(id, r, today);
-      return { r, t:psnSideText(id, r, m)[0], n:T.n, src:T.m ? T.m+' from master games' : '', p:trProgress(T), go:GZ_LOADED && T.n && !T.nw && !T.due ? 'Again' : 'Start', off:!GZ_LOADED || busy || !T.n };
+      return { r, t:psnSideText(id, r, m)[0], n:T.n, src:mac ? trSrcWords(T) : T.m ? T.m+' from master games' : '', p:trProgress(T), go:GZ_LOADED && T.n && !T.nw && !T.due ? 'Again' : 'Start', off:!GZ_LOADED || busy || !T.n };
     });
-    const sig = JSON.stringify([id, m, GZ_LOADED ? 1 : 0, GZ_MEM ? 1 : 0, busy ? 1 : 0, S]);
+    const sig = JSON.stringify([id, m, GZ_LOADED ? 1 : 0, GZ_MEM ? 1 : 0, busy ? 1 : 0, S, mac ? 1 : 0, lk]);
     TR.live = trLive();
     trWatch();
     if(tr.hidden) tr.hidden = false;
-    if(tr.dataset.sig===sig) return;
-    tr.dataset.sig = sig;
+    if(tr.dataset.sig===sig){ if(lk!=='off') trLookSet(L); return; }          // (stage 2) the look's progress: its line's words and the bar, in place
+    tr.dataset.sig = sig; tr.dataset.lk = lk;
     const had = tr.contains(document.activeElement);
     psnKeep(tr, ()=>{
       tr.textContent = '';
       tr.setAttribute('aria-labelledby', 'ps-train-h');
       const h = ghEl('h3', 'ps-mine-h', 'Train it'); h.id = 'ps-train-h'; h.tabIndex = -1; h.dataset.fid = 'train|h';
       tr.appendChild(h);
-      tr.appendChild(ghEl('p', 'ps-p', 'Positions from master games in this structure. Play the move you would play: any move within 0.25 of Stockfish\u2019s best is right. The plan is shown after you answer.'));
+      tr.appendChild(ghEl('p', 'ps-p', (mac ? 'Positions from all your games in this structure first, then from master games.' : 'Positions from master games in this structure.')+' Play the move you would play: any move within 0.25 of Stockfish\u2019s best is right. The plan is shown after you answer.'));
       const st = ghEl('p', 'ct-sub', GZ_LOADED ? '' : 'Reading your progress\u2026'); st.id = 'ps-train-st'; st.setAttribute('role', 'status'); st.hidden = !!GZ_LOADED;
       tr.appendChild(st);
+      if(lk!=='off') trLookDraw(tr, st, L, lk);          // (stage 2) a Mac's look: its line (8.3), the bar and its sentence while it checks, Find my positions or Stop
       if(GZ_MEM){ const mm = ghEl('p', 'ct-sub', 'This browser can\u2019t keep your answers. Train it still works, but nothing is saved.'); mm.id = 'ps-train-mem'; tr.appendChild(mm); }
       const sp = ghEl('div', 'ps-split');
       S.forEach(s=>{
@@ -60332,6 +60376,962 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     });
     if(had && !tr.contains(document.activeElement)){ const h = document.getElementById('ps-train-h'); if(h) try{ h.focus({ preventScroll:true }); }catch(e){} }
   }
+  /* ---- Train it's own positions (stage 2, 2026-12-21; SPEC 3.3-3.7, R2, R28): the Train it database (IndexedDB
+     wavyChessPrepPlanTrain, version 1, its four stores made at once: p your records, g the look's rows by game, m this device's
+     measures, o the outbox, which stage 3 fills), never opened in Repertoire Lab (trIdb); your records read into the runner items
+     beside the masters (trLoad: TR.P, shown by trShown), written with the look's rows (trPut) and announced to the other windows
+     (TR_BC { p:1 }: they read store p again); a database that can't be used keeps them in memory for the visit (TR.mem). Find the
+     plan's door on a board with a record (trFtp, R2; trFtpWords, R28) is judged from the record, never by an engine. Your own
+     position's game (gzOpenGame) comes back to the structure's page (the leave hook below) ---- */
+  var TR_DBN = 'wavyChessPrepPlanTrain', TR_RULE_V = 1;
+  var TR_BC = null, TR_IDBP = null;          // the BroadcastChannel (named TR_DBN; stage 3 adds { a:[f...] }); the open database (a promise)
+  // the database (gzIdb's way): null in Repertoire Lab, without IndexedDB, when it doesn't open in time (MM_IDB_MS) or at all (a
+  // private window, a newer version a later build made); a later build opening a newer version elsewhere: let go at once (TR.mem)
+  function trIdb(){
+    if(trRl()) return Promise.resolve(null);
+    return TR_IDBP || (TR_IDBP = new Promise((res)=>{
+      let done = false;
+      const fin = (db)=>{ if(done){ if(db) try{ db.close(); }catch(e){} return; } done = true; res(db); };
+      try{
+        if(typeof indexedDB==='undefined' || !indexedDB || typeof indexedDB.open!=='function'){ fin(null); return; }
+        setTimeout(()=> fin(null), MM_IDB_MS);
+        const q = indexedDB.open(TR_DBN, 1);
+        q.onupgradeneeded = ()=>{
+          try{
+            const db = q.result;
+            [['p', 'f'], ['g', 'id'], ['m', 'k'], ['o', 'k']].forEach(([n, k])=>{ if(!db.objectStoreNames.contains(n)) db.createObjectStore(n, { keyPath:k }); });
+          }catch(e){}
+        };
+        q.onsuccess = ()=>{
+          try{
+            const db = q.result;
+            db.onversionchange = ()=>{ try{ db.close(); }catch(e){} TR_IDBP = null; trLost(); };
+            fin(db);
+          }catch(e){ fin(null); }
+        };
+        q.onerror = (e)=>{ try{ e.preventDefault(); }catch(x){} fin(null); };
+        q.onblocked = ()=> fin(null);
+      }catch(e){ fin(null); }
+    }));
+  }
+  // the database can't keep what's new (a write failed, a newer version elsewhere): the visit goes on in memory
+  function trLost(){ TR.mem = true; }
+  // a record as SPEC 3.3 writes it, as far as the board, the judge and the words read it: its key the board's (wdpKey of its fen),
+  // its search (top: [uci, cp] rows), its right moves with the solution among them, your move, the card and role, and each game,
+  // yours (never a master's id), with its moves up to the position
+  function trRecOk(r){
+    const num = (v)=> typeof v==='number' && isFinite(v);
+    if(!r || typeof r!=='object' || r.v!==1 || r.src!=='g' || typeof r.fen!=='string' || typeof r.f!=='string' || r.f!==wdpKey(r.fen)) return false;
+    if(!Array.isArray(r.top) || !r.top.length || !r.top.every(x=> Array.isArray(x) && typeof x[0]==='string' && num(x[1]))) return false;
+    if(typeof r.sol!=='string' || !Array.isArray(r.ok) || r.ok.indexOf(r.sol) < 0 || (r.ok2!=null && !Array.isArray(r.ok2))) return false;
+    if(!Array.isArray(r.my) || typeof r.my[0]!=='string' || !num(r.my[1])) return false;
+    if(!Array.isArray(r.st) || typeof r.st[0]!=='string' || (r.st[2]!=='a' && r.st[2]!=='b')) return false;
+    return Array.isArray(r.games) && r.games.length > 0 && r.games.every(G=> !!G && typeof G.id==='string' && !!G.id && !trMasterG(G) && num(G.q) && G.q > 0 &&
+      Math.floor(G.q)===G.q && typeof G.toks==='string' && G.toks.split(' ').filter(Boolean).length===G.q);
+  }
+  // records into the runner items (3.4: the record and { kind:'plan', line:[sol], tr:1 }): the masters first (file order), then
+  // your own, newest game first; replace: the given records take the place of every own item (a read of store p). One that
+  // doesn't hold (trRecOk), or whose board is a master position's (the master stays), is left out. How many went in
+  function trTake(list, replace){
+    trBuildMasters();
+    const own = new Map(), at = (it)=> Number(it.games[0].at) || 0;
+    if(!replace) TR.P.forEach((it, f)=>{ if(!trMasterIt(it)) own.set(f, it); });
+    let n = 0;
+    (Array.isArray(list) ? list : []).filter(trRecOk).forEach(r=>{
+      const o = TR.P.get(r.f);
+      if(o && trMasterIt(o)) return;
+      own.set(r.f, Object.assign({}, r, { kind:'plan', line:[r.sol], tr:1 }));
+      n++;
+    });
+    Array.from(TR.P.keys()).forEach(f=>{ if(!trMasterIt(TR.P.get(f))) TR.P.delete(f); });
+    Array.from(own.values()).sort((a, b)=> (at(b) - at(a)) || (a.games[0].q - b.games[0].q) || (a.f < b.f ? -1 : a.f > b.f ? 1 : 0)).forEach(it=> TR.P.set(it.f, it));
+    return n;
+  }
+  // the game a position is played and shown with: its newest game of this account (trShown's rule), else its newest
+  function trG(it){
+    const me = String(ghMe() || '').toLowerCase(), L = it && Array.isArray(it.games) ? it.games : [];
+    return L.find(G=> !!G && (!G.u || G.u===me)) || L[0];
+  }
+  // the structure's section drawn again when your records change while it is on screen (its own signature decides)
+  function trSeen(){
+    const tr = document.getElementById('ps-train');
+    if(tr && tr.isConnected && !tr.closest('[hidden]') && currentView==='history' && !trRl()) trDraw(null);
+  }
+  // your records read into the runner items (store p; the first time also the look's rows, g, and this device's measures, m), once a
+  // visit, and store p again when another window says its records changed (again: TR_BC). The masters first (trBuildMasters). The
+  // structure's section drawn again once read. A database that can't be used: TR.mem (what this visit wrote stays in memory)
+  function trLoad(again){
+    if(typeof TR!=='object' || !TR || typeof TR_DBN!=='string' || trRl()) return Promise.resolve(false);
+    if(TR.ldp && !again) return TR.ldp;
+    trBuildMasters();
+    trBcOpen();
+    const first = !TR.ld;
+    if(first) TR.ld = 1;
+    const p = trIdb().then((db)=> new Promise((res)=>{
+      if(!db){ TR.mem = true; return res(null); }
+      try{
+        const names = first ? ['p', 'g', 'm'] : ['p'], out = { p:[], g:[], m:[] }, tx = db.transaction(names);
+        names.forEach(n=>{ const q = tx.objectStore(n).getAll(); q.onsuccess = ()=>{ out[n] = q.result || []; }; });
+        tx.oncomplete = ()=> res(out);
+        tx.onerror = (e)=>{ try{ e.preventDefault(); }catch(x){} TR.mem = true; res(null); };
+        tx.onabort = ()=>{ TR.mem = true; res(null); };
+      }catch(e){ TR.mem = true; res(null); }
+    })).catch(()=>{ TR.mem = true; return null; }).then((out)=>{
+      if(out){
+        trTake(out.p, !TR.mem);          // (merged, never replaced, once the database has failed: what this visit wrote is only here)
+        out.g.forEach(r=>{ if(r && typeof r.id==='string' && !TR.g.has(r.id)) TR.g.set(r.id, r); });
+        out.m.forEach(r=>{ if(r && typeof r.k==='string' && !TR.m.has(r.k)) TR.m.set(r.k, r); });
+      }
+      TR.ld = 2;
+      trSeen();
+      return true;
+    });
+    if(!TR.ldp) TR.ldp = p;
+    return p;
+  }
+  // the other windows: { p:1 } (records changed) has them read store p again; stage 3 adds { a:[f...] }. Never in Repertoire Lab
+  function trBcOpen(){
+    if(TR_BC || trRl() || typeof BroadcastChannel!=='function') return;
+    try{
+      TR_BC = new BroadcastChannel(TR_DBN);
+      TR_BC.onmessage = (e)=>{ const d = e && e.data; if(d && d.p===1) trLoad(true); };
+    }catch(e){ TR_BC = null; }
+  }
+  function trBcPost(msg){ trBcOpen(); try{ if(TR_BC) TR_BC.postMessage(msg); }catch(e){} }
+  // what the look writes (o: { p:[records], g:[rows], m:[rows] }; store o never: stage 3), in one transaction. The records go into
+  // the runner items at once (only there when the database can't be used: TR.mem); once written the other windows are told.
+  // Resolves true when written
+  function trPut(o){
+    if(!o || typeof o!=='object' || typeof TR_DBN!=='string' || trRl()) return Promise.resolve(false);
+    const P = (Array.isArray(o.p) ? o.p : []).filter(trRecOk), G = (Array.isArray(o.g) ? o.g : []).filter(r=> !!r && typeof r.id==='string' && !!r.id),
+      M = (Array.isArray(o.m) ? o.m : []).filter(r=> !!r && typeof r.k==='string' && !!r.k);
+    G.forEach(r=> TR.g.set(r.id, r));
+    M.forEach(r=> TR.m.set(r.k, r));
+    if(P.length){ trTake(P, false); trSeen(); }
+    if(TR.mem || !(P.length + G.length + M.length)) return Promise.resolve(false);
+    return trIdb().then((db)=> new Promise((res)=>{
+      if(!db){ trLost(); return res(false); }
+      try{
+        const tx = db.transaction(['p', 'g', 'm'], 'readwrite');
+        tx.oncomplete = ()=>{ if(P.length){ trTake(P, false); trBcPost({ p:1 }); } res(true); };          // (again: a read of store p may have come between)
+        tx.onerror = (e)=>{ try{ e.preventDefault(); }catch(x){} trLost(); res(false); };
+        tx.onabort = ()=>{ trLost(); res(false); };
+        P.forEach(r=> tx.objectStore('p').put(r));
+        G.forEach(r=> tx.objectStore('g').put(r));
+        M.forEach(r=> tx.objectStore('m').put(r));
+      }catch(e){ trLost(); res(false); }
+    })).catch(()=>{ trLost(); return false; });
+  }
+  // Find the plan's item on a board with a record that is shown (R2): a copy with the record's solution and the record itself (plTry
+  // judges from it, 6.2); else the item as it is
+  function trFtp(it){
+    const rec = TR.P.get(it.f);
+    return rec && rec.sol && trShown(rec) ? Object.assign({}, it, { line:[rec.sol], rec }) : it;
+  }
+  // Find the plan's sub line on a board with a record (R28, 6.2): eng, the record's best ("Engine: 17...Nd5."; "Engine: 17...a5;
+  // 17...Nd5, a plan move, is within 0.25 of it." when the solution is another move); yours, your right move's sentence with the
+  // record's numbers and who found them (trBy), '' unless the round's right move was judged from the record. null with no record
+  function trFtpWords(R){
+    const rp = R && R.replay, P = rp && rp.P, rec = P && P.rec, G = rp && rp.G;
+    if(!rec || !Array.isArray(rec.top) || !Array.isArray(rec.top[0])) return null;
+    const best = String(rec.top[0][0]), sol = String(rec.sol), me = G && G.me==='b' ? 'b' : 'w', g = R.wdpGood;
+    const eng = 'Engine: '+trName(R, best)+(best!==sol ? '; '+trName(R, sol)+', a plan move, is within 0.25 of it' : '')+'.';
+    const yours = g && g.rec ? ' Yours, '+gzLineSan(P.fen, [g.u], Number(G.q) || 0)+', is within 0.25 of it ('+ghbScoreText(g.y, me)+' against '+ghbScoreText(g.b, me)+', '+trBy(rec)+').' : '';
+    return { eng, yours };
+  }
+  // Open the game on your own position (gzOpenGame): the run ends there and the game opens in the review at the position; the review
+  // left for Game History (its back link, Escape, the browser's Back) puts the structure's page back as a run's end does (trBack:
+  // its scroll, the keyboard on the Start pressed); left anywhere else, nothing is put back
+  onLeavePlay(()=>{
+    if(currentView!=='play-history' || !TR.back || !TR.back.og) return;
+    setTimeout(trBack, 0);
+  });
+  /* ---- Train it's engine look (stage 2, 2026-12-21; SPEC 9), on a Mac only: while a structure's page is on screen, Stockfish 16
+     looks through all your games (both sites, never the site tab or the Filters: trlBase) for the positions of the card where its
+     plan was the move. Its own timer (TRL.t, started by trDraw; never hraTick's) runs the count pass (stretches, the board rules
+     R1 R2 R6, the pre-filter's numbers known so far) in 8 ms slices whether or not the look is on; once Find my positions turned
+     it on (localStorage TR_LOOK_KEY 'on', read on every tick, so Stop in one window stops it in another), game by game, newest
+     first: the pre-filter (the quick scores and reviews, gevOf; else its own pair for the game, scored exactly as qkDrive scores
+     one: every position, the last first, one hash a game, and never written to the quick-score store), the full check of each
+     position it sends (sf16_check.cjs's commands and line reading), rules R3-R11 (o_judge's order), R7, the rows (store g, at
+     once) and the records (store p; the R7 row in the same transaction: trPut). One window (navigator.locks TR_LOOK_KEY), one
+     worker (the hro* pattern; stockfish/quick-1.js first), one search at a time: it gives way to a game (Lichess asked before it
+     starts or goes on and every minute while it looks: hraLive, as hroTick), a low battery or data saver (hraPower), the reviews
+     and the engine's other users (trlBlock),
+     and they give way to it (R26: hraBusy says 'engine' while trlBusy(); R27: hraNudge holds it; before each search a quick
+     score's or an Add best moves search is held: qkNudge, hroNudge). TRL_OK = false turns it off. The page's words: trlState and
+     trlLine (8.3); Find my positions and Stop: trlFind and trlStop ---- */
+  var TRL_OK = true, TR_LOOK_KEY = 'wavyChessPrepTrainLook';
+  var TR_NODES = { top:400000, mine:150000, pass:150000, pre:12000 };
+  var TR_RULE = { pre:40, ply:14, open:200, quiet:2, cost:50, within:25, close:50, n5:50, threat:150, lose:2, perGame:2, gap:6 };
+  var TRL_EST = { full:5855, pre:97, rate:79 / 143 };          // ms, measured on the user's games with quick-1.js (t_real, 2026-12-22): until this device has 3 of its own; rate: the share of moves the pre-filter sends (79 of 143 there) until this device has pre-filtered 20
+  var TRL_TICK = 1000, TRL_TICK_HID = 5000;      // the look's own timer
+  // t: the timer; card: the structure it looks in (trDraw's); why: what holds it ('' nothing) and clear: since when nothing has
+  // (HRA_CLEAR of that before it starts or goes on); cur: the job ({ kind:'pre' }: a game's own pair; { kind:'full' }: a position's
+  // three searches) and held: it waits; eng: its one worker; dead ('' or 'boot'), deadAt, deadN: starts that failed; unlead: lets
+  // the lock go; leading: the lock is asked for; other: another window has it; asking: hraBusy is asked (trlBusy says no then);
+  // starting: a game's moves are read for its own pair; writing: a row is being written; C: the count pass's games (id -> { mv,
+  // card, L:[{ p, role, m, u }] }: the plies that pass the board rules, u your move); cq: its place ({ key, card, i }); ct: its
+  // slice timer; G: the candidate games ({ key, list }); skip: games set aside for this visit (moves that don't replay, an engine
+  // that never answers); jd: what this visit judged (gid|ply -> the rules, one by one); qt: the quit timer once the page is left;
+  // counted: the count pass has read every game (trlCounted); ver, ls: the look's news for the page (the state line: each function in
+  // ls is called when it may have changed); peek: another window holds the lock now (navigator.locks.query, before this one asks;
+  // peeking: asked); unleadAt: when this window let it go; bc: listening to TR_BC for the rows another window wrote ({ g:1 });
+  // plain: quick-1.js didn't start, Stockfish's own file (hvSfUrl) for the rest of the visit; pow: what holds it of the battery and
+  // data saver ('battery', 'saver'; hraPower asked at most every 15 s: powAt, powing); cc: the card whose count pass has been
+  // complete once (trlState says 'reading' only before that)
+  var TRL = { t:0, card:'', why:'', clear:0, held:true, cur:null, eng:null, idle:0, dead:'', deadAt:0, deadN:0, unlead:null, leading:false, other:false,
+    asking:false, starting:false, writing:false, C:new Map(), cq:null, ct:0, G:null, counted:false, skip:new Set(), jd:new Map(), qt:0, ver:0, ls:[],
+    peek:false, peeking:false, unleadAt:0, bc:false, plain:false, pow:'', powAt:0, powing:false, cc:'' };
+  // there is an account to look in: a Lichess token, or a chess.com username (the Puzzles tab's own test, gzEmpty)
+  function trAcct(){ return !!getLichessToken() || (ghCcUp() && !!ccUser()); }
+  function trlAble(){ return TRL_OK && !trRl() && hraClass()==='mac' && !!TRL.card && trOn(TRL.card) && trAcct() && !TR.mem; }
+  // the switch: on after Find my positions, off after Stop (any window); read on every tick
+  function trlIsOn(){ try{ return localStorage.getItem(TR_LOOK_KEY)==='on'; }catch(e){ return false; } }
+  function trlFind(){ try{ localStorage.setItem(TR_LOOK_KEY, 'on'); }catch(e){} trlSoonTick(); }
+  function trlStop(){ try{ localStorage.removeItem(TR_LOOK_KEY); }catch(e){} trlSoonTick(); }
+  function trlSoonTick(){ if(TRL.t){ clearTimeout(TRL.t); TRL.t = setTimeout(trlTick, 0); } }
+  // the card's page is on screen (searches also need !document.hidden: hraBusy's 'hidden')
+  function trlOnPage(){ return currentView==='history' && GH_UI.view==='positions' && ghpSub()==='structures' && !!TRL.card && GH_UI.pcard===TRL.card; }
+  // from trDraw (a Mac's page): the look's timer, when it isn't running
+  function trlStart(id){
+    if(!TRL_OK || trRl() || hraClass()!=='mac' || !id) return;
+    TRL.card = id;
+    clearTimeout(TRL.qt); TRL.qt = 0;
+    if(!TRL.bc){ trBcOpen(); if(TR_BC && typeof TR_BC.addEventListener==='function'){ TR_BC.addEventListener('message', trlBcMsg); TRL.bc = true; } }
+    if(!TRL.t){ TRL.skip.clear(); TRL.t = setTimeout(trlTick, document.hidden ? TRL_TICK_HID : TRL_TICK); }          // (back on the page: the games set aside are tried again)
+  }
+  function trlTick(){
+    clearTimeout(TRL.t); TRL.t = 0;
+    if(!trlOnPage()){ trlLeave(); return; }
+    TRL.t = setTimeout(trlTick, document.hidden ? TRL_TICK_HID : TRL_TICK);
+    try{ trlStep(Date.now()); }catch(e){}
+  }
+  // the page is left: the search held (the job kept), the lock let go, the worker quits after HRA_KEEP unless the page is back
+  function trlLeave(){
+    TRL.why = 'page'; TRL.clear = 0;
+    trlHold();
+    clearTimeout(TRL.ct); TRL.ct = 0;
+    if(!TRL.starting && !TRL.writing && !TRL.leading) trlUnlead();
+    clearTimeout(TRL.qt);
+    TRL.qt = setTimeout(()=>{ TRL.qt = 0; if(!TRL.t){ trlUnlead(); trlQuit(); } }, HRA_KEEP);
+    trlNews();
+  }
+  function trlStep(now){
+    if(TRL.dead && TRL.deadN < 3 && now - TRL.deadAt > HRA_DEAD_MS) TRL.dead = '';          // it didn't start: tried again 10 minutes later (3 starts, then a reload)
+    if(trlAble() && trlIsOn()) trlPow(now);          // the battery and data saver, asked at most every 15 s while it is on
+    const why = trlBlock();
+    TRL.why = why;
+    if(why){ TRL.clear = 0; trlHold(); } else if(!TRL.clear) TRL.clear = now;
+    if(!why && trlHolds() && (TRL.cur || trlPick()) && hraLiveDue(HRO_LIVE / 2)) hraLive();          // while it looks: Lichess asked every minute (a game started on lichess.org or the Lichess app holds it within a minute), as hroTick
+    if(why==='off' || why==='stopped' || why==='dead'){ if(!TRL.leading && !TRL.writing) trlUnlead(); TRL.other = false; }
+    else if(why==='hidden' && !TRL.leading && !TRL.writing && !TRL.starting) trlUnlead();          // in the background: another window may go on
+    if(why!=='off' && !trlCounted()) trlCount();          // the count pass, whether or not the look is on
+    if(trlHolds() || why==='off' || !trlIsOn()) TRL.peek = false; else if(!TRL.leading && now - TRL.unleadAt >= TRL_TICK) trlPeek();          // (not while its own lock may still be letting go)
+    if(!why && now - TRL.clear >= HRA_CLEAR && trlReady() && trlPowed(now)){
+      if(TRL.cur){ if(TRL.held){ if(HRA.live || hraLiveDue(HRO_LIVE)) hraLive(); else trlLeadThen(()=>{ if(!TRL.cur || !TRL.held || trlYield()) return; TRL.held = false; TRL.idle = Date.now(); trlDrive(); }); } }          // (Lichess first, as hroTick: a game started elsewhere? it goes on with a later tick)
+      else if(TRL.starting || TRL.writing || TRL.leading || trlPick()){ if(HRA.live || hraLiveDue(HRO_LIVE)) hraLive(); else trlLeadThen(trlWork); }
+      else TRL.other = false;          // nothing left here
+    }
+    if(TRL.eng && (!TRL.cur || TRL.held) && now - TRL.idle > (why==='off' || why==='stopped' || why==='dead' ? 0 : HRA_KEEP)) trlQuit();
+    if(TRL.unlead && !TRL.cur && !TRL.starting && !TRL.writing && !TRL.leading && (why || !trlPick())) trlUnlead();          // nothing to do here: another window may
+    trlNews();
+  }
+  // what holds it (SPEC 9.1): '' none; 'off' (not here), 'stopped' (not on), 'dead'; hraBusy's (its own search left out: asking);
+  // 'battery', 'saver' (hraPower: trlPow); 'reviews' (the automatic reviews have games to review, here or in another window); 'game'. No input hold: the page is meant
+  // to be used while it looks
+  function trlBlock(){
+    if(!trlAble()) return 'off';
+    if(!trlIsOn()) return 'stopped';
+    if(TRL.dead) return 'dead';
+    TRL.asking = true;
+    let b = '';
+    try{ b = hraBusy(); }catch(e){ b = ''; }
+    TRL.asking = false;
+    if(b) return b;
+    if(TRL.pow) return TRL.pow;          // the battery under 20% and not charging, or data saver (trlPow): it waits, as the reviews do
+    if((HRA_OK && hraOn() && qkReviewDue()) || (typeof HRO==='object' && !!HRO && !!HRO.other)) return 'reviews';
+    if(hraPlaying()) return 'game';
+    return '';
+  }
+  // the battery and data saver (hraPower, the reviews' own test), asked at most every 15 s while the look is on: TRL.pow '' (fine),
+  // 'battery' (under 20% and not charging) or 'saver' (data saver: the engine's download waits). A start or a resume waits for the
+  // first answer (5 s at most: trlPowed)
+  function trlPow(now){
+    if(now - TRL.powAt < 15000 || typeof hraPower!=='function') return;
+    TRL.powing = true; TRL.powAt = now;
+    hraPower().then((ok)=>{ TRL.powing = false; trlPowIs(ok ? '' : HRA.bat ? 'battery' : 'saver'); }, ()=>{ TRL.powing = false; trlPowIs(''); });
+  }
+  function trlPowIs(w){ if(w!==TRL.pow){ TRL.pow = w; trlNews(); } }
+  function trlPowed(now){ return !!TRL.powAt && (!TRL.powing || now - TRL.powAt > 5000); }
+  // a search of the look is under way (R26: hraBusy says 'engine'; not while trlBlock asks it)
+  function trlBusy(){ return !!TRL.cur && !TRL.held && !TRL.asking; }
+  // something else of the engine's starts now (R27, hraNudge): the search stops, the job is kept
+  function trlNudge(){
+    TRL.clear = 0;
+    if(TRL.cur && !TRL.held){ TRL.why = 'engine'; trlHold(); }
+  }
+  function trlHold(){
+    if(TRL.held) return;
+    TRL.held = true; TRL.idle = Date.now();
+    const E = TRL.eng, J = TRL.cur;
+    if(E) clearTimeout(E.dog);
+    if(E && E.searching) trlHalt(E);
+    if(J) trlReset(J);
+  }
+  // a stopped search is done again from its start: a position's search from its ucinewgame, a pair from the game's last position
+  function trlReset(J){
+    if(J.kind==='pre'){ J.i = J.n; J.S.fill(null); J.loops = 0; J.ms = 0; J.np = 0; J.slept = false; }
+    else J.ready = false;
+    if(TRL.eng && TRL.eng.job===J) TRL.eng.job = null;
+  }
+  // everything it needs read first: its records and rows (trLoad), all games (both sites), the count pass, the quick scores
+  function trlReady(){ return TR.ld===2 && !trlLoading() && trlCounted() && gevReady(); }
+  function trlLoading(){ return !!GH_STATE.loading || ghFilling() || psCcMore(); }
+  // ---- one window at a time (navigator.locks, as hroLead) ----
+  function trlLocks(){ const L = navigator.locks; return !!L && typeof L.request==='function'; }
+  function trlLead(){
+    if(!trlLocks() || TRL.unlead) return Promise.resolve(true);
+    return new Promise(res=>{ navigator.locks.request(TR_LOOK_KEY, { ifAvailable:true }, (k)=>{ if(!k){ res(false); return; } res(true); return new Promise(done=>{ TRL.unlead = done; }); }).catch(()=> res(false)); });
+  }
+  function trlUnlead(){ const f = TRL.unlead; TRL.unlead = null; if(f){ TRL.unleadAt = Date.now(); f(); } }
+  function trlHolds(){ return !trlLocks() || !!TRL.unlead; }
+  // another window holds the lock now: the line says so at once (not only once this window has asked for it)
+  function trlPeek(){
+    const L = navigator.locks;
+    if(TRL.peeking || !L || typeof L.query!=='function') return;
+    TRL.peeking = true;
+    L.query().then((s)=>{
+      TRL.peeking = false;
+      const o = !trlHolds() && !TRL.leading && !!s && Array.isArray(s.held) && s.held.some(x=> !!x && x.name===TR_LOOK_KEY);
+      if(o!==TRL.peek){ TRL.peek = o; trlNews(); }
+    }, ()=>{ TRL.peeking = false; });
+  }
+  // TR_BC { g:1 }: the window that looks wrote rows and its measures (stores g, m); a window that doesn't hold the lock reads them
+  // again, so its counts and minutes are the stored ones
+  function trlBcMsg(e){
+    const d = e && e.data;
+    if(!d || d.g!==1 || trlHolds() || TRL.leading) return;
+    trlRows().then(()=>{ if(!trlHolds()) trlNews(); });
+  }
+  // f once this window has the lock; newly had: the rows (and records) another window wrote are read first, and a job of this
+  // window's that one finished meanwhile is dropped (a finished position is never searched again)
+  function trlLeadThen(f){
+    if(trlHolds()){ TRL.other = false; f(); return; }
+    if(TRL.leading) return;
+    TRL.leading = true;
+    trlLead().then(ok=>{
+      if(!ok){ TRL.leading = false; TRL.other = true; trlNews(); return; }
+      TRL.other = false;
+      return Promise.all([trlRows(), trLoad(true)]).then(()=>{
+        TRL.leading = false;
+        if(TRL.cur && !trlValid(TRL.cur)){ trlQuit(); TRL.cur = null; }
+        if(!TRL.t || !trlOnPage()){ trlUnlead(); return; }
+        if(trlBlock()){ if(!TRL.cur) trlUnlead(); return; }
+        f();
+      });
+    }).catch(()=>{ TRL.leading = false; });
+  }
+  // stores g and m as they are (the rows and measures another window wrote)
+  function trlRows(){
+    return trIdb().then((db)=> new Promise((res)=>{
+      if(!db) return res(false);
+      try{
+        const tx = db.transaction(['g', 'm']), qg = tx.objectStore('g').getAll(), qm = tx.objectStore('m').getAll();
+        qg.onsuccess = ()=>{ (qg.result || []).forEach(r=>{ if(r && typeof r.id==='string') TR.g.set(r.id, r); }); };
+        qm.onsuccess = ()=>{ (qm.result || []).forEach(r=>{ if(r && typeof r.k==='string') TR.m.set(r.k, r); }); };
+        tx.oncomplete = ()=> res(true);
+        tx.onerror = (e)=>{ try{ e.preventDefault(); }catch(x){} res(false); };
+        tx.onabort = ()=> res(false);
+      }catch(e){ res(false); }
+    })).catch(()=> false);
+  }
+  // ---- the games (9.2) ----
+  // all your games against people, standard from the start, with a result, both sites: never ghBaseList (the site tab, and the
+  // Filters' note-only games) nor ghCcBase
+  function trlBase(){
+    const ok = (g)=> gaInBase(g) && !ghVsComputer(g);
+    return ghMergeSites(GH_STATE.games.filter(ok), ghCcUp() ? ccGames().filter(ok) : []);
+  }
+  // the games it reads: trlBase newest first (createdAt), bullet and ultraBullet left out; kept while the lists don't change
+  function trlGames(){
+    const key = [GH_STATE.games.length, GH_STATE.gen, ghCcUp() ? ccGames().length : -1, ghCcUp() ? CC.runGen : 0].join('|');
+    if(TRL.G && TRL.G.key===key) return TRL.G;
+    const at = (g)=> Number(g.createdAt) || 0;
+    const list = trlBase().filter(g=> g.speed!=='bullet' && g.speed!=='ultraBullet').map((g, i)=> [g, i]).sort((a, b)=> (at(b[0]) - at(a[0])) || (a[1] - b[1])).map(x=> x[0]);
+    return TRL.G = { key, list };
+  }
+  function trlCounted(){ const G = trlGames(), q = TRL.cq; return TRL.counted = !!q && q.key===G.key && q.card===TRL.card && q.i >= G.list.length; }
+  // the count pass (steps 0-1): each game's plies of the card that pass the board rules, in 8 ms slices (psTick's way)
+  function trlCount(){
+    clearTimeout(TRL.ct); TRL.ct = 0;
+    if(!TRL.t || !trlOnPage() || !trlAble() || trlLoading()) return;
+    const G = trlGames(), card = TRL.card, t0 = performance.now();
+    if(!TRL.cq || TRL.cq.key!==G.key || TRL.cq.card!==card) TRL.cq = { key:G.key, card, i:0 };
+    const q = TRL.cq;
+    while(q.i < G.list.length && performance.now() - t0 < 8){
+      const g = G.list[q.i++], id = String(g.id), c = TRL.C.get(id);
+      if(c && c.mv===g.moves && c.card===card) continue;
+      let L = [];
+      try{ L = trlPlies(g, card); }catch(e){ L = []; }
+      TRL.C.set(id, { mv:g.moves, card, L });
+    }
+    if(q.i < G.list.length){ TRL.ct = setTimeout(trlCount, 10); return; }
+    if(PS_NEW && !PS_KEEPT) PS_KEEPT = setTimeout(psKeep, 1500);          // (the stretches it read are kept, as psTick keeps them)
+    trlNews();
+  }
+  // a game's plies that pass the board rules (9.2 steps 0-1): your move to play, the card's structure on the board as the stretch
+  // has it (bridge plies out), ply 14 on, before the endgame, not in check, 3 legal moves or more, nothing hangs on either side
+  function trlPlies(g, card){
+    let S = psGet(g);
+    if(!S){ try{ S = psOf(g); }catch(e){ S = null; } }
+    const st = (S || []).filter(s=> !!s && s.id===card);
+    if(!st.length) return [];
+    const toks = gaToks(g), plies = Math.min(toks.length, 400), me = ghMyColor(g, ghMe())==='white' ? 0 : 1, eg = egOf(g).s;
+    let z = -1;
+    st.forEach(s=>{ z = Math.max(z, Math.min(s.z, plies - 1)); });
+    const B = [], M = [];
+    let b = wdbStart();
+    for(let i = 0; i <= z && b; i++){ B.push(b); const mv = wdParseSan(b, toks[i]); M.push(mv); b = mv ? wdPush(b, mv) : null; }
+    const out = [], had = new Set();
+    st.forEach(s=>{
+      const role = psRole(g, s);
+      for(let p = s.a; p <= Math.min(s.z, plies - 1); p++){
+        const x = B[p], mv = M[p];
+        if(!x || !mv || had.has(p) || x.t!==me || p < TR_RULE.ply || !(eg < 0 || p < eg)) continue;
+        const k = wdStruct(x);
+        if(!k || k.id!==card || k.m!==s.m || wdCheck(x) || wdLegal(x).length < 3 || trBestCap(x) > 0 || trBestCap(wdNull(x)) > 0) continue;
+        const mi = TR.P.get(wdpKey(wdFen(x)));
+        if(mi && trMasterIt(mi)) continue;          // (a master position's board: never your own record too)
+        had.add(p);
+        out.push({ p, role, m:s.m, u:wdUci(mv) });
+      }
+    });
+    return out.sort((a, b)=> a.p - b.p);
+  }
+  // what hangs (python's candidates.see): wdSeeSq / wdSeeMove / wdBestCap with a promotion's gain (WD_VAL[pr] - 1) on a capture
+  function trSeeSq(b, sq){
+    if(!b.q[sq]) return 0;
+    let m = null;
+    for(const x of wdLegal(b)) if(x.t===sq && (!m || WD_VAL[b.q[x.f] & 7] < WD_VAL[b.q[m.f] & 7])) m = x;
+    if(!m) return 0;
+    return Math.max(0, WD_VAL[b.q[sq] & 7] + (m.pr ? WD_VAL[m.pr] - 1 : 0) - trSeeSq(wdPush(b, m), sq));
+  }
+  function trSeeMove(b, m){
+    if(!wdCap(b, m)) return 0;
+    const v = (wdEp(b, m) ? 1 : WD_VAL[b.q[m.t] & 7]) + (m.pr ? WD_VAL[m.pr] - 1 : 0);
+    return v - trSeeSq(wdPush(b, m), m.t);
+  }
+  function trBestCap(b){ let g = 0; for(const m of wdLegal(b)) if(wdCap(b, m)){ const v = trSeeMove(b, m); if(v > g) g = v; } return g; }
+  // the pre-filter's drop at ply p from what is known (a review, Lichess's analysis, the quick scores: gevOf), your side's
+  // centipawns before your move less after it; null when either is missing
+  function trlKnown(E, p, me){
+    if(!E || !E.s || p + 1 > E.n) return null;
+    const a = gevCp(E.s[p], me), b = gevCp(E.s[p + 1], me);
+    return a==null || b==null ? null : a - b;
+  }
+  // a game's row when it is this game's (its moves, this rule version, this card), else null
+  function trlRow(g, sg){ const r = TR.g.get(String(g.id)); return r && r.h===sg.h && r.v===TR_RULE_V && r.card===TRL.card && Array.isArray(r.p) ? r : null; }
+  // the next thing to do, newest game first: a game without its row gets the pre-filter; a row with a w, that position's full
+  // check; a row with none left, R7. null: nothing left (or not counted yet)
+  function trlPick(){
+    const G = trlGames(), card = TRL.card;
+    for(const g of G.list){
+      const id = String(g.id), c = TRL.C.get(id);
+      if(TRL.skip.has(id) || !c || c.mv!==g.moves || c.card!==card || !c.L.length) continue;
+      const sg = hraSigOf(g), row = trlRow(g, sg);
+      if(row && row.st==='done') continue;
+      if(!row) return { t:'pre', g, c, sg };
+      const w = row.p.find(y=> y[1]==='w');
+      return w ? { t:'full', g, c, sg, row, p:w[0] } : { t:'r7', g, c, sg, row };
+    }
+    return null;
+  }
+  // a job still to do (the lock newly had: another window may have done it)
+  function trlValid(J){
+    const row = trlRow(J.g, hraSigOf(J.g));
+    if(J.kind==='pre') return !row;
+    return !!row && row.st!=='done' && row.p.some(y=> y[0]===J.p && y[1]==='w');
+  }
+  // before each search: a quick score's or an Add best moves search under way stops first (qkNudge, hroNudge), and the look goes on
+  // with the next tick (true: it waits)
+  function trlYield(){
+    let y = false;
+    if(typeof QK==='object' && QK && QK.cur && !QK.held){ qkNudge(); y = true; }
+    if(typeof HRO==='object' && HRO && HRO.cur && !HRO.held){ hroNudge('engine'); y = true; }
+    return y;
+  }
+  function trlWork(){
+    if(TRL.cur || TRL.starting || TRL.writing || TRL.leading || trlYield()) return;
+    const x = trlPick();
+    if(!x) return;
+    if(x.t==='pre') trlPre(x);
+    else if(x.t==='full') trlFull(x);
+    else trlSeven(x.g, x.row);
+  }
+  // after a write: the next thing at once, while nothing holds it
+  function trlSoon(){
+    if(!TRL.t || !trlOnPage() || TRL.cur || TRL.starting || TRL.writing || TRL.leading) return;
+    const why = trlBlock();
+    if(why){ TRL.why = why; return; }
+    if(trlHolds() && trlReady()) trlWork();
+  }
+  function trlSkipGame(g){ TRL.skip.add(String(g.id)); }
+  // ---- step 2, the pre-filter ----
+  function trlPre(x){
+    const g = x.g, me = gzMeOf(g, ghMe()), E = gevOf(g), d = x.c.L.map(y=> trlKnown(E, y.p, me));
+    if(d.every(v=> v!==null)){ trlPreRow(x, d); return; }
+    // its own pair: the game scored as the quick scores score one (qkStart, qkDrive)
+    const sg = x.sg;
+    TRL.starting = true;
+    hraTree(g).catch(()=> null).then((T)=>{
+      TRL.starting = false;
+      if(!T || T.main.length!==sg.n){ trlSkipGame(g); setTimeout(trlSoon, 0); return; }
+      TRL.cur = { kind:'pre', g, x, id:String(g.id), me, d, n:sg.n, P:[T.root].concat(T.main), S:new Array(sg.n + 1).fill(null), i:sg.n, loops:0, ms:0, np:0, dogs:0 };
+      TRL.held = true; TRL.idle = Date.now();
+      if(!TRL.t){ trlUnlead(); return; }
+      if(trlOnPage() && !trlBlock() && trlHolds() && !trlYield()){ TRL.held = false; trlDrive(); }
+    });
+  }
+  // the pair done: each ply's drop (what is known first, else the pair's: the quick scores' numbers as they would be stored)
+  function trlPreDone(J){
+    TRL.cur = null; TRL.idle = Date.now();
+    const ms = J.np ? J.ms / J.np : 0;
+    if(ms > 5 && ms < 20000 && !J.slept) trlAvg('Pre', ms);
+    const own = (i)=> gevCp(gevNum(qkScore(qkChr(J.S[i]).charCodeAt(0))), J.me);
+    const d = J.d.map((v, j)=>{ if(v!==null) return v; const p = J.x.c.L[j].p, a = own(p), b = own(p + 1); return a==null || b==null ? null : a - b; });
+    trlPreRow(J.x, d);
+  }
+  // the game's row once its pre-filter is complete: w (sent: a drop of 0.40 or more) or n for each ply; none sent: done at once
+  function trlPreRow(x, d){
+    const row = { id:String(x.g.id), card:TRL.card, h:x.sg.h, v:TR_RULE_V, st:'part', p:x.c.L.map((y, j)=> [y.p, d[j]!=null && d[j] >= TR_RULE.pre ? 'w' : 'n']), at:Date.now() };
+    if(!row.p.some(y=> y[1]==='w')) row.st = 'done';
+    trlWrite({ g:[row] });
+  }
+  // ---- step 3, the full check (sf16_check.cjs: per search ucinewgame, MultiPV k, isready, position fen, go nodes [searchmoves]) ----
+  function trlFull(x){
+    const y = x.c.L.find(z=> z.p===x.p), toks = gaToks(x.g);
+    let b = wdbStart();
+    for(let i = 0; y && i < y.p && b; i++){ const mv = wdParseSan(b, toks[i]); b = mv ? wdPush(b, mv) : null; }
+    if(!y || !b){ trlSkipGame(x.g); setTimeout(trlSoon, 0); return; }
+    const fen = wdFen(b), nb = wdNull(b), np = wdLegal(nb).length;
+    const J = { kind:'full', g:x.g, id:String(x.g.id), p:y.p, b, fen, role:y.role, m:y.m, u:y.u, card:TRL.card, step:0, ready:false, R:{}, ms:0, dogs:0,
+      q:[{ r:'top', k:5, want:Math.min(5, wdLegal(b).length), fen, n:TR_NODES.top }, { r:'mine', k:1, want:1, fen, n:TR_NODES.mine, sm:y.u }, { r:'pass', k:1, want:1, fen:wdFen(nb), n:TR_NODES.pass, skip:!np }] };
+    const it = TR.P.get(wdpKey(fen));
+    if(it && !trMasterIt(it)){          // a record is never judged again: this game's ply takes the record's result when it is the record's move again (the same miss), else d (not kept: the board is your record already, of another move); no search
+      trlDone(J, Array.isArray(it.my) && String(it.my[0])===y.u ? { code:'p', r:null, res:{ top:it.top, ok:it.ok, ok2:it.ok2, bl:it.bl, my:it.my, pass:it.pass, mt:it.mt, sol:it.sol, pl:it.pl, role:y.role, m:y.m } } : { code:'d', r:null });
+      return;
+    }
+    TRL.cur = J; TRL.held = false; TRL.idle = Date.now();
+    trlDrive();
+  }
+  // a search's info line (sf16_check's parse and collect): a line printed at a lower depth than one seen is ignored, a bound line
+  // raises the depth but isn't kept, the last exact line per depth and multipv counts; scores from the side to move, a mate n
+  // 10000 - n (n > 0), -10000 - n (n <= 0)
+  function trlInfo(S, l){
+    const d = /\bdepth (\d+)/.exec(l), mp = /\bmultipv (\d+)/.exec(l), s = /\bscore (cp|mate) (-?\d+)/.exec(l), pv = / pv (.+)$/.exec(l), n = /\bnodes (\d+)/.exec(l);
+    if(!d) return;
+    const x = { d:+d[1], mp:mp ? +mp[1] : 1, bound:/\b(lower|upper)bound\b/.test(l), cp:s ? (s[1]==='cp' ? +s[2] : (+s[2] > 0 ? 10000 - +s[2] : -10000 - +s[2])) : null, pv:pv ? pv[1].trim().split(/\s+/) : null, nodes:n ? +n[1] : 0 };
+    if(x.nodes) S.nodes = x.nodes;
+    if(x.d >= S.maxd){
+      S.maxd = Math.max(S.maxd, x.d);
+      if(!x.bound && x.pv && x.cp!==null && x.mp >= 1 && x.mp <= S.k) (S.by[x.d] = S.by[x.d] || {})[x.mp] = x;
+    }
+  }
+  // the answer: the deepest depth that has all the lines wanted ([] when none has)
+  function trlLines(S, want){
+    const ds = Object.keys(S.by).map(Number).sort((a, b)=> b - a);
+    for(const d of ds){
+      const row = S.by[d], got = [];
+      for(let i = 1; i <= want; i++) if(row[i]) got.push(row[i]);
+      if(got.length===want) return got.map(x=> ({ uci:x.pv[0], cp:x.cp, pv:x.pv.slice(0, 12), depth:d }));
+    }
+    return [];
+  }
+  // rev_pool.swing: your material change (P1 N3 B3 R5 Q9) along a line's first 6 plies (7 when the 6th takes), to a move not legal
+  function trSwing(b, ucis, me){
+    const m0 = wdMat(b, me);
+    let x = b;
+    for(let i = 0; i < ucis.length; i++){
+      const m = wdMv(ucis[i]), mv = m ? wdLegal(x).find(y=> wdSame(y, m)) : null;
+      if(!mv) break;
+      const cap = wdCap(x, mv);
+      x = wdPush(x, mv);
+      if(i + 1 >= 6 && !(i + 1===6 && cap)) break;
+    }
+    return wdMat(x, me) - m0;
+  }
+  // step 4, rules R3-R11 (o_judge.judge, in its order): { code:'p' | 'x<rule>', r:{ R3..R11 }, res }. Lines missing (a search with
+  // no answer at any depth, or a pass position with no legal move): the rule that needs them fails
+  function trlJudge(J){
+    const T = J.R.top || [], mine = (J.R.mine || [])[0], ps = (J.R.pass || [])[0], b = J.b, me = b.t;
+    if(!T.length) return { code:'xR3', r:null };
+    if(!mine) return { code:'xR5', r:null };
+    if(!ps) return { code:'xR9', r:null };
+    const s = T.map(x=> x.cp), best = s[0], m0 = wdLegal(b).find(x=> wdUci(x)===T[0].uci);
+    const sw = trSwing(b, T[0].pv, me), chk = !!m0 && wdGives(b, m0), within = T.filter(x=> best - x.cp <= TR_RULE.within);
+    const cost = best - mine.cp, threat = ps.cp + best, lose = -trSwing(b, mine.pv, me);
+    const plans = within.map(x=> plSig(J.fen, x.uci, J.card, J.role, J.m));
+    const r = { R3:Math.abs(sw) < TR_RULE.quiet && !chk, R4:Math.abs(best) <= TR_RULE.open, R5:cost >= TR_RULE.cost && !within.some(x=> x.uci===J.u),          // (R5, review 2026-12-22: your move within 0.25 at the top search is no miss; o_judge reads the cost alone, no oracle case differs)
+      R8:within.length < 5 && (s.length < 5 || best - s[4] >= TR_RULE.n5), R9:threat < TR_RULE.threat, R10:lose < TR_RULE.lose, R11:plans.some(x=> x.length > 0) };
+    const fail = ['R3', 'R4', 'R5', 'R8', 'R9', 'R10', 'R11'].find(k=> !r[k]), n = { best, cost, threat, sw, lose, chk, within:within.map(x=> x.uci), plans };
+    if(fail) return { code:'x'+fail, r, n };
+    const i = plans.findIndex(x=> x.length > 0);
+    return { code:'p', r, n, res:{ top:T.map(x=> [x.uci, x.cp]), ok:within.map(x=> x.uci), ok2:T.filter(x=> best - x.cp > TR_RULE.within && best - x.cp < TR_RULE.close).map(x=> x.uci),
+      bl:T[0].pv.slice(0, 12), my:[J.u, mine.cp], pass:ps.cp, mt:[sw, lose], sol:within[i].uci, pl:plans[i][0], role:J.role, m:J.m } };
+  }
+  function trlFullDone(J){
+    TRL.cur = null; TRL.idle = Date.now();
+    if(J.ms > 5 && !J.slept) trlAvg('Full', J.ms);
+    const V = trlJudge(J);
+    TRL.jd.set(J.id+'|'+J.p, { code:V.code, r:V.r, n:V.n || null, lines:[(J.R.top || []).length, (J.R.mine || []).length, (J.R.pass || []).length] });
+    trlDone(J, V);
+  }
+  // the ply's code in its row (written at once); the last w done: R7 with it
+  function trlDone(J, V){
+    const r0 = TR.g.get(J.id);
+    if(!r0 || !Array.isArray(r0.p)){ setTimeout(trlSoon, 0); return; }
+    const row = Object.assign({}, r0, { at:Date.now(), p:r0.p.map(y=> y[0]===J.p && y[1]==='w' ? (V.code==='p' ? [y[0], 'p', V.res] : [y[0], V.code]) : y) });
+    if(row.p.some(y=> y[1]==='w')) trlWrite({ g:[row] });
+    else trlSeven(J.g, row);
+  }
+  // step 5, R7 (o_judge.spread, per role): of the p plies, earliest first, at most 2 a game, 6+ plies apart. Kept -> k (a record:
+  // 3.3), the others -> d; the row (st done) and the records in one transaction. The same board as a record's: that record, with
+  // this game added (newest first; u:0 again), never judged again
+  function trlSeven(g, row){
+    const keep = new Set(), P = row.p.filter(y=> y[1]==='p' && y[2] && typeof y[2]==='object');
+    ['a', 'b'].forEach(r=>{
+      const K = [];
+      P.filter(y=> y[2].role===r).sort((a, b)=> a[0] - b[0]).forEach(y=>{ if(K.length < TR_RULE.perGame && K.every(k=> Math.abs(k[0] - y[0]) >= TR_RULE.gap)) K.push(y); });
+      K.forEach(y=> keep.add(y[0]));
+    });
+    const recs = new Map();
+    P.forEach(y=>{ if(keep.has(y[0])){ const rec = trlRecord(g, y[0], y[2], row.card, recs); if(rec) recs.set(rec.f, rec); } });
+    const out = Object.assign({}, row, { st:'done', at:Date.now(), p:row.p.map(y=> y[1]==='p' ? [y[0], keep.has(y[0]) ? 'k' : 'd'] : y) });
+    const L = Array.from(recs.values());
+    trlWrite({ p:L, g:[out] }).then(()=>{
+      if(!L.length) return;
+      if(typeof trsSoon==='function') trsSoon();          // (stage 3: a sync write is asked, section 10)
+      const dv = GZ.M && GZ.M.dv && typeof GZ.M.dv.v==='string' ? GZ.M.dv.v : '';
+      if(dv && typeof trNoteAttempt==='function') L.forEach(rec=>{ const A = GZ.A.get(rec.f); if(A && Array.isArray(A.t)) A.t.forEach(e=>{ if(Array.isArray(e) && e[3]===dv) trNoteAttempt(rec.f, e); }); });          // (stage 3: this device's attempts of those keys go to the outbox)
+    });
+  }
+  var TRL_REC = ['f', 'v', 'fen', 'top', 'ok', 'ok2', 'bl', 'my', 'pass', 'mt', 'sol', 'st', 'pl', 'src', 'nd', 'at', 'dv', 'rx', 'u', 'games'];
+  // a kept ply's record (3.3): its game's facts as Find the plan's own items have them (gzCardFacts without the clock, the phase
+  // from egOf when that has none); a board that has an own record already: that record with this game added
+  function trlRecord(g, q, res, card, batch){
+    const toks = gaToks(g);
+    let b = wdbStart();
+    for(let i = 0; i < q && b; i++){ const mv = wdParseSan(b, toks[i]); b = mv ? wdPush(b, mv) : null; }
+    if(!b) return null;
+    const fen = wdFen(b), f = wdpKey(fen), u0 = ghMe(), me = gzMeOf(g, u0), F = gzCardFacts(g, me, q, u0);
+    delete F.clk;
+    if(!F.ph){ const x = egOf(g); if(x && x.all && x.n===toks.length) F.ph = 'ome'[hpfPhaseOf({ mid:x.m, end:x.s, N:x.n }, Math.min(q, x.n))]; }
+    const G = Object.assign(F, { id:String(g.id), q, san:toks[q], toks:toks.slice(0, q).join(' '), gm:res.my[0], src:'s', res:ghGameResult(g, u0), len:toks.length, me, u:String(u0 || '').toLowerCase() });
+    const old = batch.get(f) || TR.P.get(f);
+    if(old && !trMasterIt(old)){
+      if((old.games || []).some(x=> !!x && x.id===G.id) || String((old.my || [])[0])!==String(res.my[0])) return null;          // (a game is added only with the record's own move: every game's gm is the record's my, which the round shows)
+      const r = {};
+      TRL_REC.forEach(k=>{ if(old[k]!==undefined) r[k] = old[k]; });
+      r.games = (old.games || []).concat([G]).sort((a, c)=> (Number(c.at) || 0) - (Number(a.at) || 0));
+      r.u = 0;
+      return r;
+    }
+    return { f, v:1, fen, top:res.top, ok:res.ok, ok2:res.ok2, bl:res.bl, my:res.my, pass:res.pass, mt:res.mt, sol:res.sol, st:[card, res.m, res.role], pl:res.pl,
+      src:'g', nd:TR_NODES.top, at:Date.now(), dv:GZ.M && GZ.M.dv && typeof GZ.M.dv.v==='string' ? GZ.M.dv.v : '', rx:0, u:0, games:[G] };
+  }
+  // what the look writes (rows, records, this device's measures), one transaction (trPut); the next thing once it is written
+  function trlWrite(o){
+    TRL.writing = true;
+    (o.g || []).forEach(r=> TR.g.set(r.id, r));          // (the measures' counts with these rows)
+    o.m = [trlMrow()];
+    return trPut(o).catch(()=> false).then((ok)=>{ TRL.writing = false; if(ok) trBcPost({ g:1 }); if(!TRL.t) trlUnlead(); trlNews(); setTimeout(trlSoon, 0); return ok; });
+  }
+  // ---- this device's measures (store m, k 'look'): the means of a full check and of a quick-score position, 20 at most weighed ----
+  function trlM(){ const M = TR.m.get('look'); return Object.assign({ k:'look', on:0, n:0, done:0, found:0, msFull:0, msPre:0, nFull:0, nPre:0 }, M && typeof M==='object' ? M : {}); }
+  function trlAvg(k, ms){
+    const M = trlM(), n = Math.min(Number(M['n'+k]) || 0, 20);
+    M['ms'+k] = n ? (M['ms'+k]*n + ms) / (n + 1) : ms;
+    M['n'+k] = (Number(M['n'+k]) || 0) + 1;
+    TR.m.set('look', M);
+  }
+  function trlMrow(){ const M = trlM(), S = trlCounts(); M.on = trlIsOn() ? 1 : 0; M.n = S.total; M.done = S.done; M.found = S.found; TR.m.set('look', M); return M; }
+  // ---- its Stockfish: one worker (stockfish/quick-1.js first, as qkBootEng; hvSfUrl when that doesn't start), the hro* pattern
+  // (hroBoot, hroMsg, hroStop, hroAck, hroQuit) ----
+  function trlPost(E, c){ try{ E.w.postMessage(c); }catch(e){} }
+  function trlBoot(){
+    let w;
+    try{ w = new Worker(TRL.plain ? hvSfUrl() : new URL('stockfish/quick-1.js', document.baseURI)); }catch(e){ if(!TRL.plain){ TRL.plain = true; return trlBoot(); } trlFailed(); return null; }          // (quick-1.js first, as qkBootEng; Stockfish's own file when it doesn't start: TRL.plain)
+    const E = { w, st:'loading', uci:false, sync:false, searching:false, stopping:false, job:null, mpv:1, fen:'', last:null, S:null, goAt:0, t1:0, t2:0, ts:0, dog:0 };
+    TRL.eng = E;
+    w.onmessage = (e)=> trlMsg(E, String(e.data));
+    w.onerror = (e)=>{ try{ e.preventDefault(); }catch(x){} trlEngDead(E); };
+    w.onmessageerror = ()=> trlEngDead(E);
+    E.t1 = setTimeout(()=>{ if(!E.uci) trlEngDead(E); }, 20000);
+    E.t2 = setTimeout(()=>{ if(E.st==='loading') trlEngDead(E); }, HVE_LOAD_MS);
+    trlPost(E, 'uci');
+    return E;
+  }
+  // a start that failed: tried again HRA_DEAD_MS later; the third: it stays so until a reload
+  function trlFailed(){ TRL.dead = 'boot'; TRL.deadAt = Date.now(); TRL.deadN++; TRL.clear = 0; trlNews(); }
+  function trlEngDead(E){
+    if(TRL.eng!==E) return;
+    const was = E.st, J = TRL.cur;
+    trlQuit();
+    if(was!=='ready' && !TRL.plain){ TRL.plain = true; if(J && !TRL.held) setTimeout(trlDrive, 0); return; }          // (quick-1.js didn't start: Stockfish's own file at once, as qkEngDead; not a failed start)
+    if(was!=='ready'){ trlFailed(); return; }
+    if(J && ++J.dogs >= 3){ TRL.cur = null; trlSkipGame(J.g); setTimeout(trlSoon, 0); return; }          // (a game whose search keeps ending it waits for the next visit)
+    if(J && !TRL.held) setTimeout(trlDrive, 0);          // it stopped while it searched: that search again, a new worker
+  }
+  function trlQuit(){
+    const E = TRL.eng;
+    TRL.eng = null;
+    if(!E) return;
+    E.st = 'gone';
+    clearTimeout(E.t1); clearTimeout(E.t2); clearTimeout(E.ts); clearTimeout(E.dog);
+    try{ E.w.postMessage('quit'); }catch(e){}
+    try{ E.w.terminate(); }catch(e){}
+    if(TRL.cur) trlReset(TRL.cur);
+  }
+  // stop, sent again every 250 ms while it still searches (a stop lost in the same breath as its go), and an answer's watch
+  function trlHalt(E){
+    E.stopping = true;
+    trlPost(E, 'stop');
+    clearTimeout(E.ts);
+    let n = 0;
+    const again = ()=>{ if(!E.searching || E.st==='gone' || ++n > 40) return; trlPost(E, 'stop'); E.ts = setTimeout(again, 250); };
+    E.ts = setTimeout(again, 250);
+    trlDog(E, HRA_ACK);
+  }
+  // an answer that never comes: a new worker goes on (the search again); three times in one job, its game waits for the next visit
+  function trlDog(E, ms){
+    clearTimeout(E.dog);
+    E.dog = setTimeout(()=>{
+      if(TRL.eng!==E || !(E.searching || E.sync)) return;
+      const J = TRL.cur;
+      trlQuit();
+      if(J && ++J.dogs >= 3){ TRL.cur = null; trlSkipGame(J.g); setTimeout(trlSoon, 0); return; }
+      if(J && !TRL.held) trlDrive();
+    }, ms);
+  }
+  function trlMsg(E, line){
+    if(TRL.eng!==E) return;
+    if(line==='uciok'){
+      E.uci = true; E.sync = true;
+      clearTimeout(E.t1);
+      trlPost(E, 'setoption name Use NNUE value true');
+      trlPost(E, 'isready');
+      return;
+    }
+    if(line==='readyok'){
+      if(E.st==='loading'){ E.st = 'ready'; clearTimeout(E.t2); TRL.deadN = 0; }
+      E.sync = false;
+      if(!E.searching) clearTimeout(E.dog);
+      trlDrive();
+      return;
+    }
+    if(line.indexOf('bestmove')===0){
+      const nat = !E.stopping, J = TRL.cur, S = E.S;
+      E.searching = false; E.stopping = false; E.S = null;
+      clearTimeout(E.ts); clearTimeout(E.dog);
+      if(nat && J && E.job===J) trlGot(J, E, S);
+      if(TRL.cur && !TRL.held) trlDrive();
+      return;
+    }
+    if(!E.searching || E.sync || line.indexOf('info ')!==0) return;
+    const J = TRL.cur;
+    if(!J || E.job!==J) return;
+    if(J.kind==='pre'){          // (qkMsg's: the last exact multipv-1 line, White's side)
+      if(line.indexOf(' pv ') < 0 || /\b(?:lower|upper)bound\b/.test(line)) return;
+      const x = hveParse(line, E.fen);
+      if(x && x.multipv===1) E.last = x.score;
+      return;
+    }
+    if(E.S) trlInfo(E.S, line);
+  }
+  // a search ended by itself: its answer
+  function trlGot(J, E, S){
+    if(J.kind==='pre'){
+      if(!J.P[J.i] || E.fen!==J.P[J.i].fen) return;
+      if(E.last){ if(Date.now() - E.goAt > QK_DOG) J.slept = true; J.S[J.i--] = E.last; J.loops = 0; J.ms += Date.now() - E.goAt; J.np++; }          // (longer than its dog: the Mac slept, kept out of the means)
+      else if(++J.loops >= 3){ TRL.cur = null; trlSkipGame(J.g); setTimeout(trlSoon, 0); }          // no score, three times: the game waits for the next visit
+      return;
+    }
+    if(!S) return;
+    const X = J.q[J.step];
+    J.R[X.r] = trlLines(S, X.want);
+    if(Date.now() - E.goAt > HRA_DOG) J.slept = true;
+    J.ms += Date.now() - E.goAt;
+    J.ready = false; J.step++;
+    while(J.step < J.q.length && J.q[J.step].skip){ J.R[J.q[J.step].r] = []; J.step++; }          // (a pass position with no legal move: none, as sf16_check)
+    if(J.step >= J.q.length) trlFullDone(J);
+  }
+  // the next command of the job
+  function trlDrive(){
+    const J = TRL.cur;
+    if(!J || TRL.held) return;
+    const E = TRL.eng || trlBoot();
+    if(!E || E.st!=='ready' || E.sync || E.searching) return;
+    if(J.kind==='pre'){          // (qkDrive's order: ucinewgame and isready once a game, MultiPV 1, the last position first, finished ones scored off the board)
+      if(E.job!==J){ E.job = J; E.sync = true; trlPost(E, 'ucinewgame'); trlPost(E, 'isready'); trlDog(E, HRA_ACK); return; }
+      if(E.mpv!==1){ trlPost(E, 'setoption name MultiPV value 1'); E.mpv = 1; }
+      try{ for(let t; J.i >= 0 && (t = hvTerminal(J.P[J.i])); J.i--) J.S[J.i] = t.score; }catch(e){ TRL.cur = null; trlSkipGame(J.g); setTimeout(trlSoon, 0); return; }
+      if(J.i < 0){ trlPreDone(J); return; }
+      E.fen = J.P[J.i].fen; E.last = null; E.searching = true; E.stopping = false; E.goAt = Date.now();
+      trlPost(E, 'position fen '+E.fen);
+      trlPost(E, 'go nodes '+TR_NODES.pre);
+      trlDog(E, QK_DOG);
+      return;
+    }
+    const X = J.q[J.step];
+    if(!X) return;
+    if(!J.ready){ E.job = J; J.ready = true; E.sync = true; trlPost(E, 'ucinewgame'); trlPost(E, 'setoption name MultiPV value '+X.k); E.mpv = X.k; trlPost(E, 'isready'); trlDog(E, HRA_ACK); return; }
+    E.job = J; E.fen = X.fen; E.S = { k:X.k, by:{}, maxd:0, nodes:0 }; E.searching = true; E.stopping = false; E.goAt = Date.now();
+    trlPost(E, 'position fen '+X.fen);
+    trlPost(E, 'go nodes '+X.n+(X.sm ? ' searchmoves '+X.sm : ''));
+    trlDog(E, HRA_DOG);
+  }
+  // ---- the state line's numbers and words (8.3, a Mac's rows) ----
+  // over trlGames (never the tab or the Filters): games, read (counted); total: plies that pass the board rules; done: those with
+  // a final code; left: no code yet, or w; sent: w, or no row yet and a known drop of 0.40 or more; pos: positions its own pairs
+  // still score (every position of a game whose numbers aren't all known); found: your shown records of this card; todo: moves
+  // without a row whose drop isn't known yet (its own pair finds it); pf, ps: moves in rows (the pre-filter has read them) and of
+  // those the ones it sent (the send rate: trlMin). A game set aside for this visit (TRL.skip) isn't counted
+  function trlCounts(){
+    const G = trlGames(), card = TRL.card, out = { games:G.list.length, read:0, total:0, done:0, left:0, sent:0, pos:0, found:0, todo:0, pf:0, ps:0 };
+    for(const g of G.list){
+      const c = TRL.C.get(String(g.id));
+      if(!c || c.mv!==g.moves || c.card!==card) continue;
+      out.read++;
+      if(!c.L.length || TRL.skip.has(String(g.id))) continue;          // (a game set aside: counted again once it is tried again)
+      const sg = hraSigOf(g), row = trlRow(g, sg), code = new Map(row ? row.p.map(y=> [y[0], y[1]]) : []), E = row ? null : gevOf(g), me = row ? '' : gzMeOf(g, ghMe());
+      if(row){ out.pf += row.p.length; row.p.forEach(y=>{ if(y[1]!=='n') out.ps++; }); }
+      let unk = false;
+      c.L.forEach(y=>{
+        out.total++;
+        const k = code.get(y.p);
+        if(k && k!=='w'){ out.done++; return; }
+        out.left++;
+        if(k==='w'){ out.sent++; return; }
+        const d = trlKnown(E, y.p, me);
+        if(d===null){ unk = true; out.todo++; } else if(d >= TR_RULE.pre) out.sent++;
+      });
+      if(unk) out.pos += sg.n + 1;
+    }
+    TR.P.forEach(it=>{ if(!trMasterIt(it) && Array.isArray(it.st) && it.st[0]===card && trShown(it)) out.found++; });
+    return out;
+  }
+  // the minutes left (SPEC 8.3, amended 2026-12-22): the full checks queued (sent) and those still to come (todo by the send rate:
+  // this device's, sent of pre-filtered, once it has pre-filtered 20 moves, else TRL_EST.rate) by a full check's time, plus the
+  // positions its own pairs still score by a quick score's (this device's means once it has 3 of each, else TRL_EST)
+  function trlMin(S){
+    const M = trlM(), full = M.nFull >= 3 ? M.msFull : TRL_EST.full, pre = M.nPre >= 3 ? M.msPre : TRL_EST.pre, pf = Number(S.pf) || 0, rate = pf >= 20 ? (Number(S.ps) || 0) / pf : TRL_EST.rate;
+    return Math.ceil(((S.sent + (Number(S.todo) || 0) * rate) * full + S.pos * pre) / 60000);
+  }
+  function trlMinWords(n){ return n <= 1 ? 'about a minute' : n >= 90 ? 'about '+Math.round(n / 60)+' hours' : 'about '+n+' minutes'; }
+  // { k, S, min, why, sub }: k 'off' (not a Mac's look), 'acct', 'mem', 'loading' (so: games so far), 'reading', 'dead', 'none',
+  // 'new' (not started), 'part' (stopped part way), 'other' (another window), 'on' (checking; why: what holds it), 'all'
+  function trlState(){
+    if(!TRL_OK || trRl() || hraClass()!=='mac' || !TRL.card || !trOn(TRL.card)) return { k:'off' };
+    if(!trAcct()) return { k:'acct' };
+    if(TR.mem) return { k:'mem' };
+    if(trlLoading()) return { k:'loading', so:trlGames().list.length };
+    const S = trlCounts();
+    if(trlCounted()) TRL.cc = TRL.card; else if(TRL.cc!==TRL.card) return { k:'reading', S };          // (new games read later don't bring it back)
+    if(TRL.dead) return { k:'dead', S };
+    if(!S.total) return { k:'none', S };
+    const on = trlIsOn(), min = trlMin(S);
+    if(!on && !S.done) return { k:'new', S, min };
+    if(!on && S.left) return { k:'part', S, min };
+    if(on && (TRL.other || TRL.peek)) return { k:'other', S };
+    if(on && S.left) return { k:'on', S, min, why:TRL.why, sub:'Start uses what is found so far.' };
+    return { k:'all', S };
+  }
+  var TRL_WAIT = { game:'Waiting: a game is on.', engine:'Waiting: the engine is in use.', reviews:'Waiting: your games are being reviewed first.', battery:'Waiting: the battery is low.', saver:'Waiting: data saver is on.' };
+  function trlLine(st){
+    const X = st || trlState(), S = X.S || {}, N = (x)=> Number(x || 0).toLocaleString('en-US'), mv = (n)=> n===1 ? ' move' : ' moves';
+    if(X.k==='acct') return 'Connect Lichess or add your chess.com username in Settings to add positions from your games.';
+    if(X.k==='mem') return 'This browser can\u2019t keep the positions it finds, so it doesn\u2019t look for them here.';
+    if(X.k==='loading') return 'Loading your games\u2026 '+N(X.so)+' so far. Your positions are looked for once they are read.';
+    if(X.k==='reading') return 'Reading your games: '+N(S.read)+' of '+N(S.games)+'. Your positions are looked for once they are read.';
+    if(X.k==='dead') return 'Stockfish 16 didn\u2019t start on this Mac. Reload to try again.';
+    if(X.k==='none') return 'No moves of yours in this structure to check yet.';
+    if(X.k==='new') return 'Your games: '+N(S.left)+mv(S.left)+' to check. Stockfish 16 checks them on this Mac while this page is open: '+trlMinWords(X.min)+'.';
+    if(X.k==='part') return 'Your games: '+N(S.left)+' of '+N(S.total)+mv(S.total)+' left to check. Stockfish 16 checks them on this Mac while this page is open: '+trlMinWords(X.min)+'.';
+    if(X.k==='other') return 'Checking in another window.';
+    if(X.k==='on') return N(S.done)+' of '+N(S.total)+' checked \u00b7 '+N(S.found)+' found'+(TRL_WAIT[X.why] ? ' \u00b7 '+TRL_WAIT[X.why] : '');
+    if(X.k==='all') return 'Your games: '+(S.total===1 ? '' : 'all ')+N(S.total)+mv(S.total)+' checked, '+N(S.found)+(S.found===1 ? ' position' : ' positions')+' found. New games are checked when you open this page.';
+    return '';
+  }
+  // the look's news (its state may have changed): the page's listeners (TRL.ls) are called
+  function trlNews(){ TRL.ver++; TRL.ls.forEach(f=>{ try{ f(); }catch(e){} }); }
+  /* ---- Train it on a structure's page, stage 2 (2026-12-21; SPEC 8.1-8.4 and 11, STAGE2.md): a Mac's look on the page. trDraw
+     draws the look's state line (trlState and trlLine: 8.3's words, the first that holds) under the lead, the bar and "Start uses
+     what is found so far." while it checks, and Find my positions or Stop in one place (data-fid train|look: when one takes the
+     other's place the keyboard stays there). It hears the look's news (TRL.ls: trLookNews): the look's progress changes only the
+     line's words and the bar's value (trLookSet); a state with other buttons, or the bar, draws the section again (the section's
+     signature holds the state's shape, trLookShape). Any other device keeps stage 1's words. Train it's own dates keep their month
+     and day together (trDay) ---- */
+  // the shape of the look's state in the section: 'off' (no line of the look: not a Mac, the answers not read yet, the look off),
+  // 'line' (its line alone), 'find' (Find my positions), 'stop' (Stop), 'bar' (checking: the bar, its sentence and Stop)
+  function trLookShape(L){
+    const k = L && L.k;
+    if(!k || k==='off') return 'off';
+    return k==='new' || k==='part' ? 'find' : k==='other' ? 'stop' : k==='on' ? 'bar' : 'line';
+  }
+  // a side's sources on a Mac (8.2): "2 from your games \u00b7 10 from master games", "None from your games yet \u00b7 10 from master games"
+  function trSrcWords(T){
+    const own = T.n - T.m;
+    return [own > 0 ? own+' from your games' : 'None from your games yet', T.m ? T.m+' from master games' : ''].filter(Boolean).join(' \u00b7 ');
+  }
+  // the look's part of the section under its state line st (a shape other than 'off'): the line, the bar and its sentence while it
+  // checks, then Find my positions or Stop (a real button: a click, a tap, Enter or Space)
+  function trLookDraw(tr, st, L, lk){
+    st.hidden = false;
+    if(lk==='bar'){
+      st.setAttribute('aria-live', 'off');          // (while it checks its words change with every move: the bar says how far)
+      const bar = ghEl('div', 'tr-bar');
+      bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-labelledby', 'ps-train-st'); bar.setAttribute('aria-valuemin', '0');
+      bar.appendChild(ghEl('span', 'tr-bar-in'));
+      tr.appendChild(bar);
+      tr.appendChild(ghEl('p', 'ct-sub tr-sub', String(L.sub || '')));
+    }
+    if(lk!=='line'){
+      const find = lk==='find', act = ghEl('div', 'tr-act'), b = psBtn(find ? 'btn btn-ghost tr-find' : 'btn btn-ghost tr-stop', find ? 'Find my positions' : 'Stop');
+      b.id = find ? 'tr-find' : 'tr-stop'; b.dataset.fid = 'train|look';
+      b.addEventListener('click', (e)=>{ if(e && e.detail > 1) return; if(find) trlFind(); else trlStop(); trLookNews(); });          // (a double click is one press: its second click would land on the button that took this one's place)
+      act.appendChild(b);
+      tr.appendChild(act);
+    }
+    trLookSet(L);
+  }
+  // the look's progress in place: the state line's words, the bar's value (aria-valuenow of aria-valuemax, its inner width); each
+  // only when it changed
+  function trLookSet(L){
+    const st = document.getElementById('ps-train-st');
+    if(!st || !st.parentNode) return;
+    const w = trlLine(L);
+    if(L && L.k==='on'){ const lv = TRL_WAIT[L.why] ? 'polite' : 'off'; if(st.getAttribute('aria-live')!==lv) st.setAttribute('aria-live', lv); }          // (while it checks only a hold's words are read out, "Waiting: ..."; set before the words change)
+    if(st.textContent!==w) st.textContent = w;
+    const bar = st.parentNode.querySelector(':scope > .tr-bar'), S = (L && L.S) || {};
+    if(!bar) return;
+    const tot = Math.max(0, Number(S.total) || 0), done = Math.min(tot, Math.max(0, Number(S.done) || 0)), wd = (tot ? Math.round(1000 * done / tot) / 10 : 0)+'%';
+    if(bar.getAttribute('aria-valuemax')!==String(tot)) bar.setAttribute('aria-valuemax', String(tot));
+    if(bar.getAttribute('aria-valuenow')!==String(done)) bar.setAttribute('aria-valuenow', String(done));
+    const f = bar.firstChild;
+    if(f && f.style.width!==wd) f.style.width = wd;
+  }
+  // the look's news (TRL.ls; a Mac's page listens): its progress in place; a state of another shape draws the section again (trDraw,
+  // whose psnKeep keeps the keyboard on the button it was on)
+  function trLookNews(){
+    const tr = document.getElementById('ps-train');
+    if(!tr || !tr.isConnected || tr.hidden || !tr.dataset.lk || tr.closest('[hidden]') || currentView!=='history' || trRl()) return;
+    const L = hraClass()==='mac' && GZ_LOADED ? trlState() : { k:'off' };
+    if(trLookShape(L)!==tr.dataset.lk) trDraw(null);
+    else if(tr.dataset.lk!=='off') trLookSet(L);
+  }
+  // Train it's own day words (the sub line's "Next: Nov 21.", a side's "Next due Nov 21."): ctDay's, never broken inside
+  function trDay(ts){ return String(ctDay(ts)).replace(/ /g, '\u00a0'); }
   // ---- from Analytics' card: set (wdSet's) position i and on through the next ones of its list not yet right twice (Try it), or with
   // i -1 the chip's set (Train: Find the plan: up to WD_TRAIN not yet right twice, one clear move first). Back to the card at the
   // button pressed (fid). Why nothing opened, in the card's live line ----
@@ -70060,6 +71060,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(hraPlaying()) return 'game';
     if(!hraViewOk()) return 'view';
     if(hrJob || hve.searching || hve.state==='loading' || OJ_JOB || (pxPlaying() && hvViewActive()) || (SM_ENG && SM_ENG.cur)) return 'engine';
+    if(typeof trlBusy==='function' && trlBusy()) return 'engine';          // (Train it's look, R26: a search of its own under way)
     // a phone or tablet: one Stockfish at a time (the review screen's own, Similar openings'), and no other background work beside it
     if(hraTouch() && (GA_JOB || GA_MM_JOB || RP_JOB || EG_JOB || SM_ENG || (hve.state==='ready' && hvViewActive()))) return 'engine';
     return '';
@@ -70083,6 +71084,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function hraNudge(){
     qkNudge();
     hroNudge('engine');
+    try{ trlNudge(); }catch(e){}          // (Train it's look, R27: its search stops, its job is kept)
     if(typeof HRA!=='object' || !HRA || !HRA.eng) return;
     HRA.clear = 0;
     if(HRA.cur && !HRA.held){ HRA.why = 'engine'; hraHold(); }
