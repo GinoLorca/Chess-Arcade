@@ -6745,6 +6745,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   /* With Copy PGN (2026-11-02) the row is 654px at full padding: narrower, the buttons slim down before it wraps
      (a 1024x768 window keeps it on one line, in view under the board) */
   #hv-controls{ container-type:inline-size; }
+  #hv-controls > .hv-copy-pgn[hidden]{ display:none; }          /* (2026-12-24) none for a Train it game made from its record (hvRenderHead) */
   @container (max-width:659px){ #hv-controls > .btn{ padding-left:14px; padding-right:14px; } }
   .ghb-x{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:0 6px; font-size:11.5px; line-height:1.3; color:var(--ink-soft); }
   .ghb-x .ghb-sep{ display:none; }      /* the material (or the tag) left, the clocks right, as the line above */
@@ -8826,6 +8827,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     grid-column:1 / -1; margin-top:8px; padding-top:8px; border-top:1px solid var(--line);
     font-size:12.5px; color:var(--ink-soft); text-align:center;
   }
+  /* (2026-12-24) a Train it game made from its record (trOwnGame): its moves stop at the position, said on a line of its own above the game's result */
+  .hv-trq-row{ grid-column:1 / -1; margin-top:8px; padding-top:8px; border-top:1px solid var(--line); font-size:12.5px; color:var(--ink-soft); text-align:center; }
+  .hv-trq-row + .hv-result-row{ margin-top:2px; padding-top:0; border-top:0; }
   .hv-badge{
     display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; margin-left:4px; vertical-align:-2px;
     border-radius:50%; font:800 8.5px/1 "Helvetica Neue",Helvetica,Arial,sans-serif; color:#10151d;
@@ -65548,6 +65552,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   function hvRenderHead(){
     const S = HV_STATE, g = S.game;
+    document.getElementById('hv-copy-pgn').hidden = !!g._trq;          // (2026-12-24) a Train it game made from its record (trOwnGame): its moves stop at the position, so no PGN to copy or share
     psHead(S);
     if(g._practice) return pxRenderHead(S);
     if(g._puzzle) return hvRenderPuzzleHead(S);
@@ -65729,6 +65734,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(g._practice){}
     else if(g.status && g.status!=='draw') bits.push(OL_STATUS_LABELS[g.status] || String(g.status));
     else if(g.status==='draw') bits.push(OL_STATUS_LABELS.draw);
+    if(g._trq) frag.appendChild(hvEl('div', 'hv-trq-row', 'Moves up to this position'));          // (2026-12-24) a Train it game made from its record (trOwnGame) stops at the position: the result below is the game's
     frag.appendChild(hvEl('div', 'hv-result-row', bits.join(' \u00b7 ')));
     el.textContent = '';
     el.appendChild(frag);
@@ -69823,7 +69829,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(hvPgnShares()) btn.title = 'Share the game\u2019s PGN as text';
     btn.addEventListener('click', async ()=>{
       const S = HV_STATE, text = document.getElementById('hv-pgn').value;
-      if(!S || !text || text.charAt(0)==='(') return;          // "(PGN not available for this game)"
+      if(!S || !text || text.charAt(0)==='(' || (S.game && S.game._trq)) return;          // "(PGN not available for this game)"; (2026-12-24) nor a Train it game made from its record
       if(hvPgnShares()){
         const title = S.game && S.game._practice ? (S.game._practice.gz ? 'Win it again' : 'Play it out') : S.whiteName+' vs '+S.blackName;
         try{ await navigator.share({ title, text }); return; }
