@@ -12579,6 +12579,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         <span class="saved-sync-text" id="qs-sync-text" aria-live="polite"></span>
         <button class="btn-link" id="qs-sync-now" type="button" style="display:none;">Sync now</button>
       </div>
+      <!-- Train it on every device (trs*): your positions and your answers, in a private study of their own; never in Repertoire Lab -->
+      <div class="saved-sync gn-sync" id="tr-sync" data-state="off" style="display:none;">
+        <span class="saved-sync-dot" aria-hidden="true"></span>
+        <span class="saved-sync-text" id="tr-sync-text" aria-live="polite"></span>
+        <button class="btn-link" id="tr-sync-now" type="button" style="display:none;">Sync now</button>
+      </div>
       <!-- Best moves for older reviews (hro*): a Mac only -->
       <div id="hro-box" hidden>
         <div class="set-sync-sub" id="hro-label">Best moves for older reviews</div>
@@ -37989,7 +37995,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     let S = null;
     try{ S = HV_STATE; }catch(e){ S = null; }          // (HV_STATE is a let further down: nothing before it has run)
     const g = S && S.game;
-    return g && !g._puzzle && !g._practice && !g._model && fvOn() && fvIdOf(g) ? g : null;
+    return g && !g._puzzle && !g._practice && !g._model && !g._trq && fvOn() && fvIdOf(g) ? g : null;          // (stage 3 review fix-up, check-1: nor a Train it game made from its record, trOwnGame: nothing of it kept, as a master game's)
   }
   function fvRevSync(){
     const b = document.getElementById('hv-fav');
@@ -57016,6 +57022,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     gzLadder(A);
     GZ.A.set(f, A);
+    try{ trNoteAttempt(f, e); }catch(x){}
     GZ_AV++;
     gzPut({ a:[A] });
     const S = SP_PLAY;
@@ -57078,7 +57085,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(R.replay.door==='ps' && TR.back) TR.back.og = String(R.replay.G.id);          // (Train it, stage 2) your own position: the review's way back puts the structure's page back (its leave hook)
     const G = R.replay.G, id = String(G.id);
     let g = R.replay.g && R.replay.g.moves ? R.replay.g : null;
-    if(!g) g = GH_STATE.games.find(x=> String(x.id)===id) || (ghCcUp() && ccIsId(id) ? ccGameById(id) : null) || { id, _summary:true, _me:G.me==='b' ? 'black' : 'white' };
+    if(!g) g = GH_STATE.games.find(x=> String(x.id)===id) || (ghCcUp() && ccIsId(id) ? ccGameById(id) : null) || (R.replay.door==='ps' ? trOwnGame(G) : { id, _summary:true, _me:G.me==='b' ? 'black' : 'white' });          // (stage 3 review, L2) Train it's own position whose game this device doesn't have: the record's game (trOwnGame)
     if(SP_PLAY && SP_PLAY.kind==='game'){ SP_PLAY = null; spPlayUi(); }
     ghOpenGame(g, { at:{ ply:Number(G.q) || 0 } });
   }
@@ -59566,7 +59573,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // ---- the board ----
   // the HUD's line: "Your positions . 3 of 10" (the kind's name is on the meta card; the idea nowhere before the answer)
   function wdpHudLine(rp){ return rp.again ? 'Again: '+rp.total+' you missed \u00b7 '+rp.pos+' of '+rp.total : 'Your positions \u00b7 '+rp.pos+' of '+rp.total; }
-  function wdpFoundW(G, rec){ return (G && G.ab ? 'Found by Add best moves to older reviews' : 'Found in your review')+(rec && Number(rec.nd) > 0 ? ' \u00b7 checked by Stockfish 16 on your Mac ('+Number(rec.nd).toLocaleString('en-US')+' nodes)' : ' \u00b7 Stockfish 16, depth 15'); }          // (stage 2, R28: a board judged from your record says what checked it)
+  function wdpFoundW(G, rec){ return (G && G.ab ? 'Found by Add best moves to older reviews' : 'Found in your review')+(rec && Number(rec.nd) > 0 ? ' \u00b7 checked by Stockfish 16 on your Mac ('+Number(rec.nd).toLocaleString('en-US')+'\u00a0nodes)' : ' \u00b7 Stockfish 16, depth 15'); }          // (stage 2, R28: a board judged from your record says what checked it; stage 3: "400,000 nodes" kept together)
   // within 0.25 (your side): both scores from the same search; a mate for you is right, missing the engine's mate is not
   function wdpNear(b, y, me){
     const sg = me==='w' ? 1 : -1, mt = (s)=> s && s.type==='mate' && s.value ? (s.value*sg > 0 ? 1 : -1) : 0;
@@ -59778,12 +59785,14 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      load from PS_TRAIN (trBuildMasters); the plan signatures (plSig) and the board fact (plFacts); the score and engine words
      (trSc, trBy); which cards have Train it (trCardOf, trOn); Repertoire Lab (trRl: one line there, nothing else); and the
      read of the answers store before anything of Train it writes an attempt (trReadAnswers) ---- */
-  var TR_OK = true, TR_FTP_BANDS = true;
+  var TR_OK = true, TR_SYNC_OK = true, TR_FTP_BANDS = true;
   // P: the runner items by key; back: where a run returns to (the page's scroll, card, orientation, role); mb: the masters
   // built; ask: the answers store asked for; draw, poll: the page's redraw once it is read, and the timer that waits for it
   // (stage 2) mem: the Train it database can't be used (your records live in memory for the visit); g: the look's rows by game id
   // (store g); m: this device's measures by k (store m); ld: your records read (0 not asked, 1 reading, 2 read); ldp: that read
-  var TR = { P:new Map(), back:null, mb:false, ask:false, draw:null, poll:0, mem:false, g:new Map(), m:new Map(), ld:0, ldp:null };
+  // (stage 3) o: the outbox's rows by k (store o: this device's attempts of Train it's keys); oq, oqT: attempts held until the answers
+  // store and your records are read (trNoteAttempt), and the timer that waits for them
+  var TR = { P:new Map(), back:null, mb:false, ask:false, draw:null, poll:0, mem:false, g:new Map(), m:new Map(), ld:0, ldp:null, o:new Map(), oq:[], oqT:0 };
   var PL_VAL = { p:1, n:3, b:3, r:5, q:9 };          // a unit's value (plSig's even; plFacts' order, a king after the queen)
   var PL_UNIT = { p:'pawn', n:'knight', b:'bishop', r:'rook', q:'queen' };
   // a card's Train it data (PS_TRAIN.cards[id]: by, sig, pos), or null; Train it is on for a card that has it
@@ -60054,7 +60063,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function trMeta(R){
     const rp = R.replay, G = rp.G, P = rp.P, q = Number(G.q) || 0, sub = document.getElementById('pz-meta-gzsub');
     if(!trMasterG(G)){          // (stage 2) your own position: gzMeta's title ("From your game . move 19 . Middlegame"), game row and players; this line
-      if(sub) sub.textContent = R.done ? 'Found by '+trBy(P)+' ('+(Number(P.nd) > 0 ? Number(P.nd) : 400000).toLocaleString('en-US')+' nodes)' : 'Train it';
+      if(sub) sub.textContent = R.done ? 'Found by '+trBy(P)+' ('+(Number(P.nd) > 0 ? Number(P.nd) : 400000).toLocaleString('en-US')+'\u00a0nodes)' : 'Train it';          // (stage 3) "400,000 nodes" kept together
+      if(!(rp.g && rp.g.players) && ccIsId(String(G.id)) && Array.isArray(R.players) && R.players.length===2){          // (stage 3 review, page-3) a chess.com game this device doesn't have: you as chess.com knows you (trMyName), never the Lichess name
+        const i = G.me==='b' ? 1 : 0, nm = trMyName(G), pl = document.getElementById('pz-meta-players');
+        if(pl && R.players[i].name!==nm){ pl.textContent = ''; R.players.forEach((p, k)=>{ if(k) pl.appendChild(document.createElement('br')); pl.appendChild(document.createTextNode((k===i ? nm : (p.name || '?'))+(p.rating!=null ? ' ('+p.rating+')' : ''))); }); }
+      }
       return;
     }
     const t = document.getElementById('pz-meta-gz'), row = document.getElementById('pz-meta-game-row'), gm = document.getElementById('pz-meta-game');
@@ -60096,7 +60109,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(A && A.lv >= GZ_LEARNED) t += ' Learned.';
     else if(A && A.due > 0) t += ' Next: '+trDay(gzDayTs(A.due))+'.';          // (stage 2) "Nov 21" kept together
     const S = SP_PLAY;
-    if(gzRunLast()) t += ' Run done: '+Array.from(S.first.values()).filter(c=> c==='s').length+' of '+S.n0+' on the first try.';
+    if(gzRunLast()){ t += ' Run done: '+Array.from(S.first.values()).filter(c=> c==='s').length+' of '+S.n0+' on the first try.'; TRS.end = S; trsSoon(); }          // (stage 3) the last round's result shown: a sync write is asked (SPEC 10)
     return t.trim();
   }
   // the plan block (#pz-wdp, the box shows a copy): your right move's plan by its signature (the lowest), else the solution's (the
@@ -60173,6 +60186,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(SP_PLAY && SP_PLAY.kind==='game'){ SP_PLAY = null; spPlayUi(); }
     showView('history');
     trBack();
+    trsSoon();          // (stage 3) the run ends: a sync write is asked (SPEC 10)
   }
   // back on the structure's page: where it was scrolled to and the keyboard on the Start pressed, once (gzBack's pattern)
   function trBack(){
@@ -60193,16 +60207,38 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function trOpenMaster(R){
     const G = R.replay.G, P = R.replay.P, B = TR.back || {}, color = G.me==='b' ? 'black' : 'white';
     if(SP_PLAY && SP_PLAY.kind==='game'){ SP_PLAY = null; spPlayUi(); }
+    trsSoon();          // (stage 3) the run ends: a sync write is asked (SPEC 10)
     TR.back = null;
     const game = { id:'pm-'+G.mid, variant:'standard', moves:G.mv, players:{ white:{ user:{ name:G.w } }, black:{ user:{ name:G.b } } },
       winner:G.res==='1-0' ? 'white' : G.res==='0-1' ? 'black' : undefined,
       _model:{ id:G.mid, site:'', color, ev:G.ev, yr:G.yr, res:G.res, back:psName(P.st[0]), ret:{ y:B.y!=null ? B.y : null, top:null, fid:'train|'+(B.role || P.st[2]) } } };
     hvOpen(game, null, { at:{ ply:Number(G.q) || 0 }, flip:color==='black' });
   }
+  // (stage 3 review, L2) your name in a game of yours as its site knows you, as Game History's summary rows name you
+  // (ghGameFromSummary): chess.com's name for a chess.com game, the Lichess name for a Lichess one, else "You"
+  function trMyName(G){ return ccIsId(String(G.id)) ? (ghCcUp() && ccName()) || 'You' : GH_STATE.username || 'You'; }
+  // (stage 3 review, L2; SPEC 8's amendment of 2026-12-24) the game of your own position on a device whose list doesn't have it
+  // (a record read from the study on an iPad with no chess.com name): made from the record, as trOpenMaster makes a master's: its
+  // moves up to the position, its players and ratings, date, result, site and id, your side. Open the game opens it at the
+  // position (gzOpenGame, through ghOpenGame: a Lichess game is still fetched whole when it can be). A summary (_summary: Larry-Duet
+  // leaves it alone); _trq (the position's ply): nothing of it is kept, as a master game's: no analysis record read or written on
+  // it (hvAnnId: its moves stop at the position, the record's marks after it would be lost), a review of it shown this session only
+  // (hrSave). Picked: Rated for a chess.com game (the record doesn't say; nearly all are), Casual for a Lichess one
+  function trOwnGame(G){
+    const id = String(G.id), cc = ccIsId(id), me = G.me==='b' ? 'black' : 'white', op = me==='white' ? 'black' : 'white', q = Number(G.q) || 0;
+    const tc = /^(\d+)\+(\d+)$/.exec(String(G.tc || '')), r = (x)=> x!=null && x!=='' && Number.isFinite(Number(x)) ? Number(x) : undefined, P = {};
+    P[me] = { user:{ id:cc ? (ghCcUp() ? String(ccUser() || '') : '') : String(ghMe() || '').toLowerCase(), name:trMyName(G) }, rating:r(G.myR) };
+    P[op] = G.opp ? { user:{ id:String(G.opp).toLowerCase(), name:String(G.opp) }, rating:r(G.oppR) } : { rating:r(G.oppR) };
+    const g = { id, _summary:true, _trq:q, _me:me, _plies:q, rated:cc, speed:String(G.speed || ''), variant:'standard', createdAt:Number(G.at) || undefined,
+      winner:G.res==='win' ? me : G.res==='loss' ? op : undefined, clock:tc ? { initial:Number(tc[1]), increment:Number(tc[2]) } : null, moves:String(G.toks || ''), players:P };
+    if(cc){ g.site = 'cc'; g.url = ccGameUrl(id); }
+    return g;
+  }
   // Read the plan (the plan block's link, in the banner and in the box): the run ends; the structure's page with that plan picked
   // in its Plans (the page's own orientation), the fold opened, the keyboard on the plan, as the P key does
   function trReadPlan(id, role, i){
     if(SP_PLAY && SP_PLAY.kind==='game'){ SP_PLAY = null; spPlayUi(); }
+    trsSoon();          // (stage 3) the run ends: a sync write is asked (SPEC 10)
     TR.back = null;
     showView('history');
     if(PS_UI.pl && PS_UI.pl.id===id){ const x = plPick(id, PS_UI.pl.m); x.s = role; x[role] = i; plSave(id, x); plDraw(); }
@@ -60219,6 +60255,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     spPlayUi();
     trBoxOff();
     setTimeout(trBack, 0);
+    trsSoon();          // (stage 3) the run ends: a sync write is asked (SPEC 10)
   });
   /* ---- Train it on a structure's page (2026-12-20; SPEC 8 and 11, stage 1): the section under How you play it (#ps-train, made
      once with it by psnPage, drawn by trDraw from psRender): a card a side (psSides' order) with its positions, where they come
@@ -60308,6 +60345,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const tr = document.getElementById('ps-train');
       if(!tr || !tr.isConnected || tr.closest('[hidden]') || currentView!=='history' || trRl()){ clearInterval(TR.hw); TR.hw = 0; if(tr && tr.isConnected && trRl()) trDraw(null); return; }
       if(TR.live!==trLive()) trDraw(null);
+      else if(GZ_LOADED && tr.dataset.sig && hraClass()!=='mac') trSyncSet(trSyncLine(GH_UI.pcard));          // (stage 3) an iPad's or iPhone's line in place: the sync's state, "synced 2 hours ago"
     }, 2000);
   }
   // the section (SPEC 8.1-8.3 in stage 1's cut), drawn from psRender after How you play it: hidden on a card without Train it; in
@@ -60330,20 +60368,23 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     trReadAnswers(()=> trDraw(null));
     trLoad();          // (stage 2) your own positions read with them, once a visit (the section drawn again once they are)
     trlStart(id);          // (stage 2) the look's own timer (SPEC 9.1): a Mac's, when it isn't running
+    trsShown();          // (stage 3) a sync read when the last is over TR_GAP_MS old (SPEC 8.1, 10)
     const m = X.m, today = gzDay(ghoBriefNow()), busy = GZ_LOADED && hraPlaying();
-    // (stage 2) a Mac: the look's lead, sources and state line (L: trlState once the answers are read; lk: its shape) and its news
-    // heard (TRL.ls); any other device stage 1's words (STAGE2.md: hraClass(), the test trlAble uses)
-    const mac = hraClass()==='mac', L = mac && GZ_LOADED ? trlState() : { k:'off' }, lk = trLookShape(L);
+    // (stage 2) a Mac: the look's state line (L: trlState once the answers are read; lk: its shape) and its news heard (TRL.ls).
+    // (stage 3) any other device (hraClass(), the test trlAble uses): its own state line, SPEC 8.3's iPad / iPhone rows (sw:
+    // trSyncLine once the answers are read, else null); every device the full lead and the sources with your games (your positions
+    // reach every device now)
+    const mac = hraClass()==='mac', L = mac && GZ_LOADED ? trlState() : { k:'off' }, lk = trLookShape(L), sw = !mac && GZ_LOADED ? trSyncLine(id) : null;
     if(mac && TRL.ls.indexOf(trLookNews) < 0) TRL.ls.push(trLookNews);
     const S = psSides(m).map(r=>{
       const T = trTally(id, r, today);
-      return { r, t:psnSideText(id, r, m)[0], n:T.n, src:mac ? trSrcWords(T) : T.m ? T.m+' from master games' : '', p:trProgress(T), go:GZ_LOADED && T.n && !T.nw && !T.due ? 'Again' : 'Start', off:!GZ_LOADED || busy || !T.n };
+      return { r, t:psnSideText(id, r, m)[0], n:T.n, src:trSrcWords(T), p:trProgress(T), go:GZ_LOADED && T.n && !T.nw && !T.due ? 'Again' : 'Start', off:!GZ_LOADED || busy || !T.n };
     });
     const sig = JSON.stringify([id, m, GZ_LOADED ? 1 : 0, GZ_MEM ? 1 : 0, busy ? 1 : 0, S, mac ? 1 : 0, lk]);
     TR.live = trLive();
     trWatch();
     if(tr.hidden) tr.hidden = false;
-    if(tr.dataset.sig===sig){ if(lk!=='off') trLookSet(L); return; }          // (stage 2) the look's progress: its line's words and the bar, in place
+    if(tr.dataset.sig===sig){ if(lk!=='off') trLookSet(L); else if(sw!==null) trSyncSet(sw); return; }          // (stage 2) the look's progress: its line's words and the bar, in place (stage 3: an iPad's or iPhone's line, its words)
     tr.dataset.sig = sig; tr.dataset.lk = lk;
     const had = tr.contains(document.activeElement);
     psnKeep(tr, ()=>{
@@ -60351,10 +60392,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       tr.setAttribute('aria-labelledby', 'ps-train-h');
       const h = ghEl('h3', 'ps-mine-h', 'Train it'); h.id = 'ps-train-h'; h.tabIndex = -1; h.dataset.fid = 'train|h';
       tr.appendChild(h);
-      tr.appendChild(ghEl('p', 'ps-p', (mac ? 'Positions from all your games in this structure first, then from master games.' : 'Positions from master games in this structure.')+' Play the move you would play: any move within 0.25 of Stockfish\u2019s best is right. The plan is shown after you answer.'));
+      tr.appendChild(ghEl('p', 'ps-p', 'Positions from all your games in this structure first, then from master games. Play the move you would play: any move within 0.25 of Stockfish\u2019s best is right. The plan is shown after you answer.'));
       const st = ghEl('p', 'ct-sub', GZ_LOADED ? '' : 'Reading your progress\u2026'); st.id = 'ps-train-st'; st.setAttribute('role', 'status'); st.hidden = !!GZ_LOADED;
       tr.appendChild(st);
       if(lk!=='off') trLookDraw(tr, st, L, lk);          // (stage 2) a Mac's look: its line (8.3), the bar and its sentence while it checks, Find my positions or Stop
+      else if(sw) trSyncSet(sw);          // (stage 3) an iPad's or iPhone's line (8.3)
       if(GZ_MEM){ const mm = ghEl('p', 'ct-sub', 'This browser can\u2019t keep your answers. Train it still works, but nothing is saved.'); mm.id = 'ps-train-mem'; tr.appendChild(mm); }
       const sp = ghEl('div', 'ps-split');
       S.forEach(s=>{
@@ -60383,7 +60425,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      (TR_BC { p:1 }: they read store p again); a database that can't be used keeps them in memory for the visit (TR.mem). Find the
      plan's door on a board with a record (trFtp, R2; trFtpWords, R28) is judged from the record, never by an engine. Your own
      position's game (gzOpenGame) comes back to the structure's page (the leave hook below) ---- */
-  var TR_DBN = 'wavyChessPrepPlanTrain', TR_RULE_V = 1;
+  var TR_DBN = 'wavyChessPrepPlanTrain', TR_SYNC_LS = 'wavyChessPrepTrainSync', TR_NAME = 'Chess Arcade train positions', TR_TAG = 'atr1', TR_RULE_V = 1;
+  var TR_GAP_MS = 600e3, TR_WRITE_MS = 600e3, TR_FRESH_MS = 7200e3, TR_DAY_MS = 72000e3, TR_TICK_MS = 60000, TR_BOOT_MS = 20000;          // (stage 3) the sync's times (SPEC 3.7, 10)
   var TR_BC = null, TR_IDBP = null;          // the BroadcastChannel (named TR_DBN; stage 3 adds { a:[f...] }); the open database (a promise)
   // the database (gzIdb's way): null in Repertoire Lab, without IndexedDB, when it doesn't open in time (MM_IDB_MS) or at all (a
   // private window, a newer version a later build made); a later build opening a newer version elsewhere: let go at once (TR.mem)
@@ -60470,7 +60513,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const p = trIdb().then((db)=> new Promise((res)=>{
       if(!db){ TR.mem = true; return res(null); }
       try{
-        const names = first ? ['p', 'g', 'm'] : ['p'], out = { p:[], g:[], m:[] }, tx = db.transaction(names);
+        const names = first ? ['p', 'g', 'm', 'o'] : ['p'], out = { p:[], g:[], m:[], o:[] }, tx = db.transaction(names);          // (stage 3: the outbox too, the first time)
         names.forEach(n=>{ const q = tx.objectStore(n).getAll(); q.onsuccess = ()=>{ out[n] = q.result || []; }; });
         tx.oncomplete = ()=> res(out);
         tx.onerror = (e)=>{ try{ e.preventDefault(); }catch(x){} TR.mem = true; res(null); };
@@ -60481,6 +60524,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         trTake(out.p, !TR.mem);          // (merged, never replaced, once the database has failed: what this visit wrote is only here)
         out.g.forEach(r=>{ if(r && typeof r.id==='string' && !TR.g.has(r.id)) TR.g.set(r.id, r); });
         out.m.forEach(r=>{ if(r && typeof r.k==='string' && !TR.m.has(r.k)) TR.m.set(r.k, r); });
+        out.o.forEach(r=>{ if(trORowOk(r) && !TR.o.has(r.k)) TR.o.set(r.k, r); });
       }
       TR.ld = 2;
       trSeen();
@@ -60494,7 +60538,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(TR_BC || trRl() || typeof BroadcastChannel!=='function') return;
     try{
       TR_BC = new BroadcastChannel(TR_DBN);
-      TR_BC.onmessage = (e)=>{ const d = e && e.data; if(d && d.p===1) trLoad(true); };
+      TR_BC.onmessage = (e)=>{ const d = e && e.data; if(d && d.p===1) trLoad(true); if(d && Array.isArray(d.a)) trARead(d.a); };          // (stage 3) { a:[keys] }: those rows read again
     }catch(e){ TR_BC = null; }
   }
   function trBcPost(msg){ trBcOpen(); try{ if(TR_BC) TR_BC.postMessage(msg); }catch(e){} }
@@ -60546,6 +60590,931 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(currentView!=='play-history' || !TR.back || !TR.back.og) return;
     setTimeout(trBack, 0);
   });
+  /* ---- Train it's sync, its data (stage 3, 2026-12-22; SPEC 10): the tokens (each ASCII, with its own gnFnv checksum of
+     everything before its last ':'): r1, one record of yours without its games; g1, one game of a record; t1, this device's
+     attempts of one key (split when over HRS_CMT). The chapter's PGN (trsPgn, as qsPgn: the tokens after atr1, packed by hrsPack)
+     and its reader (trsChapter, trsStudy, as qsChapter and qsReadAll read theirs: a cut export or a cut chapter reads as nothing;
+     a refused token is counted and never stops the rest). The merges: records (trsMergeR: union by key, the smaller at, the same
+     pick on every device; games joined by id+q, newest first, each with the record's own move (check-1); stored with rx:1 by
+     trPut) and attempts (trMergeA: one readwrite transaction on Puzzles' store a, each key's stored row joined with GZ.A's, the
+     incoming entries and this device's own from the outbox). The outbox (trNoteAttempt: this device's attempts of Train it's keys,
+     store o and TR.o, held until the answers store and your records are read: must-never 12). Two windows: { a:[keys] } reads those
+     rows again and joins them into GZ.A (trARead), never writing. Nothing here asks Lichess: the sync's run reads and writes ---- */
+  // TRS_LIP: a Lichess token's shape (must-never 10): no token that holds it is made, so no chapter holds one (only a g1 could:
+  // base64url of an opponent's name that isn't plain ASCII; the game is then not sent)
+  var TRS_UCI = /^[a-h][1-8][a-h][1-8][qrbn]?$/, TRS_SAN = /^[A-Za-z0-9+#=!?-]{2,12}$/, TRS_LIP = /l[i]p_[0-9A-Za-z]{16,}/;
+  // a key's four FEN fields as Train it writes them (wdFen): 8 ranks of 8 (no two digits side by side), one king a side, no pawn on
+  // the first or last rank; the side; castling (- or KQkq in that order); en passant (- or a square of the rank it can be on)
+  function trsFen4Ok(s){
+    const p = typeof s==='string' ? s.split(' ') : [];
+    if(p.length!==4 || !/^[wb]$/.test(p[1]) || !p[2] || !/^(?:-|K?Q?k?q?)$/.test(p[2]) || !(p[3]==='-' || (p[1]==='w' ? /^[a-h]6$/ : /^[a-h]3$/).test(p[3]))) return false;
+    const R = p[0].split('/');
+    if(R.length!==8 || !R.every(r=> /^(?:[pnbrqkPNBRQK]|[1-8](?![1-8]))+$/.test(r) && r.replace(/[1-8]/g, (d)=> '.'.repeat(Number(d))).length===8)) return false;
+    return !/[pP]/.test(R[0] + R[7]) && (p[0].match(/K/g) || []).length===1 && (p[0].match(/k/g) || []).length===1;
+  }
+  // text as base64url (UTF-8, no padding), and back (null unless it is exactly what trsB64 writes)
+  function trsB64(s){
+    let b = '';
+    new TextEncoder().encode(String(s==null ? '' : s)).forEach(c=>{ b += String.fromCharCode(c); });
+    return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function trsB64Dec(t){
+    if(typeof t!=='string' || !/^[A-Za-z0-9_-]*$/.test(t)) return null;
+    try{
+      const b = atob(t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4)), u = new Uint8Array(b.length);
+      for(let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+      const s = new TextDecoder('utf-8', { fatal:true }).decode(u);
+      return trsB64(s)===t ? s : null;
+    }catch(e){ return null; }
+  }
+  function trsInt(v, max){ return typeof v==='number' && Number.isInteger(v) && Math.abs(v) <= max ? String(v) : null; }
+  // ---- the tokens ('' when a value doesn't fit the token, or the token wouldn't fit a comment: HRS_CMT - 6, as qsPend sends) ----
+  // r1:<fen4 with _>:<top u.cp,...>:<ok u,...>:<ok2 u,...>:<bl u,...>:<my u.cp>:<pass>:<mt a.b>:<card.m.role.pl>:<sol>:<at base36>:<fnv>
+  function trsR1(r){
+    if(!trRecOk(r)) return '';
+    const f4 = r.f.slice(2), U = (u)=> typeof u==='string' && TRS_UCI.test(u), I = (v)=> trsInt(v, 999999);
+    const L = (a)=> Array.isArray(a) && a.every(U) ? a.join(',') : null;
+    const top = r.top.every(x=> U(x[0]) && I(x[1])!==null) ? r.top.map(x=> x[0]+'.'+I(x[1])).join(',') : null;
+    const ok = L(r.ok), ok2 = L(r.ok2==null ? [] : r.ok2), bl = L(r.bl==null ? [] : r.bl), pass = I(r.pass);
+    const my = U(r.my[0]) && I(r.my[1])!==null ? r.my[0]+'.'+I(r.my[1]) : null;
+    const mt = Array.isArray(r.mt) && I(r.mt[0])!==null && I(r.mt[1])!==null ? I(r.mt[0])+'.'+I(r.mt[1]) : null;
+    const st = /^[a-z0-9-]{1,40}$/.test(r.st[0]) && trsInt(r.st[1], 9)!==null && r.st[1] >= 0 && trsInt(r.pl, 999)!==null && r.pl >= 0 ? r.st[0]+'.'+r.st[1]+'.'+r.st[2]+'.'+r.pl : null;
+    const at = Number.isInteger(r.at) && r.at > 0 ? r.at.toString(36) : null;
+    if(!trsFen4Ok(f4) || !ok || [top, ok2, bl, my, pass, mt, st, at].some(x=> x===null) || !U(r.sol)) return '';
+    const t = 'r1:'+f4.replace(/ /g, '_')+':'+[top, ok, ok2, bl, my, pass, mt, st, r.sol, at].join(':'), T = t+':'+gnFnv(t);
+    return T.length <= HRS_CMT - 6 && !TRS_LIP.test(T) ? T : '';
+  }
+  // g1:<fen4 with _>:<id.q.at36.site.speed.res.me.gm.myR.oppR.tc.ph.len>:<u b64url>:<opp b64url>:<toks SAN,...>:<fnv> (empty values allowed)
+  function trsG1(r, G){
+    if(!r || typeof r.f!=='string' || !G || typeof G!=='object') return '';
+    const f4 = r.f.slice(2), toks = String(G.toks || '').split(' ').filter(Boolean), R = (v)=> v==null ? '' : trsInt(v, 99999);
+    const x = [String(G.id || ''), trsInt(G.q, 600), G.at==null || G.at==='' ? '' : Number.isInteger(G.at) && G.at >= 0 ? G.at.toString(36) : null, G.site || '', G.speed || '', G.res || '', G.me || '',
+      G.gm || '', R(G.myR), R(G.oppR), G.tc || '', G.ph || '', trsInt(G.len, 9999)];
+    if(!trsFen4Ok(f4) || x.some(v=> v===null || typeof v!=='string') || !HRS_GID.test(x[0]) || !(G.q >= 1) || toks.length!==G.q || !toks.every(s=> TRS_SAN.test(s))) return '';
+    if(!/^[cl]?$/.test(x[3]) || !/^[A-Za-z]{0,20}$/.test(x[4]) || !/^(?:win|loss|draw)?$/.test(x[5]) || !/^[wb]?$/.test(x[6]) || !(x[7]==='' || TRS_UCI.test(x[7]))
+      || !/^(?:\d{1,6}\+\d{1,6})?$/.test(x[10]) || !/^[ome]?$/.test(x[11]) || G.len < 0) return '';
+    const u = String(G.u || ''), opp = String(G.opp==null ? '' : G.opp);
+    if(!/^[a-z0-9_-]{0,40}$/.test(u) || opp.length > 80) return '';
+    const t = 'g1:'+f4.replace(/ /g, '_')+':'+x.join('.')+':'+trsB64(u)+':'+trsB64(opp)+':'+toks.join(','), T = t+':'+gnFnv(t);
+    return T.length <= HRS_CMT - 6 && !TRS_LIP.test(T) ? T : '';
+  }
+  // t1:<fen4 with _>:<at36.r.ms36.dv[.uci]>,...:<fnv>, as many tokens as it takes (a list over HRS_CMT is split); an entry that
+  // doesn't fit (r not in shxvc, dv not 4 of [a-z0-9], a uci that isn't one) is left out
+  function trsT1(f, L){
+    const f4 = typeof f==='string' ? f.slice(2) : '';
+    if(!trsFen4Ok(f4) || f.slice(0, 2)!=='w:' || !Array.isArray(L)) return [];
+    const one = (e)=> Array.isArray(e) && Number.isInteger(e[0]) && e[0] > 0 && /^[shxvc]$/.test(String(e[1])) && Number.isFinite(e[2]) && e[2] >= 0 && /^[a-z0-9]{4}$/.test(String(e[3]))
+      && (e[4]==null || e[4]==='' || TRS_UCI.test(String(e[4]))) ? e[0].toString(36)+'.'+e[1]+'.'+Math.round(e[2]).toString(36)+'.'+e[3]+(e[4] ? '.'+e[4] : '') : '';
+    const head = 't1:'+f4.replace(/ /g, '_')+':', tok = (P)=>{ const t = head+P.join(','); return t+':'+gnFnv(t); }, out = [];
+    let cur = [];
+    L.map(one).filter(Boolean).forEach(p=>{
+      if(cur.length && head.length + cur.join(',').length + 1 + p.length + 9 > HRS_CMT - 6){ out.push(tok(cur)); cur = []; }
+      cur.push(p);
+    });
+    if(cur.length) out.push(tok(cur));
+    return out.filter(t=> t.length <= HRS_CMT - 6 && !TRS_LIP.test(t));
+  }
+  // a token read: { r1 }, { g1 } or { t1 } (each with f, the key), or { why } when refused: cmt (over HRS_CMT), type (not a kind
+  // this build knows: a newer build's), bad (it doesn't parse), sum (the checksum), fen (the FEN doesn't parse), sol (the solution
+  // isn't one of the right moves), q (not 1-600), toks (not q moves), at (later than now + 1 day). Never throws
+  function trsDec(t, now){
+    try{
+      now = typeof now==='number' ? now : Date.now();
+      if(typeof t!=='string' || !t) return { why:'bad' };
+      if(t.length > HRS_CMT) return { why:'cmt' };
+      const p = t.split(':'), n = p[0]==='r1' ? 13 : p[0]==='g1' ? 7 : p[0]==='t1' ? 4 : 0;
+      if(!n) return { why:'type' };
+      if(p.length!==n || !/^[0-9a-f]{8}$/.test(p[n - 1])) return { why:'bad' };
+      if(gnFnv(t.slice(0, t.lastIndexOf(':')))!==p[n - 1]) return { why:'sum' };
+      const f4 = p[1].replace(/_/g, ' ');
+      if(!trsFen4Ok(f4)) return { why:'fen' };
+      const f = 'w:'+f4, soon = now + 86400e3;
+      if(n===13){
+        const N = (s)=> /^-?\d{1,6}$/.test(s) ? Number(s) : NaN, U = (u)=> TRS_UCI.test(u);
+        const L = (s, empty)=>{ if(!s) return empty ? [] : null; const a = s.split(','); return a.every(U) ? a : null; };
+        const top = p[2] ? p[2].split(',').map(x=>{ const y = x.split('.'); return y.length===2 && U(y[0]) && !isNaN(N(y[1])) ? [y[0], N(y[1])] : null; }) : [];
+        const ok = L(p[3], false), ok2 = L(p[4], true), bl = L(p[5], true), my = p[6].split('.'), pass = N(p[7]), mt = p[8].split('.'), st = /^([a-z0-9-]{1,40})\.(\d)\.([ab])\.(\d{1,3})$/.exec(p[9]);
+        if(!top.length || top.some(x=> !x) || !ok || !ok2 || !bl || my.length!==2 || !U(my[0]) || isNaN(N(my[1])) || isNaN(pass) || mt.length!==2 || isNaN(N(mt[0])) || isNaN(N(mt[1]))
+          || !st || !U(p[10]) || !/^[0-9a-z]{1,10}$/.test(p[11]) || !(parseInt(p[11], 36) > 0)) return { why:'bad' };
+        if(ok.indexOf(p[10]) < 0) return { why:'sol' };
+        const at = parseInt(p[11], 36);
+        if(at > soon) return { why:'at' };
+        return { r1:{ f, top, ok, ok2, bl, my:[my[0], N(my[1])], pass, mt:[N(mt[0]), N(mt[1])], sol:p[10], st:[st[1], Number(st[2]), st[3]], pl:Number(st[4]), at, t } };
+      }
+      if(n===7){
+        const x = p[2].split('.');
+        if(x.length!==13 || !HRS_GID.test(x[0]) || !/^\d{1,6}$/.test(x[1]) || !/^[0-9a-z]{0,10}$/.test(x[2]) || !/^[cl]?$/.test(x[3]) || !/^[A-Za-z]{0,20}$/.test(x[4]) || !/^(?:win|loss|draw)?$/.test(x[5])
+          || !/^[wb]?$/.test(x[6]) || !(x[7]==='' || TRS_UCI.test(x[7])) || !/^(?:-?\d{1,5})?$/.test(x[8]) || !/^(?:-?\d{1,5})?$/.test(x[9]) || !/^(?:\d{1,6}\+\d{1,6})?$/.test(x[10])
+          || !/^[ome]?$/.test(x[11]) || !/^\d{1,4}$/.test(x[12])) return { why:'bad' };
+        const u = trsB64Dec(p[3]), opp = trsB64Dec(p[4]), toks = p[5] ? p[5].split(',') : [];
+        if(u===null || opp===null || !/^[a-z0-9_-]{0,40}$/.test(u) || opp.length > 80 || !toks.every(s=> TRS_SAN.test(s))) return { why:'bad' };
+        const q = Number(x[1]), at = x[2]==='' ? null : parseInt(x[2], 36);
+        if(!(q >= 1 && q <= 600)) return { why:'q' };
+        if(toks.length!==q) return { why:'toks' };
+        if(at!==null && at > soon) return { why:'at' };
+        return { g1:{ f, G:{ opp, oppR:x[9]==='' ? null : Number(x[9]), myR:x[8]==='' ? null : Number(x[8]), me:x[6], at, site:x[3], speed:x[4], tc:x[10], ph:x[11],
+          id:x[0], q, toks, gm:x[7], res:x[5], len:Number(x[12]), u }, t } };
+      }
+      if(!p[2]) return { why:'bad' };
+      const e = [];
+      for(const s of p[2].split(',')){
+        const y = /^([0-9a-z]{1,10})\.([shxvc])\.([0-9a-z]{1,8})\.([a-z0-9]{4})(?:\.([a-h][1-8][a-h][1-8][qrbn]?))?$/.exec(s), at = y ? parseInt(y[1], 36) : 0;
+        if(!y || !(at > 0)) return { why:'bad' };
+        if(at > soon) return { why:'at' };
+        const a = [at, y[2], parseInt(y[3], 36), y[4]];
+        if(y[5]) a.push(y[5]);
+        e.push(a);
+      }
+      return { t1:{ f, e, t } };
+    }catch(x){ return { why:'bad' }; }
+  }
+  // ---- chapters: as the quick scores' (hrsPack: comments of HRS_CMT characters, HRS_PER a chapter, HRS_PARTS chapters a study) ----
+  function trsPgn(dev, seq, comments){
+    const c = comments.map((L, i)=> HRS_MV[i]+' { '+TR_TAG+' '+L.join(' ')+' }');
+    if(!c.length) c.push(HRS_MV[0]);
+    return '[Event "'+TR_NAME+'"]\n[Result "*"]\n[ChapterName "tr-'+dev+'-'+seq+'"]\n\n{ Train it progress kept by Chess Arcade for your other devices. '+TR_TAG+' @'+dev+'-'+seq+' } '+c.join(' ')+' *';
+  }
+  // one chapter of the study's export: { s, c, dev, seq, toks (as written), r1, g1, t1, bad (refused, by why) }; null when it isn't
+  // one of ours, or is cut (it doesn't end with its result). A kind this build doesn't know stays in toks as it came
+  function trsChapter(text, now){
+    if(typeof text!=='string') return null;
+    const u = /\[ChapterURL "[^"]*\/study\/(\w{8})\/(\w{8})"\]/.exec(text);
+    if(!u || !/(?:\*|1-0|0-1|1\/2-1\/2)\s*$/.test(text)) return null;
+    const out = { s:u[1], c:u[2], dev:'', seq:0, toks:[], r1:[], g1:[], t1:[], bad:{}, ours:false }, re = /\{([^}]*)\}/g;
+    now = typeof now==='number' ? now : Date.now();
+    let m;
+    while((m = re.exec(text))){
+      const w = m[1].trim().split(/\s+/), i = w.indexOf(TR_TAG);
+      if(i < 0) continue;
+      out.ours = true;
+      for(let j = i + 1; j < w.length; j++){
+        const t = w[j];
+        if(t.charAt(0)==='@'){ const d = /^@([a-z0-9]{6})-(\d{1,6})$/.exec(t); if(d){ out.dev = d[1]; out.seq = Number(d[2]); } continue; }
+        if(out.toks.length >= 3000) continue;
+        const x = trsDec(t, now);
+        if(x.r1){ out.r1.push(x.r1); out.toks.push(t); }
+        else if(x.g1){ out.g1.push(x.g1); out.toks.push(t); }
+        else if(x.t1){ out.t1.push(x.t1); out.toks.push(t); }
+        else {
+          out.bad[x.why] = (out.bad[x.why] || 0) + 1;
+          if(x.why==='type' && t.length <= HRS_CMT && /^[a-z]\d{1,3}:[!-z|~]+$/.test(t)) out.toks.push(t);          // a newer build's: kept as it came
+        }
+      }
+    }
+    return out.ours ? out : null;
+  }
+  // a study's export (every chapter, as qsReadAll splits it), or null when the reply is cut (it doesn't end with a result): then
+  // nothing of that study is read. { n (its chapters), chs (ours) }
+  function trsStudy(text, now){
+    if(typeof text!=='string' || !/(?:\*|1-0|0-1|1\/2-1\/2)\s*$/.test(text)) return null;
+    const chs = [];
+    let n = 0;
+    for(const g of text.trim().split(/\n\n(?=\[)/)){
+      if(!g) continue;
+      n++;
+      const c = trsChapter(g, now);
+      if(c) chs.push(c);
+    }
+    return { n, chs };
+  }
+  // ---- the merge of records (SPEC 10): union by key. The same key from two devices: the smaller at wins (then the smaller r1:
+  // the same pick on every device), its games joined with every other copy's by id+q, newest first, each with the record's own
+  // move (check-1, the lead's L2: a g1 with another game move is refused, a game of yours with another is left out), each game's
+  // moves reaching the record's board; the read ones stored with rx:1 (never sent again by this device). A master position's board
+  // keeps the master (trTake). cnt(why) counts what was refused; the records to store ----
+  function trsRecOf(it){ const r = {}; TRL_REC.forEach(k=>{ if(it[k]!==undefined) r[k] = it[k]; }); return r; }
+  function trsBoard(toks){
+    let b = wdbStart();
+    for(let i = 0; i < toks.length && b; i++){ const mv = wdParseSan(b, toks[i]); b = mv ? wdPush(b, mv) : null; }
+    return b;
+  }
+  // a g1's game as 3.3 keeps it (san: the game move's, wdSan, as trlRecord has it from the game), or null when its moves don't reach
+  // the record's board or its move isn't legal there; fen: that board's, with this game's counters
+  function trsGame(x){
+    const G = x.G, b = trsBoard(G.toks);
+    if(!b || wdpKey(wdFen(b))!==x.f) return null;
+    const m = wdLegal(b).find(y=> wdUci(y)===G.gm);
+    if(!m) return null;
+    return { G:{ opp:G.opp, oppR:G.oppR, myR:G.myR, me:G.me, at:G.at, site:G.site, speed:G.speed, tc:G.tc, ph:G.ph, id:G.id, q:G.q, san:wdSan(b, m), toks:G.toks.join(' '),
+      gm:G.gm, src:'s', res:G.res, len:G.len, u:G.u }, fen:wdFen(b) };
+  }
+  function trsNewest(a, b){ return (Number(b.at) || 0) - (Number(a.at) || 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) || a.q - b.q; }
+  function trsMergeR(chs, cnt){
+    const cand = new Map(), inG = new Map(), put = [], by = (a, b)=> a.t < b.t ? -1 : a.t > b.t ? 1 : 0;
+    chs.forEach(c=> c.r1.forEach(x=>{ if(!cand.has(x.f)) cand.set(x.f, []); cand.get(x.f).push(x); }));
+    chs.forEach(c=> c.g1.forEach(x=>{ if(!cand.has(x.f)){ cnt('orphan'); return; } if(!inG.has(x.f)) inG.set(x.f, []); inG.get(x.f).push(x); }));
+    cand.forEach((L, f)=>{
+      const it = TR.P.get(f);
+      if(it && trMasterIt(it)){ cnt('master'); return; }
+      const w = L.slice().sort((a, b)=> a.at - b.at || by(a, b))[0], loc = it ? trsRecOf(it) : null;
+      const mine = !!loc && (loc.at < w.at || (loc.at===w.at && trsR1(loc) <= w.t)), my0 = String(mine ? loc.my[0] : w.my[0]), seen = new Map(), fens = new Map();
+      if(loc) (loc.games || []).forEach(G=>{ if(!G) return; if(String(G.gm)!==my0){ cnt('mine'); return; } seen.set(G.id+'|'+G.q, G); });
+      (inG.get(f) || []).slice().sort(by).forEach(x=>{
+        if(x.G.gm!==my0){ cnt('gm'); return; }
+        const k = x.G.id+'|'+x.G.q;
+        if(seen.has(k)) return;
+        const y = trsGame(x);
+        if(!y){ cnt('board'); return; }
+        seen.set(k, y.G); fens.set(k, y.fen);
+      });
+      const games = Array.from(seen.values()).sort(trsNewest);
+      if(!games.length){ cnt('nog'); return; }
+      let r;
+      if(mine){ r = Object.assign({}, loc, { games }); if(JSON.stringify(r)===JSON.stringify(loc)) return; }
+      else {
+        let fen = '';
+        for(const G of games){ const k = G.id+'|'+G.q, b = fens.has(k) ? null : trsBoard(String(G.toks || '').split(' ').filter(Boolean)); fen = fens.get(k) || (b && wdpKey(wdFen(b))===f ? wdFen(b) : ''); if(fen) break; }
+        r = { f, v:1, fen, top:w.top, ok:w.ok, ok2:w.ok2, bl:w.bl, my:w.my, pass:w.pass, mt:w.mt, sol:w.sol, st:w.st, pl:w.pl, src:'g', nd:TR_NODES.top, at:w.at, dv:'',
+          rx:1, u:loc && loc.u===0 ? 0 : 1, games };
+      }
+      if(trRecOk(r)) put.push(r); else cnt('bad');
+    });
+    return put;
+  }
+  // ---- the merge of attempts (trMergeA) and its join. Entries by (at, dv): the same one twice keeps the further state (c 1, x 2,
+  // h s v 3; a tie the longer ms, then the text: the same on every device); a new one on or before a fold's last day (A.b[2]) is
+  // late (counted, dropped); then by at, the fold past 20 into A.b exactly as gzRecord, gzLadder. rows: the stored row and GZ.A's ----
+  function trARank(x){ return x==='c' ? 1 : x==='x' ? 2 : (x==='h' || x==='s' || x==='v') ? 3 : 0; }
+  function trABetter(a, b){
+    const ra = trARank(a[1]), rb = trARank(b[1]);
+    if(ra!==rb) return rb > ra ? b : a;
+    if(Number(a[2])!==Number(b[2])) return Number(b[2]) > Number(a[2]) ? b : a;
+    return JSON.stringify(b) > JSON.stringify(a) ? b : a;
+  }
+  function trAEntOk(e){ return Array.isArray(e) && e.length >= 4 && Number.isInteger(e[0]) && e[0] > 0 && /^[shxvc]$/.test(String(e[1])) && Number.isFinite(e[2]) && typeof e[3]==='string'; }
+  function trASig(A){ return A ? JSON.stringify([A.lv, A.due, A.t, A.b || null]) : ''; }
+  function trAJoin(f, rows, extra){
+    const R = rows.filter(r=> !!r && typeof r==='object' && Array.isArray(r.t)), E = new Map(), bOk = (b)=> Array.isArray(b) && b.length===3 && Number.isFinite(Number(b[2]));
+    let b = null, late = 0;
+    R.forEach(r=>{ if(bOk(r.b) && (!b || Number(r.b[2]) > Number(b[2]))) b = r.b; });
+    const owns = (r)=> !b || (bOk(r.b) && JSON.stringify(r.b)===JSON.stringify(b));
+    const add = (e, old)=>{
+      if(old ? !(Array.isArray(e) && Number.isFinite(e[0])) : !trAEntOk(e)) return;
+      const k = e[0]+'|'+e[3], o = E.get(k);
+      if(o){ E.set(k, trABetter(o, e)); return; }
+      if(!old && b && gzDay(e[0]) <= Number(b[2])){ late++; return; }
+      E.set(k, e.slice());
+    };
+    R.forEach(r=>{ if(owns(r)) r.t.forEach(e=> add(e, true)); });
+    R.forEach(r=>{ if(!owns(r)) r.t.forEach(e=> add(e, false)); });
+    (extra || []).forEach(e=> add(e, false));
+    if(!R.length && !E.size) return { A:null, late };
+    const t = Array.from(E.values()).sort((x, y)=> x[0] - y[0] || (String(x[3]) < String(y[3]) ? -1 : String(x[3]) > String(y[3]) ? 1 : 0));
+    const A = Object.assign({}, R.length ? R[R.length - 1] : { f, lv:0, due:0 }, { t });
+    if(b) A.b = b.slice(); else delete A.b;
+    if(A.t.length > 20){
+      const cut = A.t.slice(0, A.t.length - 20), B = gzLadder({ b:A.b, t:cut });
+      A.b = [B.lv, B.due, gzDay(cut[cut.length - 1][0])]; A.t = A.t.slice(-20);
+    }
+    gzLadder(A);
+    return { A, late };
+  }
+  // the read's attempts (inc: key -> entries) into this device: only Train it's keys (TR.P; the others counted, nokey), joined with
+  // this device's own from the outbox (store o read again first) in ONE readwrite transaction on Puzzles' store a: each key's row
+  // read, joined (trAJoin) and put when it changed; then GZ.A, GZ_AV++, GZ_FV++, TR_BC { a:[keys] } and the page. A.b is never sent.
+  // With the answers store in memory only (GZ_MEM): joined in memory. Resolves { ok, keys (rows changed), late, nokey }; null before
+  // the answers store is read, and in Repertoire Lab
+  function trMergeA(inc){
+    if(trRl() || !GZ_LOADED) return Promise.resolve(null);
+    const X = new Map(), no = new Set(), add = (f, e)=>{ if(!X.has(f)) X.set(f, []); X.get(f).push(e); };
+    if(inc instanceof Map) inc.forEach((L, f)=>{ if(typeof f!=='string' || !TR.P.has(f)){ no.add(f); return; } if(!X.has(f)) X.set(f, []); (Array.isArray(L) ? L : []).forEach(e=> add(f, e)); });
+    return trOLoad().then(()=>{
+      TR.o.forEach(r=>{ if(TR.P.has(r.f)) add(r.f, r.e); });
+      const keys = Array.from(X.keys()), snap = new Map(), stored = [], mem = [];
+      let late = 0;
+      const join = (f, row)=>{
+        const cur = GZ.A.get(f), J = trAJoin(f, [row, cur], X.get(f));
+        snap.set(f, cur); late += J.late;
+        if(!J.A) return;
+        if(trASig(J.A)!==trASig(row)) stored.push([f, J.A]);
+        if(trASig(J.A)!==trASig(cur)) mem.push([f, J.A]);
+      };
+      const done = (ok, post)=>{
+        mem.forEach(([f, A])=>{ const cur = GZ.A.get(f); GZ.A.set(f, cur && cur!==snap.get(f) ? trAJoin(f, [A, cur], []).A : A); });          // (an answer meanwhile: joined too)
+        if(mem.length){ GZ_AV++; GZ_FV++; }
+        if(post && stored.length) trBcPost({ a:stored.map(x=> x[0]) });
+        if(mem.length) trSeen();
+        return { ok, keys:stored.map(x=> x[0]), late, nokey:no.size };
+      };
+      if(!keys.length) return { ok:true, keys:[], late:0, nokey:no.size };
+      if(GZ_MEM){ keys.forEach(f=> join(f, null)); stored.length = 0; return done(false, false); }
+      return gzIdb().then((db)=> new Promise((res)=>{
+        if(!db){ keys.forEach(f=> join(f, null)); stored.length = 0; return res(done(false, false)); }
+        try{
+          const tx = db.transaction(['a'], 'readwrite'), st = tx.objectStore('a');
+          keys.forEach(f=>{ const q = st.get(f); q.onsuccess = ()=>{ const n = stored.length; join(f, q.result || null); if(stored.length > n) st.put(stored[stored.length - 1][1]); }; });
+          tx.oncomplete = ()=> res(done(true, true));
+          tx.onerror = (e)=>{ try{ e.preventDefault(); }catch(x){} gzLost(); res(done(false, false)); };
+          tx.onabort = ()=>{ gzLost(); res(done(false, false)); };
+        }catch(e){ gzLost(); res(done(false, false)); }
+      })).catch(()=> done(false, false));
+    });
+  }
+  // what a whole read found (the chapters of every part): the records, then the attempts. { stored (the records kept by the
+  // database), recs (records put), A (trMergeA's: null before the answers store is read), bad (refused, by why, with the chapters' own) }
+  async function trsMerge(chs){
+    if(trRl()) return { stored:false, recs:0, A:null, bad:{} };
+    if(TR.ld!==2) await trLoad();          // (your records read first: a record of this device's is never put over unread)
+    const bad = {}, cnt = (k)=>{ bad[k] = (bad[k] || 0) + 1; }, L = Array.isArray(chs) ? chs.filter(c=> !!c && Array.isArray(c.r1)) : [];
+    L.forEach(c=> Object.keys(c.bad || {}).forEach(k=>{ bad[k] = (bad[k] || 0) + c.bad[k]; }));
+    const P = trsMergeR(L, cnt), stored = P.length ? await trPut({ p:P }) : true, inc = new Map();
+    L.forEach(c=> c.t1.forEach(x=>{ if(!inc.has(x.f)) inc.set(x.f, []); x.e.forEach(e=> inc.get(x.f).push(e)); }));
+    const A = await trMergeA(inc);
+    return { stored, recs:P.length, A, bad };
+  }
+  // ---- the outbox (SPEC 3.6, store o; SPEC 4's trNoteAttempt): this device's attempts of Train it's keys. Before the answers
+  // store and your records are read, held (TR.oq) and noted once they are (must-never 12: nothing written over an unread row,
+  // nothing lost); then only a key of TR.P, an attempt of this device's (its tag, GZ.M.dv) and never in Repertoire Lab: the row
+  // { k:f|at|dv, f, e, s:0 } in store o and TR.o (an upgrade of the same attempt overwrites it, s:0 again), and once written the
+  // other windows told (TR_BC { a:[f] }, after gzIdb() and one task, so gzRecord's own gzPut has run). No write is asked here ----
+  function trORowOk(r){ return !!r && typeof r==='object' && typeof r.k==='string' && typeof r.f==='string' && Array.isArray(r.e) && r.k===r.f+'|'+r.e[0]+'|'+r.e[3]; }
+  function trNoteAttempt(f, e){
+    if(trRl() || typeof f!=='string' || !Array.isArray(e)) return;
+    if(!GZ_LOADED || TR.ld!==2){
+      TR.oq.push([f, e.slice()]);
+      if(!GZ_LOADED && !GZ_LOADING){ GZ_TR = true; gzLoad(); }          // (read for Train it alone, as trReadAnswers asks)
+      else if(!TR.ld) trLoad();
+      if(!TR.oqT){
+        let k = 0;
+        // (until both are read, never given up: every 400 ms the first minute, then every 5 s; nothing held is dropped)
+        const w = ()=>{ if(GZ_LOADED && TR.ld===2){ TR.oqT = 0; TR.oq.splice(0).forEach(x=> trNoteAttempt(x[0], x[1])); } else TR.oqT = setTimeout(w, k++ < 150 ? 400 : 5000); };
+        TR.oqT = setTimeout(w, 400);
+      }
+      return;
+    }
+    if(!TR.P.has(f) || !GZ.M.dv || typeof GZ.M.dv.v!=='string' || e[3]!==GZ.M.dv.v) return;
+    const row = { k:f+'|'+e[0]+'|'+e[3], f, e:e.slice(), s:0 }, told = ()=>{ gzIdb().then(()=> setTimeout(()=> trBcPost({ a:[f] }), 0)).catch(()=>{}); };
+    TR.o.set(row.k, row);
+    if(TR.mem){ told(); return; }
+    trIdb().then((db)=>{
+      if(!db){ trLost(); told(); return; }
+      try{
+        const tx = db.transaction(['o'], 'readwrite');
+        tx.oncomplete = told;
+        tx.onerror = (x)=>{ try{ x.preventDefault(); }catch(y){} trLost(); told(); };
+        tx.onabort = ()=>{ trLost(); told(); };
+        tx.objectStore('o').put(row);
+      }catch(x){ trLost(); told(); }
+    }).catch(()=>{ trLost(); told(); });
+  }
+  // the outbox's rows read again (another window may have noted some): a stored row takes the place of this window's unless this
+  // window's entry is further (trABetter). Resolves true when read
+  function trOLoad(){
+    if(trRl() || TR.mem) return Promise.resolve(false);
+    return trIdb().then((db)=> new Promise((res)=>{
+      if(!db) return res(false);
+      try{
+        const tx = db.transaction(['o']), q = tx.objectStore('o').getAll();
+        q.onsuccess = ()=> (q.result || []).forEach(r=>{ if(!trORowOk(r)) return; const m = TR.o.get(r.k); if(!m || trABetter(m.e, r.e)===r.e) TR.o.set(r.k, r); });
+        tx.oncomplete = ()=> res(true);
+        tx.onerror = (e)=>{ try{ e.preventDefault(); }catch(x){} res(false); };
+        tx.onabort = ()=> res(false);
+      }catch(e){ res(false); }
+    })).catch(()=> false);
+  }
+  // two windows (TR_BC { a:[keys] }: another window changed those rows): they are read again from store a and joined into GZ.A
+  // (trAJoin), never written; only Train it's keys, once the answers store is read here
+  function trARead(keys){
+    if(trRl() || !GZ_LOADED || GZ_MEM || !Array.isArray(keys)) return;
+    const K = keys.filter(f=> typeof f==='string' && TR.P.has(f));
+    if(!K.length) return;
+    gzIdb().then((db)=>{
+      if(!db) return;
+      try{
+        const tx = db.transaction(['a']), st = tx.objectStore('a'), got = new Map();
+        K.forEach(f=>{ const q = st.get(f); q.onsuccess = ()=>{ if(q.result) got.set(f, q.result); }; });
+        tx.oncomplete = ()=>{
+          let n = 0;
+          got.forEach((row, f)=>{ const cur = GZ.A.get(f), J = trAJoin(f, [row, cur], []); if(J.A && trASig(J.A)!==trASig(cur)){ GZ.A.set(f, J.A); n++; } });
+          if(n){ GZ_AV++; GZ_FV++; trSeen(); }
+        };
+        tx.onerror = (e)=>{ try{ e.preventDefault(); }catch(x){} };
+      }catch(e){}
+    }).catch(()=>{});
+  }
+  /* ---- Train it's sync (stage 3, 2026-12-22; SPEC 10, STAGE3.md L1-L4): the quick scores' machinery (qs*) copied as trs*, with its
+     own boot, for Train it progress on every device but Repertoire Lab: your own positions (the records the look kept: an r1, and a
+     g1 a game) and this device's answers on Train it's positions (the outbox: t1) go to a private Lichess study of their own, "Chess
+     Arcade train positions" (TR_NAME; parts (2), (3)... as qsPart), in chapters tr-<dev>-<seq> written only by their own device;
+     what every device wrote comes back through the merges (trsMerge: records, then answers; they only add). On: trsOn() (TR_SYNC_OK,
+     never in Repertoire Lab, IndexedDB there); the token and its study scope are checked in the run (spStudyAccess, liTokenInfo).
+     - Reads (the studies listed first when none is known or the list is over two hours old): a page of Train it opened when the
+       last read is over TR_GAP_MS old (trDraw: trsShown), once a day from the tick, before a write when the last read is over
+       TR_FRESH_MS old, Sync now. A reply that failed or came cut reads nothing of that study and marks nothing missing.
+     - Writes, only with something to send (an outbox row with s:0, a record of yours with u:0): a run's end (trHome, its board
+       left, the last round's result shown), a record the look kept (R7), the tick at most every TR_WRITE_MS, Sync now at once.
+       Asks coalesce (trsSoon keeps the earliest): one write a run. Into the open chapter when all of it fits there (one request),
+       else into new ones (import-pgn; spCreateStudy when there is no study, after one list).
+     - Sent is not kept: a sent row gets s:<seq>, a sent record u:1; the next whole read (every part read, nothing cut) deletes the
+       rows whose exact entry the study has, and puts s:0 / u:0 back on what it hasn't (sent again; this visit's count as lost:
+       more than 5 stop the writes for a day, or until Sync now). Only TR.P's keys are sent (must-never 9).
+     - Never while a game of yours is on (hraPlaying): before a run Lichess is asked first when its last answer is two minutes old
+       (hraLive, as the look does: L1), and while one is on the tick asks again every minute, so a game that ended elsewhere frees
+       it. One Lichess request at a time beside the other syncs (hrsApi, hrsOthers); nothing for 65 s after a 429 (spBackoffUntil,
+       shared with them). Writing needs navigator.locks (the lock TR_SYNC_LS: one tab at a time); without them this device only
+       reads. Battery and data saver: nothing, as the quick scores' sync (L3) ---- */
+  // TRS: the run's state (qs's QS_* as one object): S the stored state; P the run, T its timer (at: when), again / full asked during
+  // a run; st the Settings line's state; open this device's open chapter { s, c, seq, toks }; read the last whole read this visit;
+  // retry, errn after an error; listed, posted this run; held (a write held by a game: the tick sends it after); wr the last write's mark (another tab's: read first); t0 the boot; ran, done;
+  // last (the last read's numbers); short (a study that came with chapters missing); batch (chapters a request); sent (this visit's
+  // sendings, for the next whole read: 'o:'+entry, 'r:'+key), sentT (their tokens); have (the last whole read: its r1 / g1 tokens t,
+  // its exact entries e, the keys with an r1 rf); reading (a read on its way)
+  var TRS = { S:null, P:null, T:0, at:0, again:false, full:false, now:false, end:null, st:{ status:'idle', detail:'' }, open:null, read:0, retry:0, errn:0, listed:false,
+    posted:false, held:false, wr:'', t0:Date.now(), ran:0, done:false, last:null, short:new Map(), batch:4, sent:new Map(), sentT:new Set(), have:null, reading:false };
+  function trsOn(){ return !!TR_SYNC_OK && !trRl() && typeof indexedDB!=='undefined'; }
+  function trsState(){ if(!TRS.S && trsOn()) trsLoadState(); return TRS.S; }
+  function trsPart(name){
+    if(name===TR_NAME) return 1;
+    const m = typeof name==='string' && name.indexOf(TR_NAME+' (')===0 ? /^ \((\d{1,3})\)$/.exec(name.slice(TR_NAME.length)) : null;
+    return m ? Math.max(2, Number(m[1]) || 2) : 0;
+  }
+  // ---- its own state (localStorage TR_SYNC_LS, the quick scores' shape: SPEC 3.6): this device's tag, the account (and whose token,
+  // its gnFnv), the last write's mark, the studies, when it last listed, read and wrote, the chapters' seq, the stop ----
+  function trsCleanState(o){
+    const S = { v:1, dev:hrsTag(), user:'', tk:'', wr:'', studies:[], listAt:0, readAt:0, wroteAt:0, seq:0, stop:0 };
+    if(!o || typeof o!=='object') return S;
+    if(/^[a-z0-9]{6}$/.test(String(o.dev || ''))) S.dev = o.dev;
+    if(typeof o.user==='string') S.user = o.user.slice(0, 40);
+    if(/^[0-9a-f]{8}$/.test(String(o.tk || ''))) S.tk = o.tk;
+    if(/^[a-z0-9]{12}$/.test(String(o.wr || ''))) S.wr = o.wr;
+    if(Array.isArray(o.studies)) o.studies.slice(0, 60).forEach(x=>{ if(x && /^\w{8}$/.test(String(x.id || ''))) S.studies.push({ id:x.id, part:Math.max(1, Number(x.part) || 1), count:Math.max(0, Number(x.count) || 0) }); });
+    ['listAt', 'readAt', 'wroteAt', 'seq', 'stop'].forEach(k=>{ if(Number.isFinite(o[k]) && o[k] >= 0) S[k] = o[k]; });
+    ['listAt', 'readAt', 'wroteAt', 'stop'].forEach(k=>{ if(S[k] > Date.now() + 60000) S[k] = 0; });
+    return S;
+  }
+  // (at the start of every run, inside the lock: another tab's run may have changed it; one that wrote since means a read first)
+  function trsLoadState(){
+    let o = null;
+    try{ o = JSON.parse(localStorage.getItem(TR_SYNC_LS) || 'null'); }catch(e){ o = null; }
+    const was = TRS.S;
+    TRS.S = trsCleanState(o);
+    if(!o) trsSaveState();
+    if(TRS.S.wr!==TRS.wr){ if(was){ TRS.open = null; TRS.read = 0; } TRS.wr = TRS.S.wr; }
+  }
+  function trsSaveState(){ if(TRS.S) try{ localStorage.setItem(TR_SYNC_LS, JSON.stringify(TRS.S)); }catch(e){} }
+  function trsWrote(){ TRS.S.wr = hrsTag()+hrsTag(); TRS.wr = TRS.S.wr; TRS.posted = true; trsSaveState(); }
+  function trsGone(id){ const S = TRS.S; S.studies = S.studies.filter(x=> x.id!==id); if(TRS.open && TRS.open.s===id) TRS.open = null; S.listAt = 0; TRS.short.delete(id); }
+  // ---- what this device sends (SPEC 10) ----
+  // a record of yours (TR.P's own, not a master position's) and its tokens: the r1 and a g1 a game; a record read from the study (rx)
+  // only its games (its r1 is never sent again by this device); none when its r1 can't be made
+  function trsOwn(it){ return !!it && !trMasterIt(it) && it.src==='g'; }
+  function trsRecToks(it){
+    const r1 = it.rx ? '' : trsR1(it);
+    if(!it.rx && !r1) return [];
+    return [r1].concat((Array.isArray(it.games) ? it.games : []).map(G=> trsG1(it, G))).filter(Boolean);
+  }
+  function trsEnt(f, e){ return f+'|'+e[0]+'|'+e[1]+'|'+e[3]; }          // an attempt's exact entry: (f, at, r, dv)
+  // now: your records with u:0 (what of them the last whole read didn't find and isn't on its way; a record read from the study only
+  // to a study that holds its r1), then the outbox's rows with s:0 of TR.P's keys, one t1 token a key (split past HRS_CMT; a row it
+  // can't hold is left). [{ k, f, toks, sig (a record's tokens now) or rows (a t1's) }]; nothing before the stores are read
+  function trsPend(){
+    const out = [], H = TRS.have;
+    if(!(GZ_LOADED && TR.ld===2)) return out;
+    TR.P.forEach((it, f)=>{
+      if(!trsOwn(it) || it.u!==0 || (it.rx && !(H && H.rf.has(f)))) return;
+      const all = trsRecToks(it), T = all.filter(t=> !(H && H.t.has(t)) && !TRS.sentT.has(t));
+      if(T.length) out.push({ k:'r:'+f, f, toks:T, sig:all.join(' ') });
+    });
+    const by = new Map();
+    TR.o.forEach(r=>{
+      if(!trORowOk(r) || r.s!==0 || !TR.P.has(r.f) || (H && H.e.has(trsEnt(r.f, r.e)))) return;
+      if(!by.has(r.f)) by.set(r.f, []);
+      by.get(r.f).push(r);
+    });
+    by.forEach((L, f)=>{
+      const ok = L.filter(r=> trsT1(f, [r.e]).length===1).sort((a, b)=> a.e[0] - b.e[0] || (String(a.e[3]) < String(b.e[3]) ? -1 : String(a.e[3]) > String(b.e[3]) ? 1 : 0));
+      trsT1(f, ok.map(r=> r.e)).forEach(t=>{
+        const x = trsDec(t), K = x.t1 ? new Set(x.t1.e.map(e=> trsEnt(f, e))) : null;
+        if(K) out.push({ k:'t:'+t, f, toks:[t], rows:ok.filter(r=> K.has(trsEnt(f, r.e))) });
+      });
+    });
+    return out;
+  }
+  // what a run learned, kept: memory first, then Train it's database in one transaction. D.del outbox rows to delete (their exact
+  // entry is in the study); D.s [row, s] (sent in chapter s, or 0: to send again); D.put rows written back (a gone chapter's); D.u
+  // [key, its tokens, u] (a record of yours: the study has all of it, or not). Each only while the row or record is still as it was
+  // (an answer upgraded meanwhile, a game added meanwhile: left as they are, sent next time). A database that fails: the visit goes on
+  // in memory (trLost). Resolves true when kept
+  function trsKeep(D){
+    const same = (x, r)=> trORowOk(x) && JSON.stringify(x.e)===JSON.stringify(r.e), sig = (x)=> trsRecToks(x).join(' ');
+    const del = D.del || [], S = D.s || [], put = D.put || [], U = D.u || [];
+    del.forEach(r=>{ if(same(TR.o.get(r.k), r)) TR.o.delete(r.k); });
+    S.forEach(([r, s])=>{ const m = TR.o.get(r.k); if(same(m, r)) TR.o.set(r.k, Object.assign({}, m, { s })); });
+    put.forEach(r=>{ if(!TR.o.has(r.k)) TR.o.set(r.k, r); });
+    U.forEach(([f, g, u])=>{ const it = TR.P.get(f); if(it && trsOwn(it) && sig(it)===g) it.u = u; });
+    if(TR.mem || !(del.length + S.length + put.length + U.length)) return Promise.resolve(true);
+    return trIdb().then((db)=> new Promise((res)=>{
+      if(!db){ trLost(); return res(false); }
+      try{
+        const tx = db.transaction(['o', 'p'], 'readwrite'), so = tx.objectStore('o'), sp = tx.objectStore('p');
+        del.forEach(r=>{ const q = so.get(r.k); q.onsuccess = ()=>{ if(same(q.result, r)) so.delete(r.k); }; });
+        S.forEach(([r, s])=>{ const q = so.get(r.k); q.onsuccess = ()=>{ const x = q.result; if(same(x, r) && x.s!==s) so.put(Object.assign({}, x, { s })); }; });
+        put.forEach(r=>{ const q = so.get(r.k); q.onsuccess = ()=>{ if(!q.result) so.put(r); }; });
+        U.forEach(([f, g, u])=>{ const q = sp.get(f); q.onsuccess = ()=>{ const x = q.result; if(trRecOk(x) && sig(x)===g && (x.u===1 ? 1 : 0)!==u) sp.put(Object.assign({}, x, { u })); }; });
+        tx.oncomplete = ()=>{ if(U.length) trBcPost({ p:1 }); res(true); };
+        tx.onerror = (e)=>{ try{ e.preventDefault(); }catch(x){} trLost(); res(false); };
+        tx.onabort = ()=>{ trLost(); res(false); };
+      }catch(e){ trLost(); res(false); }
+    })).catch(()=>{ trLost(); return false; });
+  }
+  // the outbox as Train it's database has it now (another window may have noted, sent or deleted rows): its rows, but a row of this
+  // window's that is further (an upgrade not written yet); a row of this window's that isn't there is kept only while it is to send
+  function trsOSync(){
+    if(TR.mem) return Promise.resolve(true);
+    return trIdb().then((db)=> new Promise((res)=>{
+      if(!db) return res(false);
+      try{
+        const tx = db.transaction(['o']), q = tx.objectStore('o').getAll();
+        q.onsuccess = ()=>{
+          const st = new Map();
+          (q.result || []).forEach(r=>{ if(trORowOk(r)) st.set(r.k, r); });
+          st.forEach((r, k)=>{ const m = TR.o.get(k); if(!m || JSON.stringify(m.e)===JSON.stringify(r.e) || trABetter(r.e, m.e)===r.e) TR.o.set(k, r); });
+          Array.from(TR.o.keys()).forEach(k=>{ const m = TR.o.get(k); if(!st.has(k) && !(m && m.s===0)) TR.o.delete(k); });
+        };
+        tx.oncomplete = ()=> res(true);
+        tx.onerror = (e)=>{ try{ e.preventDefault(); }catch(x){} res(false); };
+        tx.onabort = ()=> res(false);
+      }catch(e){ res(false); }
+    })).catch(()=> false);
+  }
+  // a chapter Lichess took (its tokens): what went all of it is booked (s:<seq> on its rows, u:1 on its record) and noted for the next
+  // whole read (TRS.sent); enc: token -> its item (left: its tokens not sent yet)
+  function trsBook(ts, enc, seq){
+    const D = { s:[], u:[] };
+    ts.forEach(t=>{
+      TRS.sentT.add(t);
+      const x = enc.get(t);
+      if(!x || --x.left > 0) return;
+      if(x.rows) x.rows.forEach(r=>{ TRS.sent.set('o:'+trsEnt(r.f, r.e), { seq }); D.s.push([r, seq]); });
+      else { const o = TRS.sent.get('r:'+x.f); TRS.sent.set('r:'+x.f, { seq, toks:(o ? o.toks : []).concat(x.toks) }); D.u.push([x.f, x.sig, 1]); }
+    });
+    return trsKeep(D);
+  }
+  // this device's open chapter is gone (deleted on lichess.org): what it held goes again (its rows s:0, or written back when they
+  // were deleted since; its records u:0), and the last read no longer counts it as there
+  function trsReopen(O){
+    const H = TRS.have, dv = GZ.M && GZ.M.dv && typeof GZ.M.dv.v==='string' ? GZ.M.dv.v : '', D = { s:[], put:[], u:[] }, F = new Set();
+    O.toks.forEach(t=>{
+      const x = trsDec(t);
+      if(H) H.t.delete(t);
+      TRS.sentT.delete(t);
+      if(x.r1 || x.g1) F.add((x.r1 || x.g1).f);
+      if(x.t1) x.t1.e.forEach(e=>{
+        const k = x.t1.f+'|'+e[0]+'|'+e[3], m = TR.o.get(k);
+        if(H) H.e.delete(trsEnt(x.t1.f, e));
+        if(e[3]!==dv || !TR.P.has(x.t1.f)) return;
+        if(!m) D.put.push({ k, f:x.t1.f, e, s:0 });
+        else if(m.s > 0) D.s.push([m, 0]);
+      });
+    });
+    F.forEach(f=>{ const it = TR.P.get(f); if(trsOwn(it) && it.u===1) D.u.push([f, trsRecToks(it).join(' '), 0]); });
+    return trsKeep(D);
+  }
+  // a whole read's word on what this device sent (SPEC 10, the qsMerge rule): the study's tokens and exact entries (TRS.have, for the
+  // next write); the outbox rows it has, deleted; the sent ones it hasn't, s:0 (sent again); your records u:1 when it has all of what
+  // this device sends of them, else u:0; this visit's sendings it hasn't, lost (more than 5: S.stop); the open chapter (this device's
+  // newest, when there is room in it)
+  function trsConfirm(chs){
+    const S = TRS.S, H = { t:new Set(), e:new Set(), rf:new Set() }, D = { del:[], s:[], u:[], lost:0 };
+    let o = null;
+    chs.forEach(c=>{
+      c.r1.forEach(x=>{ H.t.add(x.t); H.rf.add(x.f); });
+      c.g1.forEach(x=> H.t.add(x.t));
+      c.t1.forEach(x=> x.e.forEach(e=> H.e.add(trsEnt(x.f, e))));
+      if(c.dev===S.dev){ S.seq = Math.max(S.seq, c.seq); if(!o || c.seq > o.seq) o = c; }
+    });
+    TR.o.forEach(r=>{ if(!trORowOk(r)) return; if(H.e.has(trsEnt(r.f, r.e))) D.del.push(r); else if(r.s > 0) D.s.push([r, 0]); });
+    // (stage 3 review, data-1; SPEC 10's amendment of 2026-12-24) this device's answers to TR.P's keys that the study doesn't have
+    // and the outbox doesn't hold (kept before stage 3, in a tab of an older build, before their record came, where the outbox
+    // couldn't be written, or in a chapter deleted on lichess.org): put back in the outbox (s:0), so the next write sends them
+    const dv = GZ.M && GZ.M.dv && typeof GZ.M.dv.v==='string' ? GZ.M.dv.v : '';
+    D.put = [];
+    if(dv) TR.P.forEach((it, f)=>{ const A = GZ.A.get(f); if(A && Array.isArray(A.t)) A.t.forEach(e=>{ if(!trAEntOk(e) || e[3]!==dv || H.e.has(trsEnt(f, e))) return; const k = f+'|'+e[0]+'|'+e[3]; if(!TR.o.has(k)) D.put.push({ k, f, e:e.slice(), s:0 }); }); });
+    TR.P.forEach((it, f)=>{
+      if(!trsOwn(it)) return;
+      const T = trsRecToks(it), u = T.every(t=> H.t.has(t)) ? 1 : 0;
+      if(T.length && (it.u===1 ? 1 : 0)!==u) D.u.push([f, T.join(' '), u]);
+    });
+    TRS.sent.forEach((v, k)=>{ if(k.charAt(0)==='o' ? !H.e.has(k.slice(2)) : !v.toks.every(t=> H.t.has(t))) D.lost++; });
+    TRS.sent.clear(); TRS.sentT.clear();
+    if(D.lost > 5) S.stop = Date.now();
+    const toks = o ? [...new Set(o.toks)].filter(t=> !TRS_LIP.test(t)) : [];
+    TRS.open = o && hrsPack(toks).length <= 1 ? { s:o.s, c:o.c, seq:o.seq, toks } : null;
+    TRS.have = H;
+    return D;
+  }
+  // ---- Lichess (hrsApi: one request at a time, never beside the notes', Saved Puzzles', Game History's or the reviews') ----
+  async function trsList(user, same){
+    const S = TRS.S, r = await hrsApi('/api/study/by/'+encodeURIComponent(user), { headers:{ Accept:'application/x-ndjson' } });
+    same();
+    if(!r.ok) throw new Error('couldn\u2019t list your studies ('+r.status+')');
+    const all = new Map();
+    r.text.split('\n').forEach(l=>{ let x = null; try{ x = JSON.parse(l); }catch(e){ x = null; } if(x && /^\w{8}$/.test(String(x.id || ''))) all.set(x.id, String(x.name || '')); });
+    for(const st of S.studies.slice()){
+      if(all.has(st.id)){ if(all.get(st.id) && !trsPart(all.get(st.id))) trsGone(st.id); continue; }          // renamed on lichess.org: no longer read
+      const h = await hrsApi('/api/study/'+st.id+'.pgn', { method:'HEAD', auth:false });
+      same();
+      if(h.status===404) trsGone(st.id);
+    }
+    let news = 0;
+    all.forEach((name, id)=>{ const part = trsPart(name); if(part && !S.studies.some(y=> y.id===id)){ S.studies.push({ id, part, count:0 }); news++; } });
+    S.studies.sort((a, b)=> a.part - b.part || (a.id < b.id ? -1 : 1));
+    S.listAt = Date.now(); TRS.listed = true;
+    trsSaveState();
+    return news;
+  }
+  async function trsReadAll(user, same){
+    const S = TRS.S, chs = [];
+    TRS.reading = true;
+    if(!S.studies.length || Date.now() - S.listAt > TR_FRESH_MS) await trsList(user, same);
+    let bad = '', kb = 0, n = 0, req = 0;
+    for(let i = 0; i < S.studies.length; i++){
+      const st = S.studies[i];
+      const r = await hrsApi('/api/study/'+st.id+'.pgn?clocks=false&comments=true&variations=false');
+      same(); req++;
+      if(r.status===404){
+        const h = await hrsApi('/api/study/'+st.id+'.pgn', { method:'HEAD', auth:false });
+        same();
+        if(h.status===404){ trsGone(st.id); i--; continue; }
+      }
+      // a reply that failed or was cut off is no read: nothing of that study counts, nothing is missing, it is tried again
+      if(!r.ok){ bad = bad || 'couldn\u2019t read the study ('+r.status+')'; continue; }
+      if(!/(?:\*|1-0|0-1|1\/2-1\/2)\s*$/.test(r.text)){ bad = bad || 'the study came back cut off'; continue; }
+      let k = 0, t0 = performance.now();
+      const now = Date.now();
+      for(const g of r.text.trim().split(/\n\n(?=\[)/)){
+        if(!g) continue;
+        k++;
+        const c = trsChapter(g, now);
+        if(c) chs.push(c);
+        if(performance.now() - t0 > 8){ await pdbNap(0); t0 = performance.now(); }
+      }
+      kb += r.text.length; n += k;
+      if(k < st.count){          // fewer chapters than it had: deleted on lichess.org when the next read says the same
+        if(TRS.short.get(st.id)!==k){ TRS.short.set(st.id, k); bad = bad || 'some chapters didn\u2019t come'; }
+        else { TRS.short.delete(st.id); st.count = k; }
+      } else { TRS.short.delete(st.id); st.count = k; }
+    }
+    same();
+    // an own chapter with a record this device doesn't have (records are never dropped here): another browser has its tag, so
+    // chapters of its own from now on (qsMerge's rule, by records only: answers fold past 20 and a device's answer tag can change)
+    if(chs.some(c=> c.dev===S.dev && (c.r1.some(x=> !TR.P.has(x.f)) || c.g1.some(x=> !TR.P.has(x.f))))){ S.dev = hrsTag(); S.seq = 0; TRS.open = null; }
+    const got = await trsMerge(chs), A = got.A;
+    TRS.last = { kb:Math.round(kb / 1024), chapters:n, ours:chs.length, recs:got.recs, keys:A ? A.keys.length : 0, late:A ? A.late : 0, nokey:A ? A.nokey : 0, bad:got.bad, lost:0, all:!bad, req, at:Date.now() };
+    if(!(got.stored || TR.mem) || !A || !(A.ok || GZ_MEM)) throw new Error('this device\u2019s storage didn\u2019t keep them');          // (a database that can't be used: merged into memory, SPEC 3.6)
+    if(bad){ chs.forEach(c=>{ if(c.dev===S.dev) S.seq = Math.max(S.seq, c.seq); }); throw new Error(bad); }
+    const D = trsConfirm(chs);
+    TRS.last.lost = D.lost;
+    await trsKeep(D);
+    S.readAt = TRS.read = Date.now();
+    trsSaveState();
+  }
+  async function trsWriteAll(user, same){
+    const S = TRS.S;
+    if(S.stop && Date.now() - S.stop < 86400e3) return;
+    let pend = trsPend();
+    if(!pend.length) return;
+    const bad = (r, what)=>{ if(r.status===401 || r.status===403) throw new Error('Lichess refused a change ('+r.status+')'); throw new Error('couldn\u2019t '+what+' ('+r.status+')'); };
+    const index = (L)=>{ const m = new Map(); L.forEach(x=>{ x.left = x.toks.length; x.toks.forEach(t=>{ if(!m.has(t)) m.set(t, x); }); }); return m; };
+    // into this device's open chapter when all of it fits there: one request
+    if(TRS.open){
+      const O = TRS.open, E = index(pend), add = [...E.keys()], toks = O.toks.concat(add);
+      if(hrsPack(toks).length <= 1){
+        trsWrote();
+        const r = await hrsApi('/api/study/'+O.s+'/'+O.c+'/moves', { method:'POST', body:new URLSearchParams({ pgn:trsPgn(S.dev, O.seq, hrsPack(toks)[0]) }) });
+        if(!r.ok && r.status!==400 && r.status!==404) same();
+        if(r.status===400 || r.status===404){
+          // the chapter is gone: what it held goes again, in a new one
+          TRS.open = null;
+          const sx = S.studies.find(x=> x.id===O.s);
+          if(r.status===404 && sx && sx.count > 0) sx.count--;
+          await trsReopen(O);
+          pend = trsPend();
+        }
+        else if(!r.ok) bad(r, 'add Train it progress');
+        else { O.toks = toks; await trsBook(add, E, O.seq); pend = []; }
+        same();          // (a game that began meanwhile: what Lichess kept is booked first)
+      }
+    }
+    // the rest in new chapters, up to TRS.batch a request
+    const enc = index(pend);
+    const chapters = hrsPack([...enc.keys()]).map(c=> ({ c, ts:[].concat(...c), tries:0 }));
+    while(chapters.length){
+      let st = S.studies.filter(x=> x.count < HRS_PARTS).sort((a, b)=> a.part - b.part)[0], initial = false;
+      if(!st){
+        if(!TRS.listed){          // another device may have made one since
+          if(await trsList(user, same)){ await trsReadAll(user, same); return trsWriteAll(user, same); }
+          continue;
+        }
+        const part = S.studies.reduce((m, x)=> Math.max(m, x.part), 0) + 1;
+        if(part > 50) throw new Error('Lichess didn\u2019t take the Train it progress');
+        TRS.posted = true;
+        const id = await hrsCall(()=> spCreateStudy(TR_NAME+(part > 1 ? ' ('+part+')' : '')));
+        st = { id, part, count:0 };
+        S.studies.push(st); S.listAt = 0; initial = true;
+        trsSaveState();
+        same();          // (kept first: after a game that began meanwhile, this study is used, not another made)
+      }
+      const batch = chapters.slice(0, Math.max(1, Math.min(TRS.batch, HRS_PARTS - st.count)));
+      batch.forEach(b=>{ b.seq = ++S.seq; });
+      trsWrote();
+      const body = new URLSearchParams({ pgn:batch.map(b=> trsPgn(S.dev, b.seq, b.c)).join('\n\n'), orientation:'white' });
+      if(initial) body.set('initial', 'true');          // drops the empty chapter a new study starts with
+      const r = await hrsApi('/api/study/'+st.id+'/import-pgn', { method:'POST', body });
+      if(!r.ok) same();
+      if(r.status===404){ trsGone(st.id); throw new Error('the study is gone'); }
+      if(r.status===413 && TRS.batch > 1){ TRS.batch = 1; continue; }          // too much at once for Lichess: a chapter a request
+      if(!r.ok) bad(r, 'add Train it progress to the study');
+      let data = null;
+      try{ data = JSON.parse(r.text); }catch(e){ data = null; }
+      const got = {};
+      ((data && data.chapters) || []).forEach(ch=>{ const m = /tr-([a-z0-9]{6})-(\d{1,6})\b/.exec(String(ch.name || '')); if(m && m[1]===S.dev && /^\w{8}$/.test(String(ch.id || ''))) got[m[2]] = String(ch.id); });
+      let added = 0;
+      for(const b of batch){
+        const c = got[b.seq];
+        if(!c) continue;
+        added++; st.count++;
+        await trsBook(b.ts, enc, b.seq);
+        TRS.open = { s:st.id, c, seq:b.seq, toks:b.ts.slice() };
+      }
+      trsSaveState();
+      same();          // (a game that began meanwhile: the chapters Lichess made are booked first, so none goes twice)
+      if(!added) throw new Error('Lichess didn\u2019t take the Train it progress');          // or took it and didn't say: read before sending again
+      for(let i = 0; i < batch.length; i++){ const b = chapters.shift(); if(!got[b.seq]){ b.tries++; chapters.push(b); } }
+      if(chapters.some(b=> b.tries > 2)) throw new Error('Lichess didn\u2019t take the Train it progress');
+    }
+    S.wroteAt = Date.now();
+    trsSaveState();
+  }
+  // ---- a run: read when due (once a day; a page opened; before sending), then send what this device has ----
+  function trsBusy(){ return hraPlaying(); }          // a game of yours is on (here, in another tab, or on Lichess): never then
+  function trsSoon(ms, full){
+    if(!trsOn() || !getLichessToken()) return;
+    if(full) TRS.full = true;
+    const at = Date.now() + Math.max(ms==null ? HRS_AFTER_MS : ms, spBackoffUntil - Date.now() + 250, TRS.retry - Date.now());
+    if(TRS.T && TRS.at <= at) return;          // one is due before that: asks coalesce
+    clearTimeout(TRS.T);
+    TRS.at = at;
+    TRS.T = setTimeout(()=>{ TRS.T = 0; trsSync(); }, Math.max(0, at - Date.now()));
+  }
+  function trsSync(full){
+    clearTimeout(TRS.T); TRS.T = 0;
+    if(!trsOn()) return Promise.resolve(false);
+    if(full) TRS.full = true;
+    if(TRS.P){ TRS.again = true; return TRS.P; }
+    const done = (v)=>{ TRS.P = null; if(TRS.again){ TRS.again = false; if(TRS.full || trsPend().length) trsSoon(1500); } return v; };
+    TRS.P = trsRun1().then(done, ()=> done(false));
+    return TRS.P;
+  }
+  async function trsRun1(){
+    trsState();
+    if(!getLichessToken()){ TRS.done = true; trsSet('off'); return false; }
+    if(HRS_CSP){ TRS.done = true; trsSet('csp'); return false; }
+    const S = TRS.S, due = TRS.full || !S || Date.now() - S.readAt > TR_DAY_MS || !(GZ_LOADED && TR.ld===2) || trsPend().length > 0;
+    if(due && !trsBusy() && (HRA.live || hraLiveDue(HRO_LIVE))) await hraLive();          // (L1) a game of yours started on another device: Lichess is asked first, as the look does
+    if(trsBusy()){ if(TRS.full) trsSet('wait'); else if(due) TRS.held = true; return false; }          // (the tick, after the game: held, a write goes then too)
+    if(Date.now() < spBackoffUntil){ trsSoon(0); return false; }
+    if(hrsOthers()){ trsSoon(3000); return false; }
+    if(!qsLocks()) return trsRun2(false);
+    return navigator.locks.request(TR_SYNC_LS, { ifAvailable:true }, (k)=>{ if(!k){ trsSoon(6000); return false; } return trsRun2(true); });
+  }
+  async function trsRun2(lock){
+    trsLoadState();
+    const S = TRS.S, tk = hrsTk();
+    const same = ()=>{ if(hrsTk()!==tk) throw new Error('the account changed'); if(trsBusy()){ const e = new Error('a game is on'); e.game = true; throw e; } };
+    const was = TRS.st, forced = TRS.full;
+    let keep = false;          // (Sync now's press kept for the next try when Lichess was busy)
+    TRS.listed = false; TRS.posted = false; TRS.held = false;
+    trsSet('busy');
+    try{
+      // the answers store and your records first: nothing is merged or sent before they are read (must-never 12)
+      if(!GZ_LOADED && !GZ_LOADING) GZ_TR = true;          // (read for Train it alone, as trReadAnswers asks)
+      gzLoad();
+      for(let i = 0; i < 120 && !(GZ_LOADED && TR.ld===2); i++){ await pdbNap(100); if(i % 20===19){ gzLoad(); trLoad(); } }
+      if(!(GZ_LOADED && TR.ld===2)) throw new Error('this device\u2019s storage didn\u2019t answer');
+      await trsOSync();
+      const access = await hrsCall(()=> spStudyAccess());
+      same();
+      if(access!=='ok'){ if(access==='scope') TRS.retry = Date.now() + TR_DAY_MS; trsSet(access); return false; }          // (stage 3 review, sync-1) a token without study access: tried again in a day (Sync now or a new token: at once), not at every tick
+      const info = await hrsCall(()=> liTokenInfo()), uid = info ? info.userId : '';
+      same();
+      if(!uid) throw new Error('couldn\u2019t read your Lichess account');
+      if(S.user && S.user!==uid){          // another Lichess account: its own study; what this device has stays, and goes there
+        S.studies = []; S.listAt = 0; S.readAt = 0; S.stop = 0; TRS.read = 0; TRS.open = null; TRS.have = null; TRS.sent.clear(); TRS.sentT.clear(); TRS.short.clear();
+        const D = { s:[], u:[] };
+        TR.o.forEach(r=>{ if(trORowOk(r) && r.s > 0) D.s.push([r, 0]); });
+        TR.P.forEach((it, f)=>{ if(trsOwn(it) && !it.rx && it.u===1) D.u.push([f, trsRecToks(it).join(' '), 0]); });
+        await trsKeep(D);
+      }
+      S.user = uid; S.tk = tk;
+      trsSaveState();
+      const send = lock && (TRS.full || trsPend().length > 0);
+      if(TRS.full || Date.now() - S.readAt > TR_DAY_MS || (send && (!TRS.read || Date.now() - TRS.read > TR_FRESH_MS))){
+        TRS.full = false;
+        await trsReadAll(uid, same);
+      }
+      // what the read found missing goes in this run too; but while a run of Train it is on, until its last round's result is shown
+      // (TRS.end), its end asks the write (one a run: a read asked before it, as the page's, reads and sends nothing), unless Sync
+      // now was pressed (at once)
+      if(lock && TRS.read && (TRS.now || !(SP_PLAY && SP_PLAY.kind==='game' && SP_PLAY.home==='ps' && TRS.end!==SP_PLAY))) await trsWriteAll(uid, same);
+      TRS.errn = 0; TRS.retry = 0;
+      trsSet('ok');
+      return true;
+    }catch(e){
+      if(forced) TRS.full = true;
+      if(e && e.game){
+        if(TRS.posted){ S.listAt = 0; TRS.read = 0; }          // a change was on its way: read before anything is sent again
+        if(!forced) TRS.held = true;          // (what this run was to do goes after the game, from the tick)
+        trsSet(forced ? 'wait' : was.status==='busy' ? 'idle' : was.status, was.detail); return false; }
+      if(e && e.busy){ keep = true; trsSet(S.readAt ? 'ok' : 'idle'); trsSoon(5000); return false; }
+      if(e && e.message==='no connection') await pdbNap(80);
+      if(HRS_NOLI){ HRS_CSP = true; trsSet('csp'); return false; }
+      const slow = e && e.status===429;
+      if(slow) spBackoffUntil = Math.max(spBackoffUntil, Date.now() + 65000);
+      S.listAt = 0; TRS.read = 0;          // what was sent may have arrived all the same: read before anything is sent again
+      TRS.retry = Date.now() + (slow ? 65000 : [90e3, 300e3, 1800e3][Math.min(2, TRS.errn++)]);
+      if(slow) trsSet('rest'); else trsSet('error', (e && e.message) || '');
+      return false;
+    } finally { TRS.done = true; TRS.ran = Date.now(); TRS.reading = false; if(!keep) TRS.now = false; trsSaveState(); }
+  }
+  // every minute: a read once a day; what this device has, at most every TR_WRITE_MS (a run at most every TR_GAP_MS); never while a
+  // run of Train it is on (its end asks the write: one a run); a game Lichess says is on: asked again every minute (over elsewhere?)
+  function trsTick(){
+    if(!trsOn()) return;
+    const ov = document.getElementById('settings-overlay');
+    if(ov && ov.classList.contains('active')) trsRender();          // (its "2 hours ago" kept right while Settings is open)
+    if(TRS.P || TRS.T || document.hidden || !getLichessToken() || !trsState()) return;
+    const now = Date.now();
+    if(now - TRS.t0 < TR_BOOT_MS || now < Math.max(TRS.retry, spBackoffUntil)) return;
+    if(trsBusy()){ if((TRS.full || TRS.held) && !olBusy() && nowPlayingGame && hraLiveDue(HRA_LIVE_MS)) hraLive(); return; }          // (over on Lichess? asked again every minute while the sync waits)
+    if(SP_PLAY && SP_PLAY.kind==='game' && SP_PLAY.home==='ps') return;
+    if(TRS.full || TRS.held || now - TRS.S.readAt > TR_DAY_MS){ trsSync(); return; }
+    if(qsLocks() && now - TRS.ran >= TR_GAP_MS && now - TRS.S.wroteAt >= TR_WRITE_MS && !(TRS.S.stop && now - TRS.S.stop < 86400e3) && GZ_LOADED && TR.ld===2 && trsPend().length) trsSync();          // (stage 3 review, sync-3: never for the sendings while they are stopped, SPEC 10's day)
+  }
+  // a page of Train it opened (trDraw, SPEC 8.1): a read when the last is over TR_GAP_MS old (none asked twice while one is on its way)
+  function trsShown(){
+    if(!trsOn() || !getLichessToken() || TRS.reading || (TRS.full && (TRS.T || TRS.P))) return;
+    const S = trsState();
+    if(S && Date.now() - S.readAt > TR_GAP_MS) trsSoon(2500, true);
+  }
+  // ---- Settings: the line under the quick scores' (SPEC 10's words) ----
+  function trsSet(status, detail){ TRS.st = { status, detail:detail || '' }; trsRender(); }
+  // the ok line's numbers: your own positions here (the shown records, as the page counts them) and the answers this device keeps on
+  // Train it's positions (every device's); null before both stores are read
+  function trsCounts(){
+    if(!(GZ_LOADED && TR.ld===2)) return null;
+    let p = 0, a = 0;
+    TR.P.forEach((it, f)=>{ if(trsOwn(it) && trShown(it)) p++; const A = GZ.A.get(f); if(A && Array.isArray(A.t)) a += A.t.length; });
+    return { p, a };
+  }
+  function trsRender(){
+    const box = document.getElementById('tr-sync'), t = document.getElementById('tr-sync-text'), b = document.getElementById('tr-sync-now');
+    if(!box || !t || !b) return;
+    const on = trsOn();
+    box.style.display = on ? '' : 'none';
+    if(!on) return;
+    const tok = !!getLichessToken(), st = tok ? TRS.st.status : 'off', S = trsState() || {}, N = (x)=> x.toLocaleString('en-US');
+    let msg;
+    if(st==='off' || st==='csp') msg = 'Train it progress stays on this device. Connect Lichess below to share it with your other devices.';
+    else if(st==='scope') msg = 'Train it progress stays on this device. To share it, make a new Lichess token that also has study:read and study:write, and paste it below.';
+    else if(st==='busy') msg = 'Syncing Train it progress with Lichess\u2026';
+    else if(st==='wait') msg = 'Train it progress syncs after your game.';
+    else if(st==='rest') msg = 'Lichess asked to slow down: Train it progress syncs again in a minute.';
+    else if(st==='error') msg = 'Couldn\u2019t sync Train it progress'+(TRS.st.detail ? ' ('+TRS.st.detail+')' : '')+'. What this device has stays; it\u2019ll try again.';
+    else if(S.readAt){
+      const c = trsCounts();
+      msg = 'Train it progress synced with Lichess '+relTime(S.readAt)+(c ? ': '+N(c.p)+(c.p===1 ? ' position, ' : ' positions, ')+N(c.a)+(c.a===1 ? ' answer' : ' answers') : '')
+        +'. Read from a private study named \u201c'+TR_NAME+'\u201d.';
+    }
+    else msg = 'Train it progress is read from your other devices once a day, in a private Lichess study named \u201c'+TR_NAME+'\u201d.';
+    if(st==='ok' && S.stop && Date.now() - S.stop < 86400e3) msg += ' Lichess didn\u2019t keep the ones sent from here; they\u2019re kept on this device and go again in a day, or press Sync now.';
+    if(t.textContent!==msg){ const k = (s)=> String(s).replace(/ synced with Lichess [^:.]*(?=[:.])/, ''); t.setAttribute('aria-live', t.textContent && k(t.textContent)===k(msg) ? 'off' : 'polite'); t.textContent = msg; }          // (stage 3 review, page-1) only its "2 hours ago" moved (the tick while Settings is open): not read out again
+    box.dataset.state = st==='csp' ? 'off' : st;
+    b.style.display = st==='off' || st==='busy' || st==='csp' ? 'none' : '';
+  }
+  function trsTokenChanged(){
+    if(!trsOn()) return;
+    TRS.retry = 0; TRS.errn = 0; TRS.read = 0; TRS.open = null; TRS.have = null;
+    trsSet(getLichessToken() ? 'idle' : 'off');
+    if(getLichessToken()) trsSoon(6000);
+  }
+  // its own boot: Sync now (a double click's second press does nothing: L4), the line drawn when Settings opens, the tick (the first
+  // after TR_BOOT_MS, then every TR_TICK_MS). Nothing at all in Repertoire Lab (a frame whose class comes later: every way in asks
+  // trsOn() again)
+  (function trsBoot(){
+    if(!TR_SYNC_OK || trRl()) return;
+    const b = document.getElementById('tr-sync-now'), fab = document.getElementById('settings-fab');
+    if(b) b.addEventListener('click', (e)=>{
+      if(e && e.detail > 1) return;
+      if(!trsOn() || !trsState()) return;
+      TRS.retry = 0; TRS.errn = 0; TRS.S.stop = 0; TRS.S.listAt = 0; TRS.now = true; trsSaveState();
+      if(spBackoffUntil > Date.now()){ trsSet('rest'); trsSoon(0, true); return; }          // (the other syncs' rest after a 429 too)
+      trsSync(true);
+    });
+    if(fab) fab.addEventListener('click', ()=> setTimeout(trsRender, 0));
+    setTimeout(trsTick, TR_BOOT_MS + 100);
+    setInterval(trsTick, TR_TICK_MS);
+  })();
   /* ---- Train it's engine look (stage 2, 2026-12-21; SPEC 9), on a Mac only: while a structure's page is on screen, Stockfish 16
      looks through all your games (both sites, never the site tab or the Filters: trlBase) for the positions of the card where its
      plan was the move. Its own timer (TRL.t, started by trDraw; never hraTick's) runs the count pass (stretches, the board rules
@@ -61270,7 +62239,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      what is found so far." while it checks, and Find my positions or Stop in one place (data-fid train|look: when one takes the
      other's place the keyboard stays there). It hears the look's news (TRL.ls: trLookNews): the look's progress changes only the
      line's words and the bar's value (trLookSet); a state with other buttons, or the bar, draws the section again (the section's
-     signature holds the state's shape, trLookShape). Any other device keeps stage 1's words. Train it's own dates keep their month
+     signature holds the state's shape, trLookShape). (Stage 3: any other device draws its own line, trSyncLine, SPEC 8.3's iPad /
+     iPhone rows, set in place by trSyncSet.) Train it's own dates keep their month
      and day together (trDay) ---- */
   // the shape of the look's state in the section: 'off' (no line of the look: not a Mac, the answers not read yet, the look off),
   // 'line' (its line alone), 'find' (Find my positions), 'stop' (Stop), 'bar' (checking: the bar, its sentence and Stop)
@@ -61279,13 +62249,40 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(!k || k==='off') return 'off';
     return k==='new' || k==='part' ? 'find' : k==='other' ? 'stop' : k==='on' ? 'bar' : 'line';
   }
-  // a side's sources on a Mac (8.2): "2 from your games \u00b7 10 from master games", "None from your games yet \u00b7 10 from master games"
+  // a side's sources (8.2), on every device but Repertoire Lab: "2 from your games \u00b7 10 from master games", "None from your games yet \u00b7 10 from master games"
   function trSrcWords(T){
     const own = T.n - T.m;
     return [own > 0 ? own+' from your games' : 'None from your games yet', T.m ? T.m+' from master games' : ''].filter(Boolean).join(' \u00b7 ');
   }
-  // the look's part of the section under its state line st (a shape other than 'off'): the line, the bar and its sentence while it
-  // checks, then Find my positions or Stop (a real button: a click, a tap, Enter or Space)
+  // (stage 3, 2026-12-23; SPEC 8.3) the state line on an iPad or iPhone once the answers are read: its rows in order, the first that
+  // holds. No account; no Lichess token or no sync here (the page's policy refusing Lichess too: then the sync can't run, as the
+  // Settings line says); a token without study access; the last read failed (the sync's error or rest); connected, not read yet;
+  // read, none of yours in this structure; read, some (the cards' own count of your positions, both sides; relTime of the last good
+  // whole read). '' while your records here aren't read yet (TR.ld: their count would be wrong)
+  function trSyncLine(id){
+    if(!trAcct()) return 'Connect Lichess or add your chess.com username in Settings to add positions from your games.';
+    const st = TRS.st.status;
+    if(!getLichessToken() || !trsOn() || st==='csp') return 'Your positions come from the Mac\u2019s check. Connect Lichess in Settings to get them here.';
+    if(st==='scope') return 'Your positions come from the Mac\u2019s check. To get them here, give your Lichess token study access in Settings.';
+    if((st==='error' || st==='rest') && !TRS.posted) return 'Couldn\u2019t read from Lichess just now. It tries again later.';          // (stage 3 review, page-2) a run that failed before it sent anything; one that failed after: the last good read's row
+    const S = trsState();
+    if(!S || !S.readAt) return 'Looking on Lichess for the positions your Mac found\u2026';
+    if(TR.ld!==2) return '';
+    let n = 0;
+    ['a', 'b'].forEach(r=> trSide(id, r).forEach(it=>{ if(!trMasterIt(it)) n++; }));
+    return n ? 'Your positions come from the Mac\u2019s check: '+n.toLocaleString('en-US')+' so far, synced '+relTime(S.readAt)+'.' : 'None from your Mac yet. Find my positions runs on the Mac.';
+  }
+  // that line in place (the section's signature doesn't hold it): its words, shown or hidden, each only when it changed
+  function trSyncSet(w){
+    const st = document.getElementById('ps-train-st');
+    if(!st) return;
+    const k = (s)=> String(s).replace(/ synced [^.]*\.$/, '');
+    if(st.textContent!==w){ if(st.textContent && w && k(st.textContent)===k(w)) st.setAttribute('aria-live', 'off'); else st.removeAttribute('aria-live'); st.textContent = w; }          // (stage 3 review, page-1) only "synced 2 minutes ago" moved (the 2-s watch): not read out again; another row or count: read out (role status's own polite)
+    if(st.hidden!==!w) st.hidden = !w;
+  }
+  // the look's part of the section around its state line st (a shape other than 'off'): the line, the bar and its sentence while it
+  // checks, and Find my positions or Stop (a real button: a click, a tap, Enter or Space) in a row of its own right above the line
+  // (stage 3, page-1: a fixed place under the lead, so the button keeps its top and left when one takes the other's place)
   function trLookDraw(tr, st, L, lk){
     st.hidden = false;
     if(lk==='bar'){
@@ -61301,7 +62298,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       b.id = find ? 'tr-find' : 'tr-stop'; b.dataset.fid = 'train|look';
       b.addEventListener('click', (e)=>{ if(e && e.detail > 1) return; if(find) trlFind(); else trlStop(); trLookNews(); });          // (a double click is one press: its second click would land on the button that took this one's place)
       act.appendChild(b);
-      tr.appendChild(act);
+      tr.insertBefore(act, st);          // (stage 3, page-1) above the line: what is over it (the heading, the lead) never changes
     }
     trLookSet(L);
   }
@@ -66458,7 +67455,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function hvNotesPinned(){ return !!hvMqWide.matches; }
   // A puzzle on the board (pzaOpen) or a position played out (px*) has no Notes: its id isn't a game's.
   let hvTabAway = null;      // the tab a puzzle or a played-out position stood in for: hvOpen gives it back to the next game
-  function hvNotesOff(){ return !!(HV_STATE && (HV_STATE.game._puzzle || HV_STATE.game._practice || HV_STATE.game._model)) || !hvPrefs.cards.notes; }      // a puzzle, played out, a master game, or Notes off in Settings
+  function hvNotesOff(){ return !!(HV_STATE && (HV_STATE.game._puzzle || HV_STATE.game._practice || HV_STATE.game._model || HV_STATE.game._trq)) || !hvPrefs.cards.notes; }      // a puzzle, played out, a master game, a Train it game made from its record (trOwnGame; stage 3 review fix-up, check-1), or Notes off in Settings
   // ---- the two tabbed cards (under three columns, 2026-11-02) ----
   // The same elements as the three columns' cards, moved (their ids and listeners kept): the header
   // goes to the top of the Review pane (the tab is "Game review"), the engine card into card 2's
@@ -69798,7 +70795,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(bm){ entry.bm = bm; if(hrgOk(R.gaps, entry.n)) entry.bg = R.gaps; if(hrlOk(R.lines, entry.n, bm)) entry.bl = R.lines; }          // the engine's best moves (hrb*), how close the next two are (hrg*), its lines where a move cost 5 points (hrl*); a review from before has none
     HR_MEM.set(gid, { sig:entry.h, n:entry.n, review:R });
     while(HR_MEM.size > 30) HR_MEM.delete(HR_MEM.keys().next().value);
-    if(S.game._model) return false;          // a master game from a structure's Plans (2026-12-01): shown this session, never kept
+    if(S.game._model || S.game._trq) return false;          // a master game from a structure's Plans (2026-12-01): shown this session, never kept (stage 3 review, L2: nor a Train it game made from its record, trOwnGame)
     if(!hrValidEntry(gid, entry)) return false;
     const st = hrReadLocal();
     st.g[gid] = entry;
@@ -76589,6 +77586,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     gnTokenChanged();
     hrsTokenChanged();
     qsTokenChanged();
+    trsTokenChanged();          // (stage 3) Train it's sync (SPEC 10)
     dzTokenChanged();
     spSetSync(getLichessToken() ? 'idle' : 'off');
     if(getLichessToken()) spScheduleSync(800);
@@ -77642,7 +78640,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(nbBlank(t)) t = '';
     let n = GN.notes[gid];
     if(gnIsAn(gid)) t = dzPrune(t);          // Larry-Duet's entries changed since it wrote them: the user's, for good (d)
-    const g = game ? (game._op || gnSummary(game)) : null;      // _op: an opening note's own summary (hvOpxLoad)
+    const g = game ? (game._op || (game._trq ? null : gnSummary(game))) : null;      // _op: an opening note's own summary (hvOpxLoad); _trq: a Train it game made from its record (trOwnGame) stops at its position: never a game's summary (stage 3 review fix-up, check-1)
     if(n && n.text===t){ if(g && !n.g){ n.g = g; gnPersist(); } return false; }
     if(!n){
       if(!t) return false;
@@ -83724,7 +84722,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   var HV_COM_MAX = 2000;
   function hvAnnId(){
     const S = HV_STATE, id = S && S.game && S.game.id ? String(S.game.id) : '';
-    return S && !S.game._puzzle && /^(?:\w{8}|cc-d?\d{1,15})$/.test(id) ? 'an-'+id : '';
+    return S && !S.game._puzzle && !S.game._trq && /^(?:\w{8}|cc-d?\d{1,15})$/.test(id) ? 'an-'+id : '';          // (stage 3 review, L2: a Train it game made from its record, trOwnGame, has none)
   }
   function hvAnnRef(n){ return n.main ? n.ply : hvNodeRef(n).line; }
   function hvNodeFind(r){      // a record's ref on the tree, only a move that is there (hvNodeFromRef plays a line that isn't)
