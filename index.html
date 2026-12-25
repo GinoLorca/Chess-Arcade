@@ -59927,7 +59927,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   // ---- what their reply did, in a few words: DESIGN.md's table, the first row that fits; a row that would say something the board
   // doesn't bear out says nothing. u: the reply played (another mate than the line's counts too: then the words are its own) ----
-  function seDid(P, G, u){
+  function seHitW(P, G, u){
     const me = G.me==='b' ? 'b' : 'w', them = opp(me), st0 = diSt(P.fen0), st1 = diSt(P.fen), m0 = diMv(st0, gzCastleNorm(st0, G.gm)), m = diMv(st1, u);
     if(!m0 || !m) return '';
     const B = st1.board, st2 = pzApplyMoveRaw(st1, m), B2 = st2.board, chk = pzIsInCheck(st2, me), F = seFacts(P), z = diCp(diDec(P.sc && P.sc[2]), me);
@@ -59971,7 +59971,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function seHitOf(R, m, san){
     const P = R.replay.P, G = R.replay.G, me = G.me==='b' ? 'b' : 'w', B2 = R.state.board, u = gzUci(m), own = u===gzCastleNorm(R.plyStates[seQ(R) + 1], P.line[0]);
     let w = '', tg = [];
-    try{ w = seDid(P, G, u); }catch(e){ w = ''; }
+    try{ w = seHitW(P, G, u); }catch(e){ w = ''; }
     try{ tg = bfHitVal(B2, m.to, me).sort((a, b)=> bfVal(B2[b]) - bfVal(B2[a])).slice(0, 2); }catch(e){ tg = []; }
     const L = own ? seFacts(P).L : 'C';          // (another mate than the line's: Checks)
     return { at:performance.now(), from:m.from, to:m.to, name:ghClampLabel(seQ(R) + 2, san, 0), L:DI_L[L] ? L : '', w, tg };
@@ -60195,11 +60195,13 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     seLine();
   }
   // on sooner from their reply: a click, a tap, Enter or the Right arrow, before the board's own Right arrow gets it. Only a press that
-  // began after the reply was on the board (the lift that played it is no answer), and none on a button, a link or the move list
+  // began after the reply was on the board (the lift that played it is no answer), on this screen or the bare page around it, never on
+  // a button, a link, the move list or a panel over the page
   (function seWire(){
     const own = 'button, a, input, select, textarea, label, summary, [role="button"], #pz-movelist';
     let down = 0, x = 0, y = 0;
-    const can = ()=> seWait() && currentView==='play-puzzle' && !document.querySelector('.modal-overlay.active'), at = (e)=> e.target && e.target.closest && !e.target.closest(own);
+    const can = ()=> seWait() && currentView==='play-puzzle' && !document.querySelector('.modal-overlay.active');
+    const at = (e)=>{ const t = e.target; return !!t && !!t.closest && !t.closest(own) && (!!t.closest('#view-play-puzzle') || t.id==='wrap' || t===document.body || t===document.documentElement); };
     document.addEventListener('pointerdown', (e)=>{ down = performance.now(); x = e.clientX; y = e.clientY; }, true);
     document.addEventListener('pointerup', (e)=>{          // a finger or a pencil: iOS sends no click for a tap on plain page
       if((e.pointerType!=='touch' && e.pointerType!=='pen') || !can() || annoHoldActive || down <= roundPz.seHit.at || Math.hypot(e.clientX - x, e.clientY - y) > ANNO_HOLD_SLOP || !at(e)) return;
@@ -60213,7 +60215,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }, true);
     document.addEventListener('keydown', (e)=>{
       if((e.key!=='Enter' && e.key!=='ArrowRight') || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !can()) return;
-      if(e.key==='Enter' ? document.activeElement && document.activeElement.closest(own) : !pzIsLiveView()) return;          // (Enter on a button is the button's; looking back, the arrow steps on)
+      const a = document.activeElement;
+      if(e.key==='Enter' ? !!a && a.matches(own) && a.matches(':focus-visible') : !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || !pzIsLiveView()) return;          // (Enter on a button you tabbed to is the button's, not on one a click left behind; looking back, the arrow steps on)
       e.preventDefault(); e.stopPropagation();
       seGo();
     }, true);
