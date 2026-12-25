@@ -59285,9 +59285,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     c.textContent = ''; c.hidden = false;
     c.classList.toggle('di-one', one);
     if(one){
-      c.removeAttribute('aria-labelledby'); c.setAttribute('aria-label', GZ_KW.def);
-      c.insertAdjacentHTML('beforeend', DI_SHIELD);
       const p = ghEl('p', ''), to = N ? 'def' : 'see';
+      c.removeAttribute('aria-labelledby'); c.setAttribute('aria-label', GZ_KW[to]);
+      c.insertAdjacentHTML('beforeend', DI_SHIELD);
       if(N){
         p.appendChild(ghEl('b', '', GZ_KW.def+':'));
         p.appendChild(document.createTextNode(' '+ghoN(N, 'puzzle')+' from your games, '+S.all[1].toLocaleString('en-US')+' not found in the game, '+S.hid[0].toLocaleString('en-US')+' with a hidden threat.'));
@@ -59330,7 +59330,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(two) seDrawRow(md, c, T);
       if(two && (N || n2)) c.appendChild(ghEl('p', 'di-foot', 'Looked at so far: '+ghoN(md.di.looked, 'game')+' for the first row, '+md.see.looked.toLocaleString('en-US')+' for the second ('+gaWinWords(md.v)+'). Letters read from the board, not your CLAMP marks.'));
     }
-    c.appendChild(ghEl('p', 'ct-src di-rules', (two || n2 ? diRules().concat(seRules()) : diRules()).map(p=> p[0]).join('').trim()));      // the Info box's words for this card (never on it)
+    c.appendChild(ghEl('p', 'ct-src di-rules', (two || n2 ? diRules().concat(seRules(true)) : diRules()).map(p=> p[0]).join('').trim()));      // the Info box's words for this card (never on it)
     if(fid){ const el = Array.from(c.querySelectorAll('[data-fid]')).find(x=> x.dataset.fid===fid); if(el) try{ el.focus({ preventScroll:true }); }catch(e){} }
   }
   // the rules, in the Info box: under the source line at the foot, and the card's own (pointing at the card)
@@ -59645,9 +59645,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(md.list.length || !md.n.see || md.sel==='all') return none;
     return 'No '+DI_L[md.sel].name+' puzzles '+(md.v || ghActiveCount() > 0 ? 'in these Filters' : 'yet')+'. Press All kinds to see '+(md.n.see===1 ? 'the 1 puzzle' : 'all '+md.n.see.toLocaleString('en-US'))+'.';
   }
-  // the rules, in the Info box only (under the source line at the foot, and the card's own)
-  function seRules(){
-    return [['See it coming: each ?? of yours where one reply punished it clearly: their best reply is 20+ points of winning chances ahead of the next one (3 replies, 30,000 nodes), and you end up 15+ points worse. ', 1],
+  // the rules, in the Info box only (under the source line at the foot, and the card's own: there after the defense puzzles', so they name the kind)
+  function seRules(card){
+    return [[(card ? 'A See it coming puzzle' : 'A puzzle')+' = a ?? of yours that one reply punished clearly: their best reply is 20+ points of winning chances ahead of the next one (3 replies, 30,000 nodes), and you end up 15+ points worse. ', 1],
       ['Left out: a plain take-back, games where you already stood below \u22121.50, and positions with fewer than 3 replies. ', 1],
       ['Two steps: their reply, then a better move of yours. A better move = any move within 15 points of the best (the 10 best before your move, 100,000 nodes). ', 1],
       ['Its letter is read from the board along their reply, not taken from your CLAMP marks, and shows after your first try. Trapped pieces are counted under L. With no letter = the reply fits none of them; those are listed under All kinds only. ', 1],
@@ -59736,8 +59736,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     return out;
   }
-  // ---- "Practice 40" beside a kind of Blunder Forensics' What fell: the puzzles made from the ?? that card counts (its games, its window, its
-  // speed), by what fell; a run of exactly that many, back to the card. None for Something else, none in Repertoire Lab ----
+  // ---- "Practice 40" beside a kind of Blunder Forensics' What fell: the puzzles made from the ?? that very row counts (the card's games, its
+  // window, its speed, its own name for what fell: a row never practices more than it counts, so a ?? the card hasn't named yet waits); a run
+  // of exactly that many, back to the card. None for Something else, none in Repertoire Lab ----
   // the store is read by the Puzzles tab; the section asks for it once a visit and draws itself again when it is there (gaWyPz's way)
   function sePracLoad(){
     if(SE_ASK || (GZ_LOADED && !GZ_TR)) return;
@@ -59756,11 +59757,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(!SE.P.size) return out;
     K.items.forEach(x=> at.set(String(x.e.g.id)+'|'+x.p, x));
     SE.P.forEach(it=>{
-      if(it.kind!=='see' || it.k==='other' || BF_HK.indexOf(it.k) < 0 || !Array.isArray(it.games)) return;
+      if(it.kind!=='see' || !Array.isArray(it.games)) return;
       const G = it.games.find(y=> at.has(String(y.id)+'|'+((Number(y.q) || 0) + 1)));
       if(!G) return;
-      const x = at.get(String(G.id)+'|'+(Number(G.q) + 1)), e = { it, G, g:x.e.g, fid:'gz|'+it.f, at:Number(G.at) || 0, q:Number(G.q) || 0 };
-      if(gzRunItem(it.f, e)) (out[it.k] = out[it.k] || []).push(e);
+      const x = at.get(String(G.id)+'|'+(Number(G.q) + 1)), k = x.how ? x.how.k : '', e = { it, G, g:x.e.g, fid:'gz|'+it.f, at:Number(G.at) || 0, q:Number(G.q) || 0 };
+      if(k==='other' || BF_HK.indexOf(k) < 0) return;          // not named (yet), or something else
+      if(gzRunItem(it.f, e)) (out[k] = out[k] || []).push(e);
     });
     Object.keys(out).forEach(k=>{ out[k] = seApart(out[k].sort((a, b)=> (b.at - a.at) || (a.q - b.q)), Infinity); });      // (the number on the link is the run's)
     return out;
