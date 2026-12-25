@@ -60108,14 +60108,13 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const P = R.replay.P, m = ghClampLabel(seQ(R) + 1, pzMoveToSAN(R.state, move, nx), 0), key = P.f+'|'+nu, was = SE_SEEN.get(key), gen = pzFetchToken;
     const say = (v)=>{ if(v.ok) seRight(R, move, [nu, v.y], 'That works too.'); else seWrong(R, nu, ''); }, on = ()=> roundPz===R && gen===pzFetchToken && !R.done && !R.phRevealed;
     if(was){ say(was); return; }
-    if(OJ_NOENG){ renderBoardPz(); seTell(R, SE_BW.off(m)); return; }
     R.wdpBusy = true; R.locked = true; R.wdpPend = nx; pzSelected = null;          // (its names: pzViewState shows the move, View the solution and leaving drop it)
     renderBoardPz();
     seTell(R, SE_BW.chk(m));
     wdpAsk(P.fen0, R.solution[0], nu, R, ()=>{ if(on()) seTell(R, SE_BW.deep(m)); }, SE_NEAR).then(v=>{
       if(!on()) return;
       R.wdpBusy = false; R.locked = false; R.wdpPend = null;
-      if(!v){ renderBoardPz(); seTell(R, SE_BW.none(m)); return; }
+      if(!v){ renderBoardPz(); seTell(R, (hve.state==='failed' && hve.failWhy!=='slow' ? SE_BW.off : SE_BW.none)(m)); return; }          // (off: the engine can't start here; it is tried again with the next move)
       const a = { ok:!!v.ok, y:hrEncScore(v.y) };
       SE_SEEN.set(key, a);
       say(a);
