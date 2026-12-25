@@ -43688,7 +43688,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         const a = await ask(t.fen, t.nodes, t);
         if(OJ_JOB!==job) return;
         if((a===false || a==null) && hve.state==='failed'){ if(hve.failWhy!=='slow') OJ_NOENG = true; break; }       // Stockfish can't run here: the rules' mates only
-        try{ gzTake(job, a===false ? null : a); }catch(e){ if(GZ.cur) gzFail(GZ.cur); }
+        const by = job.gk ? [gkFail, job.gk] : job.di ? [diFail, job.di] : [gzFail, GZ.cur];      // whose search this was: what goes wrong below sets that kind's game aside, never another kind's (2026-12-25)
+        try{ gzTake(job, a===false ? null : a); }catch(e){ if(by[1]) by[0](by[1]); }
         // a task of its own for what comes next (the gate, the next game's pick and first replay slice): the answer's own task
         // (the engine's message, the generator's step, a finished game's store) stays short too (spec 17: a slice <= 12 ms)
         await new Promise(r=> setTimeout(r, !a || a==='dog' ? (a==='dog' ? 500 : 250) : 0));
@@ -58458,7 +58459,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const out = R.res.value;
     GK.run.delete(R.key);
     if(GK.cur===R) GK.cur = null;
-    job.found += gkStore(R.g, out, ghMe(), R.nd==='more');
+    try{ job.found += gkStore(R.g, out, ghMe(), R.nd==='more'); }catch(e){ gkFail(R); return; }      // (2026-12-25: as the older kinds' and Defensive Intelligence's; else a save that fails had the same game searched again and again)
     job.games++;
     gzStatus(); gzCountLine(); gzSoon();
   }
