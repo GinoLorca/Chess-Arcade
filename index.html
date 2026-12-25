@@ -59593,41 +59593,50 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   // ---- the letter of their reply, read from the board along its line by the app's own reader (diCat: it wants a position where you are
   // to move, and passes for you: the passed position, and the real one ready-made, so an en passant reply isn't lost). pm: the line
-  // mates you. For this kind two things more (the picture review, 2026-12-25): what Mobility read stays the mechanism (a trapped piece is
-  // no hanging piece; still counted under L), and the pin rule: where it says L or nothing, but the reply wins nothing at once, is no
-  // fork, and makes a new pin, skewer or discovered attack on real pieces (the front one no pawn; behind it the king or a piece), the
-  // letter is A and the word is that one. And "a piece won a move later" is said only where the line does win one: that reading looks for
-  // the first piece the line takes, an even trade too. { L: 'C' | 'L' | 'A' | 'P' | '', mech } ----
+  // mates you. For this kind three things more (the picture review, 2026-12-25). What Mobility read stays the mechanism (a trapped piece is
+  // no hanging piece; still counted under L). The pin rule: where it says L or nothing, but the reply wins nothing at once, is no fork,
+  // and makes a new pin, skewer or discovered attack on real pieces (the front one no pawn; behind it the king or a piece), the letter is
+  // A and the word is that one. And no word that isn't true on the board: its own A only where the line holds (seAlign: it counts any two
+  // men on a line, also when the piece that lines them up is just taken back), "a piece won a move later" only where the line wins one
+  // (seWins: it looks for the first piece the line takes, an even trade too). { L: 'C' | 'L' | 'A' | 'P' | '', mech } ----
   function seCat(fen, me, line, pm){
-    const Q = diSt(fen), c = diCat(diPassFen(fen), me, line, pm, false, Q), a = c.L && c.L!=='L' ? '' : seAlign(Q, me, line[0]);
-    return a ? { L:'A', mech:a } : c.mech==='later' && !seWins(Q, me, line) ? { L:'', mech:'' } : { L:c.L, mech:c.m || c.mech };
+    const Q = diSt(fen), c = diCat(diPassFen(fen), me, line, pm, false, Q), own = c.L==='A', a = own || !c.L || c.L==='L' ? seAlign(Q, me, line[0], own) : '';
+    if(a) return { L:'A', mech:a };
+    if(own || c.mech==='later') return seWins(Q, me, line) ? { L:'L', mech:'later' } : { L:'', mech:'' };
+    return { L:c.L, mech:c.m || c.mech };
   }
-  // does their line win a piece: one they take on it nets 2 or more by exchange count on top of what fell before, or you end it 2 or more down
+  // does their line win a piece of yours after the reply itself: one it takes then nets 2 or more by exchange count, and still does with all
+  // that fell before it
   function seWins(Q, me, line){
     const bal = (st)=> ckMat(st.board, me) - ckMat(st.board, opp(me)), b0 = bal(Q);
     let st = Q;
-    for(const u of line){
-      const m = diMv(st, u), p = m && st.board[m.to];
+    for(let i = 0; i < line.length; i++){
+      const m = diMv(st, line[i]), p = m && st.board[m.to], n = i > 1 && p && p.color===me && p.type!=='p' ? bfSeeMove(st, m) : 0;
       if(!m) break;
-      if(p && p.color===me && p.type!=='p' && b0 - bal(st) + bfSeeMove(st, m) >= 2) return true;
+      if(n >= 2 && n + b0 - bal(st) >= 2) return true;
       st = pzApplyMoveRaw(st, m);
     }
-    return diGain(Q, Q, me, line) >= 2;
+    return false;
   }
-  // the pin rule's own look at their reply u in Q: 'pin' | 'skewer' | 'disc' | ''
-  function seAlign(Q, me, u){
+  // the pin, skewer or discovered attack their reply u makes in Q, where it holds: 'pin' | 'skewer' | 'disc' | ''. The piece whose line it is
+  // can't just be taken; the men on it are pieces of yours (the one behind may be the king); one it opens a line to could be won. pw (the
+  // app's reader said A itself): a pawn on the line counts too, where it matters: in front, it is what would take another piece of theirs;
+  // behind, the piece in front could be won
+  function seAlign(Q, me, u, pw){
     const t = Q ? diMv(Q, u) : null, them = opp(me);
     if(!t || (diCaps(Q, t) && bfSeeMove(Q, t) >= 1)) return '';
-    const B = Q.board, Q2 = pzApplyMoveRaw(Q, t), B2 = Q2.board;
+    const B = Q.board, Q2 = pzApplyMoveRaw(Q, t), B2 = Q2.board, T = Object.assign({}, Q2, { turn:them, epSquare:null });
     if(bfHitVal(B2, t.to, me).length >= 2 && bfSeeSq(Q2, t.to) < CK_V[B2[t.to].type]) return '';
     const was = new Set(ckAligns(B, them).map(ckAk)), big = (s)=> !!B2[s] && B2[s].color===me && B2[s].type!=='p';
-    const al = ckAligns(B2, them).filter(a=> a[0]!=='x' && !was.has(ckAk(a)) && big(a[2]) && big(a[3])).map(a=> a[0]);
+    const won = (s, y)=>{ const m = diMv(T, idxToAlg(s)+idxToAlg(y)); return !!m && bfSeeMove(T, m) >= 1; };
+    const holds = (s, a, c)=> big(a) ? bfSeeSq(Q2, s) < 1 && (big(c) || (!!pw && won(s, a))) : !!pw && bfAtts(B2, a).some(y=> y!==s && !!B2[y] && B2[y].color===them && B2[y].type!=='p');
+    const al = ckAligns(B2, them).filter(a=> a[0]!=='x' && !was.has(ckAk(a)) && holds(a[1], a[2], a[3])).map(a=> a[0]);
     if(al.length) return al.some(k=> k!=='skewer') ? 'pin' : 'skewer';
     for(let s = 0; s < 64; s++){
       const p = B2[s];
       if(!p || p.color!==them || 'brq'.indexOf(p.type) < 0 || s===t.to) continue;
       const w = new Set(bfAtts(B, s));
-      if(bfAtts(B2, s).some(y=> !w.has(y) && big(y))) return 'disc';
+      if(bfSeeSq(Q2, s) < 1 && bfAtts(B2, s).some(y=> !w.has(y) && big(y) && won(s, y))) return 'disc';
     }
     return '';
   }
