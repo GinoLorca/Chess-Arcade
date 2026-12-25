@@ -59926,8 +59926,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     return (t.length===q && G.san ? t.concat(String(G.san)) : t).slice(0, q + 1);
   }
   // ---- what their reply did, in a few words: DESIGN.md's table, the first row that fits; a row that would say something the board
-  // doesn't bear out says nothing. u: the reply played (another mate than the line's counts too: then the words are its own) ----
-  function seHitW(P, G, u){
+  // doesn't bear out says nothing. u: the reply played (another mate than the line's counts too: then the words are its own). ln: gets the
+  // line a pin, a skewer or a discovered attack runs on, [from, to] ----
+  function seHitW(P, G, u, ln){
     const me = G.me==='b' ? 'b' : 'w', them = opp(me), st0 = diSt(P.fen0), st1 = diSt(P.fen), m0 = diMv(st0, gzCastleNorm(st0, G.gm)), m = diMv(st1, u);
     if(!m0 || !m) return '';
     const B = st1.board, st2 = pzApplyMoveRaw(st1, m), B2 = st2.board, chk = pzIsInCheck(st2, me), F = seFacts(P), z = diCp(diDec(P.sc && P.sc[2]), me);
@@ -59937,17 +59938,24 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       return bfMated(st2) ? ', checkmate' : z!=null && z <= -DI_LIM.mate ? ', a forced mate' : '';
     }
     const pc = B[m.to], cap = pc && pc.color===me && pc.type!=='p', onIt = m.to===m0.to, wc = F.L==='C' && chk ? ' with check' : '';          // cap: it takes a piece of yours (no pawn)
-    const some = (f)=>{ for(let s = 0; s < 64; s++) if(f(s)) return true; return false; }, mineAt = (s)=> !!B2[s] && B2[s].color===me && B2[s].type!=='p' && B2[s].type!=='k';
-    const loose = ()=> cap && ckLoose(B, m.to), fork = ()=> bfHitVal(B2, m.to, me).length >= 2;
-    const al = (ks)=>{ const was = new Set(ckAligns(B, them).map(ckAk)); return ckAligns(B2, them).some(a=> ks.indexOf(a[0]) >= 0 && !was.has(ckAk(a)) && B2[a[2]].color===me); };
-    const disc = ()=> !m.isCastle && some(s=>{          // another piece's line, opened by this move, onto a piece of yours or the king
-      const p = B2[s];
-      if(!p || p.color!==them || s===m.to || 'brq'.indexOf(p.type) < 0) return false;
-      const was = new Set(bfAtts(B, s));
-      return bfAtts(B2, s).some(x=> !was.has(x) && !!B2[x] && B2[x].color===me && (B2[x].type==='k' || CK_V[B2[x].type] >= 3));
-    });
-    const gain = ()=> diGain(st1, st1, me, line);
-    const next = ()=>{ const a = diMv(st2, line[1]), b = a ? pzApplyMoveRaw(st2, a) : null, c = b ? diMv(b, line[2]) : null, t = c ? b.board[c.to] : null; return !!t && t.color===me && t.type!=='p'; };          // their next move of the line takes a piece
+    const some = (f)=>{ for(let s = 0; s < 64; s++) if(f(s)) return true; return false; }, big = (s)=> !!B2[s] && B2[s].color===me && B2[s].type!=='p', mineAt = (s)=> big(s) && B2[s].type!=='k', top = (L, i)=> L.sort((a, b)=> bfVal(B2[b[i]]) - bfVal(B2[a[i]]))[0];
+    const loose = ()=> cap && ckLoose(B, m.to), fork = ()=> bfHitVal(B2, m.to, me).length >= 2, on = (a, z)=>{ if(ln) ln.push([a, z]); return true; };
+    const al = (ks)=>{ const was = new Set(ckAligns(B, them).map(ckAk)), a = top(ckAligns(B2, them).filter(x=> ks.indexOf(x[0]) >= 0 && !was.has(ckAk(x)) && big(x[2]) && big(x[3])), 2); return !!a && on(a[1], a[3]); };          // (real pieces: a pawn held in front of a rook is no pin worth a word)
+    const disc = ()=>{          // another piece's line, opened by this move, onto the king or a piece of yours (the worthiest)
+      const L = [];
+      for(let s = 0; s < 64 && !m.isCastle; s++){
+        const p = B2[s];
+        if(!p || p.color!==them || s===m.to || 'brq'.indexOf(p.type) < 0) continue;
+        const was = new Set(bfAtts(B, s));
+        bfAtts(B2, s).forEach(x=>{ if(!was.has(x) && big(x)) L.push([s, x]); });
+      }
+      const a = top(L, 1);
+      return !!a && on(a[0], a[1]);
+    };
+    // what they have won by the line's end, or with its move k (0 the reply, 2 their next): what fell before that move, and its own exchange count
+    const bal = (st)=> ckMat(st.board, me) - ckMat(st.board, them);
+    const won = (k)=>{ let st = st1, n = 0; for(let i = 0; i < line.length && !(i > k); i++){ const y = diMv(st, line[i]); if(!y) break; n = bal(st1) - bal(st) + (st.turn===them ? 1 : -1) * bfSeeMove(st, y); st = pzApplyMoveRaw(st, y); } return n; };
+    const next = ()=>{ const a = diMv(st2, line[1]), b = a ? pzApplyMoveRaw(st2, a) : null, c = b ? diMv(b, line[2]) : null, t = c ? b.board[c.to] : null; return !!t && t.color===me && t.type!=='p' && won(2) >= 2 && won() >= 1; };          // their next move wins a piece, for two pawns at most
     const promo = ()=>{ let st = st1; for(const x of line.slice(0, 6)){ const y = diMv(st, x); if(!y) break; if(y.promotion && st.turn===them) return true; st = pzApplyMoveRaw(st, y); } return false; };
     if(F.L==='A') return F.mech==='pin' && al(['pin', 'rpin']) ? ', a pin' : F.mech==='skewer' && al(['skewer']) ? ', a skewer' : F.mech==='disc' && disc() ? ', a discovered attack' : '';
     if(P.k==='disc') return disc() ? ', a discovered attack'+wc : '';
@@ -59956,25 +59964,33 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(P.k==='loose') return loose() && !onIt ? ', which takes a loose piece'+wc : '';
     if(P.k==='exch') return bfCapQ(m0) && onIt && bfSeeMove(st0, m0) <= -2 ? ', and your capture lost material' : '';
     if(F.mech==='hanging') return loose() ? ', which takes a loose piece' : '';
-    if(F.mech==='later') return next() && gain() >= 2 ? ', which wins a piece a move later' : '';
+    if(F.mech==='later') return next() ? ', which wins a piece a move later' : '';
     if(F.mech==='removal') return pc && pc.color===me && some(s=> s!==m.to && mineAt(s) && attackersOf(B, s, them).length > 0 && ckRealDef(B, s).indexOf(m.to) >= 0 && ckLoose(B2, s)) ? ', which removes a defender' : '';
     if(F.mech==='double') return fork() ? ', a double attack' : '';
     if(F.mech==='trapped') return some(s=> mineAt(s) && ckTrapped(B2, s) && !ckTrapped(B, s)) ? ', which traps a piece' : '';
     if(F.mech==='short') return loose() && ckSafe(B, m.to) <= 1 ? ', which wins a piece short of squares' : '';
     if(F.mech==='king') return diFlights(B2, me) < diFlights(B, me) ? ', which takes squares from your king' : '';
-    if(F.mech==='wins') return chk && gain() >= 1 ? ', a check that wins material' : '';
+    if(F.mech==='wins') return chk && won() >= 1 ? ', a check that wins material' : '';
     if(F.mech==='run') return m.piece==='p' && !diCaps(st1, m) && ckPassed(B, m.from) ? ', which pushes a passed pawn' : '';
     if(F.mech==='promo') return promo() ? ', and a pawn promotes' : '';
     return '';
   }
-  // their reply once it is on the board: its squares, name, the CLAMP letter, the words, and what it hits (the worthiest two)
+  // what their reply hits, as arrows [from, to], two at most: the line the words are about (a pin or a skewer through to the piece behind),
+  // the check, then the worthiest pieces it attacks itself; one arrow a direction. A mate: the check alone
+  function seArrows(st, m, me, ln){
+    const B = st.board, k = findKing(B, me), hits = bfMated(st) ? [] : bfHitVal(B, m.to, me).sort((a, b)=> bfVal(B[b]) - bfVal(B[a]));
+    const L = ln.concat(attackersOf(B, k, opp(me)).map(s=> [s, k]), hits.map(x=> [m.to, x])), d = (a)=> [(a[1] & 7) - (a[0] & 7), (a[1] >> 3) - (a[0] >> 3)];
+    const same = (a, b)=>{ const x = d(a), y = d(b); return a[0]===b[0] && x[0] * y[1]===x[1] * y[0] && x[0] * y[0] + x[1] * y[1] > 0; };
+    return L.filter((a, i)=> !L.slice(0, i).some(b=> same(a, b))).slice(0, 2);
+  }
+  // their reply once it is on the board: its squares, name, the CLAMP letter, the words, and what it hits
   function seHitOf(R, m, san){
-    const P = R.replay.P, G = R.replay.G, me = G.me==='b' ? 'b' : 'w', B2 = R.state.board, u = gzUci(m), own = u===gzCastleNorm(R.plyStates[seQ(R) + 1], P.line[0]);
-    let w = '', tg = [];
-    try{ w = seHitW(P, G, u); }catch(e){ w = ''; }
-    try{ tg = bfHitVal(B2, m.to, me).sort((a, b)=> bfVal(B2[b]) - bfVal(B2[a])).slice(0, 2); }catch(e){ tg = []; }
+    const P = R.replay.P, G = R.replay.G, me = G.me==='b' ? 'b' : 'w', u = gzUci(m), own = u===gzCastleNorm(R.plyStates[seQ(R) + 1], P.line[0]), ln = [];
+    let w = '', ar = [];
+    try{ w = seHitW(P, G, u, ln); }catch(e){ w = ''; }
+    try{ ar = seArrows(R.state, m, me, ln); }catch(e){ ar = []; }
     const L = own ? seFacts(P).L : 'C';          // (another mate than the line's: Checks)
-    return { at:performance.now(), from:m.from, to:m.to, name:ghClampLabel(seQ(R) + 2, san, 0), L:DI_L[L] ? L : '', w, tg };
+    return { at:performance.now(), from:m.from, to:m.to, name:ghClampLabel(seQ(R) + 2, san, 0), L:DI_L[L] ? L : '', w, ar };
   }
   // the letter's disc; a screen reader hears its name ("Checks")
   function seDisc(L){
@@ -60042,7 +60058,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const badge = (cls)=>{ const b = ghEl('span', 'hv-sq-badge hv-sq-badge-blunder'+cls, K.symbol); b.style.backgroundColor = K.color; b.setAttribute('aria-hidden', 'true'); cell(t).appendChild(b); };
     if(R.seLit) lit(R.seLit[0], R.seLit[1]);
     else if(R.step===2){ ar.push([f, t]); badge(' se-ghost'); }
-    else if(R.seHit){ lit(R.seHit.from, R.seHit.to); R.seHit.tg.forEach(x=> ar.push([R.seHit.to, x])); }
+    else if(R.seHit){ lit(R.seHit.from, R.seHit.to); R.seHit.ar.forEach(x=> ar.push(x)); }
     else if(R.plyStates.length > q + 1){ lit(f, t); badge(''); }
     if(!ar.length) return;
     const svg = document.createElementNS(ARROW_SVG_NS, 'svg'), x = (i)=> (R.flipped ? 7 - (i & 7) : i & 7) + 0.5, y = (i)=> (R.flipped ? i >> 3 : 7 - (i >> 3)) + 0.5;
@@ -60200,7 +60216,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   (function seWire(){
     const own = 'button, a, input, select, textarea, label, summary, [role="button"], #pz-movelist';
     let down = 0, x = 0, y = 0;
-    const can = ()=> seWait() && currentView==='play-puzzle' && !document.querySelector('.modal-overlay.active');
+    const can = ()=> seWait() && currentView==='play-puzzle' && !document.querySelector('.modal-overlay.active, .next-overlay.active, .vs-overlay.active');
     const at = (e)=>{ const t = e.target; return !!t && !!t.closest && !t.closest(own) && (!!t.closest('#view-play-puzzle') || t.id==='wrap' || t===document.body || t===document.documentElement); };
     document.addEventListener('pointerdown', (e)=>{ down = performance.now(); x = e.clientX; y = e.clientY; }, true);
     document.addEventListener('pointerup', (e)=>{          // a finger or a pencil: iOS sends no click for a tap on plain page
