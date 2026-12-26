@@ -59605,18 +59605,20 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(own || c.mech==='later') return seWins(Q, me, line) ? { L:'L', mech:'later' } : { L:'', mech:'' };
     return { L:c.L, mech:c.m || c.mech };
   }
-  // does their line win a piece of yours after the reply itself: one it takes then nets 2 or more by exchange count, and still does with all
-  // that fell before it
+  // does their line win a piece of yours: one it takes after the reply itself nets 2 or more by exchange count, and still does with all that
+  // fell before it; or the reply takes one that only looks guarded (its guard has to stay before the queen, or is needed elsewhere) and you never
+  // get it back: 2 or more down after every move from there on, two more of theirs at least (3 of the 867)
   function seWins(Q, me, line){
     const bal = (st)=> ckMat(st.board, me) - ckMat(st.board, opp(me)), b0 = bal(Q);
-    let st = Q;
+    let st = Q, kept = 0;
     for(let i = 0; i < line.length; i++){
-      const m = diMv(st, line[i]), p = m && st.board[m.to], n = i > 1 && p && p.color===me && p.type!=='p' ? bfSeeMove(st, m) : 0;
+      const m = diMv(st, line[i]), p = m && st.board[m.to], big = !!p && p.color===me && p.type!=='p', n = i > 1 && big ? bfSeeMove(st, m) : 0;
       if(!m) break;
       if(n >= 2 && n + b0 - bal(st) >= 2) return true;
       st = pzApplyMoveRaw(st, m);
+      kept = (i ? kept : big) && b0 - bal(st) >= 2 ? kept + 1 : 0;
     }
-    return false;
+    return kept > 4;
   }
   // the pin, skewer or discovered attack their reply u makes in Q, where it holds: 'pin' | 'skewer' | 'disc' | ''. The piece whose line it is
   // can't just be taken; the men on it are pieces of yours (the one behind may be the king); one it opens a line to could be won. pw (the
