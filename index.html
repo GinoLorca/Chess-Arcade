@@ -11305,6 +11305,18 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     .ct-card.di.di-one{ flex-wrap:wrap; }
     .di-head .ct-h{ font-size:16px; }
   }
+  /* See it coming (2026-12-25), the card's second row: a label above each row (gray words after the bold name), a thin rule above the
+     second one's; its first tile has the app's red ?? badge; no aims there (the first row says them), so a name sits level with its disc;
+     on a phone its lines are the first row's. A puzzle card's edge is neutral until its letter may show */
+  .se-rl{ margin:0 0 -6px; font-size:13.5px; line-height:1.35; color:var(--ink-soft); }
+  .se-rl b{ font-weight:700; color:var(--ink); }
+  .se-rl.is-2{ margin-top:2px; padding-top:12px; border-top:1px solid var(--line); }
+  .di-t.is-qq .hv-badge.bl-d{ width:26px; height:26px; color:#000; font:800 14px/1 "Helvetica Neue",Helvetica,Arial,sans-serif; letter-spacing:-.04em; }
+  .se-pat .di-ld{ display:inline-flex; width:18px; height:18px; border-radius:50%; align-items:center; justify-content:center; vertical-align:1px; margin-right:7px; color:#fff; font:800 10.5px/1 "JetBrains Mono",monospace; background:var(--dc); }
+  .gz-m.is-see{ --c:var(--ink-soft); }
+  .gz-m.is-see.is-dl{ --c:var(--dc); }
+  @media (min-width:641px){ .se-tiles .di-d{ grid-row:1; } .se-tiles .di-nm{ align-self:center; } }
+  @media (max-width:640px){ .se-tail{ display:none; } }
   /* where a skin's own token falls short on the cards (t_layout L2): Missed mate's edge 3:1, "time trouble" and "Learned" 4.5:1.
      Win it again's edge (R2): Bauhaus's yellow is Missed mate's there (and 1.6:1 in light), so its blue; Drive-Thru's light
      yellow is 1.6:1 on white, so a darker gold; Court Cards' light --brass is the red of Finish the job, so its gold */
@@ -11664,6 +11676,13 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .ga-bffn{ font-weight:800; font-size:15px; font-variant-numeric:tabular-nums; }
   .ga-bffp{ font-size:12.5px; color:var(--ink-soft); font-variant-numeric:tabular-nums; text-align:right; }
   .ga-bffr.is-other .ga-bffw{ color:var(--ink-soft); }
+  /* Practice (2026-12-25, See it coming): a link beside the row's button, its column kept in every row so the numbers stay in line */
+  .ga-bffr.is-pr{ display:flex; align-items:center; gap:4px; }
+  .ga-bffr.is-pr .ga-bffb{ flex:1 1 0; width:auto; min-width:0; }
+  .ga-bffx{ flex:0 0 108px; }
+  @media (max-width:640px){ .ga-bffx{ flex-basis:88px; } }
+  button.ga-bffx{ display:inline-flex; align-items:center; justify-content:flex-end; min-height:40px; box-sizing:border-box; line-height:1.3; white-space:nowrap; }
+  @media (pointer:coarse){ button.ga-bffx{ min-height:44px; } }
   @media (hover:hover){ .ga-bffb:hover{ background:var(--surface-2); } }
   .ga-bffb:focus-visible, .ga-bfdl:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
   :root[data-skin="bauhaus"] .ga-bffb{ border-radius:0; }
@@ -13384,6 +13403,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       <button type="button" class="btn btn-ghost gz-more" id="gz-more" data-act="more" hidden>Show 12 more</button>
       <p class="ct-src info-stay" id="gz-src" hidden></p>
       <p class="ct-src info-stay di-src" id="di-src" hidden></p>
+      <p class="ct-src info-stay di-src" id="se-src" hidden></p>
       </div>
     </section>
     <div class="history-footer">
@@ -41617,7 +41637,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     else if(ctOn()) p.set('view', 'clamp');
     else if(ttOn()) p.set('view', 'tactics');
     else if(gaOn()){ p.set('view', 'analytics'); p.delete('ga'); if(GH_UI.asub==='blunders') p.set('sub', 'blunders'); }
-    else if(gzOn()){ p.set('view', 'puzzles'); p.delete('ga'); if(GH_UI.gzk!=='all') p.set('gzk', gzValidK(GH_UI.gzk)); if(GH_UI.gzk==='def' && diValidL(GH_UI.dil)!=='all') p.set('dil', diValidL(GH_UI.dil)); }
+    else if(gzOn()){ p.set('view', 'puzzles'); p.delete('ga'); if(GH_UI.gzk!=='all') p.set('gzk', gzValidK(GH_UI.gzk)); const dl = GH_UI.gzk==='def' ? diValidL(GH_UI.dil) : GH_UI.gzk==='see' ? seValidL(GH_UI.dil) : 'all'; if(dl!=='all') p.set('dil', dl); }
     else if(ghgOn()){ p.set('view', 'groups'); if(GH_UI.group) p.set('group', GH_UI.group); }
     else if(GH_UI.view==='positions'){
       // the sub-tab, a structure's page (Pawn structures only), then the board
@@ -53636,6 +53656,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const full = bfOn();
     md.bfS = full ? bfLive() : 'o';
     if(full && !BFC.loaded && !hrRl()) bfcLoad();          // this device's checks of the ?? (kept in IndexedDB), read once
+    if(full && !hrRl()) sePracLoad();                      // and its puzzles (See it coming), for What fell's Practice
     const I = [], fell = K.fell = { y:{}, o:{}, yb:0, src:{ check:0, review:0, score:0 } }, held = K.held = { one:0, mid:0, ten:0, two:0, unk:0 }, pend = K.pend = [];
     if(full) D.forEach(e=>{
       if(!e.b.L.length && !e.b.Lo.length) return;
@@ -53654,6 +53675,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     });
     I.sort((a, b)=> b.e.at - a.e.at || b.p - a.p);
     K.items = I;
+    K.prac = full ? sePracOf(K) : {};                      // the puzzles made from these ??, by what fell
     K.chips = { all:I.length, slip:0, ahead:0, clock:0, one:0, mid:0, ten:0, nomark:0 };
     I.forEach(x=>{ if(x.sl) K.chips.slip++; if(x.a >= 63.5) K.chips.ahead++; if(x.cl >= 0 && 3*x.cl < x.ini) K.chips.clock++; if(x.one) K.chips.one++; if(x.hb==='2-9') K.chips.mid++; if(x.hb==='10+') K.chips.ten++; if(!x.ch.length) K.chips.nomark++;
       const k = x.how && x.how.k; if(k && BF_HK.indexOf(k) >= 0) K.chips['f:'+k] = (K.chips['f:'+k] || 0) + 1; });
@@ -53669,7 +53691,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     K.sigO = gnFnv(JSON.stringify([sp, K.auto, G.length, R.length, H.m, H.r, H.fb, H.n, nums(H.y), K.typ.r, K.typ.n, nums(K.typ.o), adv]));
     K.sig = gnFnv(JSON.stringify([sp, K.auto, G.length, R.length, H.m, H.r, H.fb, H.n, nums(H.y), adv, K.prev.m, K.prev.r, nums(K.prev.y), K.prev.phi.toFixed(3), K.bars.map(B=> [B.m, B.r, B.y.O, B.y.K]),
       K.typ.r, K.typ.n, nums(K.typ.o), K.st.n, K.st.nr, nums(K.st.y), nums(K.st.o), K.gr.n, K.gr.c, nums(K.gr.y), nums(K.gr.o),
-      I.map(x=> [x.e.g.id, x.p, x.sl, x.one, x.ch.join(''), x.cl, x.how ? x.how.k+(x.how.sub || '') : '', x.hb, x.thr]), fell, held, K.st.ng, K.ex.sig]));
+      I.map(x=> [x.e.g.id, x.p, x.sl, x.one, x.ch.join(''), x.cl, x.how ? x.how.k+(x.how.sub || '') : '', x.hb, x.thr]), fell, held, K.st.ng, K.ex.sig, Object.keys(K.prac).map(k=> k+K.prac[k].length).join()]));
   }
   // ---- the habit (spec F3.7, F6; fix round 2026-11-26): one ex-<hex> record of the Game notes. Both sides of a start count the same
   // way: the review's own ?? marks (no badge of yours, no Lichess, no quick score) per 100 of your moves not already lost, reviewed
@@ -53740,7 +53762,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     for(const id in N){ if(id.charCodeAt(0)===101 && id.charCodeAt(1)===120 && id.charCodeAt(2)===45){ const n = N[id]; s += id+':'+(n.updatedAt || 0)+':'+(n.text ? n.text.length : 0)+':'+(n.conflict ? 1 : 0)+','; } }
     return s ? gnFnv(s) : '';
   }
-  function bfLive(){ return 'f|'+BFC.ver+'|'+BF_NV; }
+  function bfLive(){ return 'f|'+BFC.ver+'|'+BF_NV+'|'+sePracKey(); }
   // games it takes, 80% of the time at the 5% level: equal halves, or the games after a fixed baseline of nb (0: never)
   var BF_Z2 = Math.pow(1.959964 + 0.841621, 2);
   function bfNeedEq(lam, phi, rr){ return lam > 0 ? Math.ceil(BF_Z2*phi*(1/lam + 1/(lam*rr))/(Math.log(rr)*Math.log(rr))) : 0; }
@@ -56296,7 +56318,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     c.appendChild(ghEl('p', 'ct-k ga-bffk', 'What their reply took, your ?? in the balance'));
     // (Something else isn't a name: it is a line of its own under them, its share of the same base, never a ranked row; the review found it
     // the biggest row, 63% of the ?? in the picture)
-    const named = BF_HK.reduce((s, k)=> s + (F.y[k] || 0), 0), tb = ghEl('div', 'ga-bffl');
+    const named = BF_HK.reduce((s, k)=> s + (F.y[k] || 0), 0), tb = ghEl('div', 'ga-bffl'), PR = K.prac || {}, pr = !hrRl() && BF_HK.some(k=> k!=='other' && F.y[k] && PR[k]);
     tb.setAttribute('role', 'list');
     let rows = 0;
     BF_HK.forEach(k=>{
@@ -56315,6 +56337,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(pc) b.appendChild(ghEl('span', 'ga-bffp', pc));
       b.setAttribute('aria-label', w+': '+bfF(n)+(pc ? ', '+pc+' of the '+bfF(named)+' named' : '')+'. Show them in the list');
       it.appendChild(b);
+      if(pr) sePracAdd(it, k, PR[k]);          // (2026-12-25) Practice 40, beside a kind with puzzles
       tb.appendChild(it);
     });
     if(rows) c.appendChild(tb);
@@ -56516,7 +56539,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   var GZ_ON = (function(){ let v = null; try{ v = localStorage.getItem(GZ_ON_KEY); }catch(e){} if(v==='on' || v==='off') return v==='on'; return !gzPhone(); })();
   function gzOn(){ return GH_UI.view==='puzzles'; }
   // (ghLoadFilters runs at load, before this block's vars are set: no var here)
-  function gzValidK(k){ return k==='job' || k==='mate' || k==='win' || k==='king' || k==='punish' || k==='def' || k==='plan' ? k : 'all'; }
+  function gzValidK(k){ return k==='job' || k==='mate' || k==='win' || k==='king' || k==='punish' || k==='def' || k==='plan' || k==='see' ? k : 'all'; }
   // the games Puzzles looks at: people only (ghBaseList), a real result, standard chess from the start, never a `cheat` game
   function gzInBase(g){ return gaInBase(g) && g.status!=='cheat'; }
   // ---- the list (build step 6; spec 4, 10, 13.4, 17): the model joins the found items (GZ.P), the game records (GZ.G) and the
@@ -56554,7 +56577,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function gzPreKey(base, f, now, u){
     const a = base[0], z = base[base.length - 1];
     return [GH_UI.site, JSON.stringify(f), now, gzDay(ghoBriefNow()), u || '', base.length, a ? a.id : '', z ? z.id : '', GH_STATE.games.length,
-      ghCcUp() ? ccGames().length : 0, ghTabBusy() ? 1 : 0, GZ_FV, GZ_AV, GZ.P.size, GA_MM.size, MM_V, GZ_V, gzValidK(GH_UI.gzk), diValidL(GH_UI.dil), f.oj==='below' ? ouSig() : f.oj ? OJ_VER+':'+RP_RES.size : ''].join('|');
+      ghCcUp() ? ccGames().length : 0, ghTabBusy() ? 1 : 0, GZ_FV, GZ_AV, GZ.P.size, GA_MM.size, MM_V, GZ_V, gzValidK(GH_UI.gzk), diValidL(GH_UI.dil), SE_RV+':'+SE.P.size, f.oj==='below' ? ouSig() : f.oj ? OJ_VER+':'+RP_RES.size : ''].join('|');
   }
   function gzModelOf(base, u, now, f, pk){
     const f0 = Object.assign({}, f, { date:'' });
@@ -56593,6 +56616,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       md.n[it.kind]++;
     });
     diJoin(md, inW, other);                          // Defensive Intelligence's items (its own store, 'd:')
+    seJoin(md, inW, other);                          // See it coming's items (its own store, 's:')
     wdpJoin(md);                                     // Find the plan's positions (read from the reviews, never stored)
     md.ent.sort((a, b)=> (a.r - b.r) || (b.at - a.at) || (a.q - b.q));
     md.items = md.ent.map(e=> e.it);
@@ -56600,6 +56624,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     md.k = gzValidK(GH_UI.gzk);
     md.list = md.k==='all' ? md.ent : md.ent.filter(e=> e.it.kind===md.k);
     if(md.k==='def') md.list = diList(md);
+    if(md.k==='see') md.list = seList(md);
     if(md.k==='plan') md.list = wdpSort(md.list);
     // Due today and New (10.2, 13.2), of this chip: the next due day when nothing is. The puzzles only (Solve runs those);
     // Win it again (no ladder, 13.2) gives the Win it again chip's line instead: not tried, and not won by the card's record
@@ -56625,6 +56650,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function gzCardWords(e){
     if(e.it.kind==='def') return diCardWords(e);
     if(e.it.kind==='plan') return wdpCardWords(e);
+    if(e.it.kind==='see') return seCardWords(e);
     const it = e.it, G = e.G, me = G.me==='b' ? 'b' : 'w', q = Number(G.q) || 0, wb = it.kind==='win' ? G.wb || it.wb || 'a' : '';
     const lab = ghClampLabel(q + 1, G.san || '', 0), sc = Array.isArray(it.sc) ? it.sc : [];
     const dec = (t)=> t ? hrDecScore(String(t)) : null;
@@ -56679,10 +56705,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(A.due > 0 && A.due <= today) return { t:'Due today', due:true };
     // the day's FIRST try, the one the ladder counted (gzLadder), so a miss then a solve in the run's again pass says "Missed"
     // and matches the puzzle coming back tomorrow (the user's choice, 2026-11-22); a try the trim folded into A.b reads from it
-    const L = A.t[A.t.length - 1], d = gzDay(L[0]), F = A.t.find(y=> gzDay(y[0])===d) || L;
-    const b = Array.isArray(A.b) && A.b.length===3 && Number(A.b[2])===d ? A.b : null;
-    const r = b ? (Number(b[0]) > 0 ? 's' : 'x') : F[1];
-    return { t:(GZ_RW[r] || 'Tried')+' '+ctDay(F[0]) };
+    // (read by seLast, 2026-12-25: See it coming's tiles count "missed" by the same reading)
+    const T = seLast(f);
+    return { t:(GZ_RW[T.r] || 'Tried')+' '+ctDay(T.at) };
   }
   // one card: a button with its board (drawn lazily) and four lines; nothing on it gives the answer away
   function gzCard(e, md, W, rw){
@@ -56751,6 +56776,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     let none = !md.list.length && N ? 'No '+(md.k==='mate' ? 'missed mates' : (GZ_KW[md.k] || 'Finish the job')+' puzzles')+(md.v || ghActiveCount() > 0 ? ' in these Filters' : ' yet')
       +'. Press All to see '+(N===1 ? 'the 1 puzzle' : 'all '+N.toLocaleString('en-US')+' puzzles')+'.' : '';
     if(md.k==='def') none = diNone(md, none);
+    if(md.k==='see') none = seNone(md, none);
     // the Win it again chip: what's left to play, and no button (each opens from its card); md.list holds no puzzle then, so n is 0
     let t = none || (md.k==='win' ? 'Not tried '+md.wnt.toLocaleString('en-US')+' \u00b7 Not won '+md.wnw.toLocaleString('en-US')
       : n ? 'Due today '+md.due.toLocaleString('en-US')+' \u00b7 New '+md.nw.toLocaleString('en-US')+' \u00b7 On this device'
@@ -56963,7 +56989,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const i = md.list.findIndex(e=> e.fid===fid);
     if(i < 0) return;
     if(md.list[i].it.kind==='win') return gzWinCard(t, md.list[i]);
-    const keys = md.list.slice(i).filter(e=> !!gzRunItem(e.it.f, e)).slice(0, GZ_RUN).map(e=> e.it.f);
+    const keys = seApart(md.list.slice(i).filter(e=> !!gzRunItem(e.it.f, e)), GZ_RUN).map(e=> e.it.f);      // (never two that give each other away: seApart; the card pressed is the first, so it always opens)
     if(!keys.length) return;
     GZ.back = { y:window.scrollY, fid };
     GZ.y = null;
@@ -56983,7 +57009,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     });
     due.sort((a, b)=> GZ.A.get(a.it.f).due - GZ.A.get(b.it.f).due);
     if(md.k==='def') nw.sort(diNewSort);
-    const L = due.concat(nw).filter(e=> !!gzRunItem(e.it.f, e)).slice(0, GZ_RUN);
+    const R = due.concat(nw).filter(e=> !!gzRunItem(e.it.f, e));
+    let L = seApart(R, GZ_RUN, md.today);                 // (2026-12-25) never two that give each other away, nor one whose twin you tried today
+    if(!L.length) L = seApart(R, GZ_RUN);                 // (nothing else left today: the button still opens them)
     if(!L.length) return;
     GZ.back = { y:window.scrollY, fid:'gz-go', fid2:L[0].fid };
     GZ.y = null;
@@ -57034,7 +57062,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // home is written as data-nav="history" (GH_UI.view is still 'puzzles', so Game History opens on the tab)
   function gzPlayUi(){
     if(SP_PLAY && SP_PLAY.home==='ps') return trPlayUi();
-    const last = gzRunLast(), ga = !!(SP_PLAY && SP_PLAY.home==='ga'), to = ga ? 'Analytics' : 'Puzzles';      // (a Find the plan run from Analytics' card goes back there)
+    const last = gzRunLast(), ga = !!(SP_PLAY && SP_PLAY.home==='ga'), to = ga ? SP_PLAY.to || 'Analytics' : 'Puzzles';      // (a Find the plan run from Analytics' card goes back there; What fell's says Blunder Forensics)
     document.getElementById('pz-next').textContent = last ? 'Back to '+to : 'Next puzzle';
     document.getElementById('pz-skip').textContent = 'Skip';
     [pzResultBanner, pzErrorBanner].forEach(b=>{
@@ -57045,7 +57073,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       btn.style.display = last && b===pzResultBanner ? 'none' : '';          // Next says it already
     });
     const back = document.querySelector('#view-play-puzzle > .back-link');
-    if(back){ back.dataset.nav = 'history'; back.innerHTML = ga ? '&larr; Analytics' : '&larr; Puzzles from your games'; }
+    if(back){ back.dataset.nav = 'history'; back.innerHTML = ga ? '&larr; '+to : '&larr; Puzzles from your games'; }
   }
   // castling written either way (the king two squares, or onto its rook): the king two squares
   function gzCastleNorm(st, uci){
@@ -57312,7 +57340,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // the Show chips: All, Finish the job, Missed mates, Win it again, Find the king move, Punish it (a chip with 0 hidden, except All and the one pressed); one Tab stop
   function gzDrawChips(md){
     const wr = document.getElementById('gz-show'), cur = md.k;
-    const items = [['all', 'All', 'All puzzles'], ['job', 'Finish the job', 'Finish the job'], ['mate', 'Missed mates', 'Missed mates'], ['win', 'Win it again', 'Win it again'], ['king', GZ_KW.king, GZ_KW.king], ['punish', GZ_KW.punish, GZ_KW.punish], ['def', GZ_KW.def, GZ_KW.def], ['plan', GZ_KW.plan, GZ_KW.plan]]
+    const items = [['all', 'All', 'All puzzles'], ['job', 'Finish the job', 'Finish the job'], ['mate', 'Missed mates', 'Missed mates'], ['win', 'Win it again', 'Win it again'], ['king', GZ_KW.king, GZ_KW.king], ['punish', GZ_KW.punish, GZ_KW.punish], ['def', GZ_KW.def, GZ_KW.def], ['plan', GZ_KW.plan, GZ_KW.plan], ['see', GZ_KW.see, GZ_KW.see]]
       .filter(([v])=> v==='all' || v===cur || md.n[v] > 0);
     const sig = cur+'|'+items.map(([v])=> v+':'+(md.n[v] || 0)).join(',');
     if(wr.dataset.sig===sig) return;
@@ -57335,6 +57363,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function gzSetK(k){
     k = gzValidK(k);
     if(GH_UI.gzk===k) return;
+    if(k==='see' || GH_UI.gzk==='see') GH_UI.dil = 'all';      // (the two rows share the pressed letter: one pressed in the first is not chosen in the second, whose cards would show it)
     GH_UI.gzk = k;
     GZ.shown = 0;
     ghSaveFilters();
@@ -58209,7 +58238,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(hve.state==='loading') return 'Looking: '+at+F+'. '+hvLoadingText()+mem;
       return 'Looking: '+at+F+(sp ? ' \u00b7 Stockfish 16 at '+sp.toLocaleString('en-US')+' nodes a second on this device' : '')+'.'+mem;
     }
-    const k2 = gkStatus(all, looked)+diStatus(all);
+    const k2 = gkStatus(all, looked)+diStatus(all)+seStatus(all);
     if(looked >= all.length) return 'All '+N+' looked at \u00b7 '+P+'.'+k2+mem;
     const of = looked.toLocaleString('en-US')+' of '+N+' looked at \u00b7 '+P;
     if(!GZ_ON) return 'Off: '+of+'.'+k2+mem;
@@ -59256,25 +59285,28 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   function diInGroup(e, k){ const I = diInfo(e); return k==='all' || (k==='chk' ? I.chk : k==='hid' ? I.vis==='h' : k==='K' ? !!I.K : I.L===k); }
   // ---- the card (gzDrawAll calls it last): full with its chip pressed, one line with any other ----
+  // (2026-12-25: See it coming's row uses it too: act, its presses; qq, the app's ?? badge in the shield's place; x, its own last line, gray
+  // with x0; no aim. tab: the row's one Tab stop is its first tile while the other row, or another chip, is the one pressed)
   function diTile(key, on, o){
-    const b = ghEl(o.off ? 'div' : 'button', 'di-t'+(key==='all' ? ' is-all' : key==='K' ? ' is-k' : '')+(o.off ? ' is-off' : ''));
-    if(!o.off){ b.type = 'button'; b.dataset.act = 'dil'; b.dataset.val = key; b.dataset.fid = 'dil|'+key; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; }
-    const d = ghEl('span', 'di-d');
-    if(key==='all') d.innerHTML = DI_SHIELD.replace('di-shield', 'di-sh2').replace('stroke-width="2.6"', 'stroke-width="3.2"').replace('<svg ', '<svg width="15" height="17" ');
+    const act = o.act || 'dil', aim = o.aim ? ', '+o.aim : '', b = ghEl(o.off ? 'div' : 'button', 'di-t'+(o.qq ? ' is-qq' : key==='all' ? ' is-all' : key==='K' ? ' is-k' : '')+(o.off ? ' is-off' : ''));
+    if(!o.off){ b.type = 'button'; b.dataset.act = act; b.dataset.val = key; b.dataset.fid = act+'|'+key; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.tabIndex = on || o.tab ? 0 : -1; }
+    const d = o.qq ? blDisc() : ghEl('span', 'di-d');
+    if(o.qq) d.classList.add('di-d');
+    else if(key==='all') d.innerHTML = DI_SHIELD.replace('di-shield', 'di-sh2').replace('stroke-width="2.6"', 'stroke-width="3.2"').replace('<svg ', '<svg width="15" height="17" ');
     else if(key==='K') d.innerHTML = DI_KGLYPH;
     else { d.textContent = key; d.style.setProperty('--dc', DI_L[key].color); }
     d.setAttribute('aria-hidden', 'true');
     b.appendChild(d);
     b.appendChild(ghEl('span', 'di-nm', o.name));
-    b.appendChild(ghEl('span', 'di-aim', o.aim));
-    if(o.off){ b.appendChild(ghEl('span', 'di-x is-zero', o.offw)); b.setAttribute('role', 'note'); b.setAttribute('aria-label', o.name+', '+o.aim+': '+o.offw+'.'); return b; }
+    if(o.aim) b.appendChild(ghEl('span', 'di-aim', o.aim));
+    if(o.off){ b.appendChild(ghEl('span', 'di-x is-zero', o.offw)); b.setAttribute('role', 'note'); b.setAttribute('aria-label', o.name+aim+': '+o.offw+'.'); return b; }
     const n = ghEl('span', 'di-n', o.n.toLocaleString('en-US'));
     n.appendChild(ghEl('small', '', o.n===1 ? 'puzzle' : 'puzzles'));
     b.appendChild(n);
-    const xw = !o.n ? 'None in these games' : o.nf ? o.nf.toLocaleString('en-US')+' not found in the game' : 'All found in the game';
-    b.appendChild(ghEl('span', 'di-x'+(o.nf ? '' : ' is-zero'), xw));
+    const xw = o.x || (!o.n ? 'None in these games' : o.nf ? o.nf.toLocaleString('en-US')+' not found in the game' : 'All found in the game');
+    b.appendChild(ghEl('span', 'di-x'+((o.x ? o.x0 : !o.nf) ? ' is-zero' : ''), xw));
     if(o.extra) b.appendChild(ghEl('span', 'di-x', o.extra));
-    b.setAttribute('aria-label', o.name+', '+o.aim+': '+ghoN(o.n, 'puzzle')+', '+xw.charAt(0).toLowerCase()+xw.slice(1)+(o.extra ? ', '+o.extra : '')+'.');
+    b.setAttribute('aria-label', o.name+aim+': '+ghoN(o.n, 'puzzle')+', '+xw.charAt(0).toLowerCase()+xw.slice(1)+(o.extra ? ', '+o.extra : '')+'.');
     return b;
   }
   // the card's words when it has no puzzle yet
@@ -59291,37 +59323,49 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     h.appendChild(t); c.appendChild(h);
   }
   function diDraw(md, em){
-    const c = document.getElementById('di'), src = document.getElementById('di-src');
+    const c = document.getElementById('di'), src = document.getElementById('di-src'), src2 = document.getElementById('se-src');
     if(!c) return;
-    const def = !em && md.k==='def';
+    const def = !em && md.k==='def', see = !em && md.k==='see';          // (2026-12-25) See it coming's chip opens the full card too: its row is the second one
     // the other kinds' source lines say nothing about this view: hidden with its chip pressed (the older kinds' card stays
     // when the view lists one of their items)
-    ['gz-src2', 'gz-src3'].forEach(id=>{ const el = document.getElementById(id); if(el && def) el.hidden = true; });
+    ['gz-src2', 'gz-src3'].forEach(id=>{ const el = document.getElementById(id); if(el && (def || see)) el.hidden = true; });
     const gs = document.getElementById('gz-src');
-    if(gs && def && !md.list.some(e=> e.it.kind!=='def')) gs.hidden = true;
-    if(em){ c.hidden = true; c._sig = ''; if(src) src.hidden = true; return; }
-    const S = diStats(md), N = S.all[0], one = md.k!=='def' && N > 0;
+    if(gs && (see || (def && !md.list.some(e=> e.it.kind!=='def')))) gs.hidden = true;
+    if(em){ c.hidden = true; c._sig = ''; if(src) src.hidden = true; if(src2) src2.hidden = true; return; }
+    const S = diStats(md), N = S.all[0], T = seStats(md), n2 = T.all[0], one = !def && !see && (N > 0 || n2 > 0);
+    const two = (def || see) && (N > 0 || n2 > 0 || md.see.looked > 0);          // both rows with their labels; nothing in either yet: the one sentence, as before
     const empty = N ? '' : diEmptyW(md);
     diDrawSrc(md, src);
-    const sig = [md.k, md.dil, N, JSON.stringify(S), empty, md.di.looked, md.W.length].join('|');
+    seDrawSrc(md, src2);
+    if(see && src) src.hidden = true;
+    if(def && src2) src2.hidden = true;
+    const sig = [md.k, md.dil, N, JSON.stringify(S), empty, md.di.looked, md.W.length, two ? 1 : 0, JSON.stringify(T), two ? seEmptyW(md)+md.see.looked+'|'+md.v : ''].join('|');
     if(c._sig===sig && !c.hidden) return;
     const fa = document.activeElement, fid = fa && c.contains(fa) && fa.dataset ? fa.dataset.fid || '' : '';
     c._sig = sig;
     c.textContent = ''; c.hidden = false;
     c.classList.toggle('di-one', one);
     if(one){
-      c.removeAttribute('aria-labelledby'); c.setAttribute('aria-label', GZ_KW.def);
+      const p = ghEl('p', ''), to = N ? 'def' : 'see';
+      c.removeAttribute('aria-labelledby'); c.setAttribute('aria-label', GZ_KW[to]);
       c.insertAdjacentHTML('beforeend', DI_SHIELD);
-      const p = ghEl('p', '');
-      p.appendChild(ghEl('b', '', GZ_KW.def+':'));
-      p.appendChild(document.createTextNode(' '+ghoN(N, 'puzzle')+' from your games, '+S.all[1].toLocaleString('en-US')+' not found in the game, '+S.hid[0].toLocaleString('en-US')+' with a hidden threat.'));
+      if(N){
+        p.appendChild(ghEl('b', '', GZ_KW.def+':'));
+        p.appendChild(document.createTextNode(' '+ghoN(N, 'puzzle')+' from your games, '+S.all[1].toLocaleString('en-US')+' not found in the game, '+S.hid[0].toLocaleString('en-US')+' with a hidden threat.'));
+      }
+      if(n2){
+        if(N) p.appendChild(document.createTextNode(' '));
+        p.appendChild(ghEl('b', '', GZ_KW.see+':'));
+        p.appendChild(document.createTextNode(' '+ghoN(n2, 'puzzle')+' from your blunders.'));
+      }
       c.appendChild(p);
       const o = gaBtn('btn btn-ghost di-open', 'Open', 'show', 'di|open');
-      o.dataset.val = 'def'; o.setAttribute('aria-label', 'Open '+GZ_KW.def);
+      o.dataset.val = to; o.setAttribute('aria-label', 'Open '+GZ_KW[to]);
       c.appendChild(o);
     } else {
       c.removeAttribute('aria-label'); c.setAttribute('aria-labelledby', 'di-h');
       diHead(c);
+      if(two) c.appendChild(seRowLab('The threat is already there', 'find the defense'));
       if(empty) c.appendChild(ghEl('p', 'di-say', empty));
       else {
         const G = S.gap;
@@ -59336,7 +59380,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         }
         const row = ghEl('div', 'di-tiles'), L = md.k==='def' ? md.dil : '';
         row.setAttribute('role', 'group'); row.setAttribute('aria-label', GZ_KW.def+' by letter');
-        row.appendChild(diTile('all', L==='all' || !L, { name:'All defenses', aim:'Mixed, hidden threats first', n:S.all[0], nf:S.all[1], extra:ghoN(S.hid[0], 'hidden threat') }));
+        row.appendChild(diTile('all', L==='all', { tab:!L, name:'All defenses', aim:'Mixed, hidden threats first', n:S.all[0], nf:S.all[1], extra:ghoN(S.hid[0], 'hidden threat') }));
         ['C', 'L', 'A', 'M', 'P'].forEach(k=>{
           if(k==='M') row.appendChild(diTile('M', false, { off:true, name:DI_L.M.name, aim:DI_L.M.aim, offw:'Counted under L for now' }));
           else row.appendChild(diTile(k, L===k, { name:DI_L[k].name, aim:DI_L[k].aim, n:S[k][0], nf:S[k][1] }));
@@ -59344,9 +59388,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         row.appendChild(diTile('K', L==='K', { name:DI_L.K.name, aim:DI_L.K.aim, n:S.K[0], nf:S.K[1] }));
         c.appendChild(row);
       }
-      if(!empty) c.appendChild(ghEl('p', 'di-foot', 'From '+md.di.looked.toLocaleString('en-US')+' of your '+ghoN(md.W.length, 'game')+', each of your turns from move 5 on. Letters read from the board, not your CLAMP marks.'));
+      if(two) seDrawRow(md, c, T);
+      if(two && (N || n2)) c.appendChild(ghEl('p', 'di-foot', 'Looked at so far: '+ghoN(md.di.looked, 'game')+' for the first row, '+md.see.looked.toLocaleString('en-US')+' for the second ('+gaWinWords(md.v)+'). Letters read from the board, not your CLAMP marks.'));
     }
-    c.appendChild(ghEl('p', 'ct-src di-rules', diRules().map(p=> p[0]).join('').trim()));      // the Info box's words for this card (never on it)
+    c.appendChild(ghEl('p', 'ct-src di-rules', (two || n2 ? diRules().concat(seRules(true)) : diRules()).map(p=> p[0]).join('').trim()));      // the Info box's words for this card (never on it)
     if(fid){ const el = Array.from(c.querySelectorAll('[data-fid]')).find(x=> x.dataset.fid===fid); if(el) try{ el.focus({ preventScroll:true }); }catch(e){} }
   }
   // the rules, in the Info box: under the source line at the foot, and the card's own (pointing at the card)
@@ -59407,6 +59452,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const t = e.target.closest('button');
       if(!t || !c.contains(t) || t.disabled) return;
       if(t.dataset.act==='dil') diSetL(t.dataset.val);
+      else if(t.dataset.act==='sel') seSetL(t.dataset.val);          // (the second row's)
+      else if(t.dataset.act==='sepat') sePatRun();
       else if(t.dataset.act==='digap') diGapRun(t.dataset.val);
       // Open (the tab's own handler presses the chip): the keyboard then on the card's All defenses tile
       else if(t.dataset.act==='show') setTimeout(()=>{ const a = c.querySelector('button.di-t[aria-pressed="true"]'); if(a) try{ a.focus({ preventScroll:true }); }catch(x){} }, 0);
@@ -59419,10 +59466,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const tabs = Array.from(row.querySelectorAll('button.di-t')), i = tabs.indexOf(document.activeElement);
       if(i < 0) return;
       if(e.key==='Escape'){
-        if(diValidL(GH_UI.dil)==='all') return;
+        // back to All of its own row: only the row whose view is on has a letter to leave (they share the key)
+        const see = row.classList.contains('se-tiles');
+        if(gzValidK(GH_UI.gzk)!==(see ? 'see' : 'def') || (see ? seValidL(GH_UI.dil) : diValidL(GH_UI.dil))==='all') return;
         e.preventDefault(); e.stopPropagation();
-        diSetL('all');
-        const a = c.querySelector('button.di-t[data-val="all"]');
+        if(see) seSetL('all'); else diSetL('all');
+        const a = c.querySelector(see ? '.se-tiles button.di-t[data-val="all"]' : '.di-tiles:not(.se-tiles) button.di-t[data-val="all"]');
         if(a) try{ a.focus({ preventScroll:true }); }catch(x){}
         return;
       }
@@ -59932,6 +59981,266 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     SE.P.forEach(it=>{ if(Array.isArray(it.games) && it.games.some(G=> ids.has(String(G.id)) || (!!G.u && G.u===lu))) p++; });
     return { looked:n, all:all.length, n:p };
   }
+
+  /* ---- See it coming on the Puzzles tab (2026-12-25; ~/seeit-work/DESIGN.md; the user: "Let's use some of the blundering moves that I make
+     as some of the puzzles"): one more kind, 'see', in the list, the Show chips, the cards and the runs that are there, a second row of
+     letter tiles on the Defensive Intelligence card (your own move lets the threat in), one line when you keep missing the same letter, and
+     "Practice" beside a kind of Blunder Forensics' What fell. Nothing about a puzzle you have not tried is said anywhere: not its letter,
+     not the score after your move, not what fell; not in words, in a name read out, in the link or in a color. (The finder and the store are
+     the block before this one, the two steps on the board the block before Train it.) ---- */
+  GZ_KW.see = 'See it coming';
+  var SE_LS = ['C', 'L', 'A', 'P'];                    // row two's letters (Mobility is counted under L; no Countering: nothing is threatened yet)
+  var SE_PAT = { last:6, miss:3 };                     // the pattern line: the last 6 you tried of a letter, said at 3 or more missed
+  var SE_ASK = false;                                  // Blunder Forensics has asked for the store this visit
+  // the pressed tile: the same key as the first row's (the filters' and the link's dil), read as this row's (Countering is not here: All)
+  function seValidL(v){ return v==='C' || v==='L' || v==='A' || v==='P' ? v : 'all'; }
+  // how your last day on a puzzle went, the one reading of it (the cards' record words, the tiles' "missed", the pattern line): that day's
+  // FIRST try, the one the ladder counted (a try the trim folded into A.b reads from it). null: not tried; miss: anything but a clean solve
+  function seLast(f){
+    const A = GZ.A.get(f);
+    if(!A || !Array.isArray(A.t) || !A.t.length) return null;
+    const L = A.t[A.t.length - 1], d = gzDay(L[0]), F = A.t.find(y=> gzDay(y[0])===d) || L;
+    const b = Array.isArray(A.b) && A.b.length===3 && Number(A.b[2])===d ? A.b : null, r = b ? (Number(b[0]) > 0 ? 's' : 'x') : F[1];
+    return { r, at:Number(F[0]) || 0, miss:r!=='s' };
+  }
+  // ---- the list: its items with a game in scope, into the tab's model (gzModelOf calls it beside diJoin; the same test of the scope). Never
+  // folded into another kind's item on the same position: this one asks another question (their reply first) ----
+  function seJoin(md, inW, other){
+    md.n.see = 0;
+    md.sel = seValidL(GH_UI.dil);
+    md.see = { ent:[], looked:0 };
+    if(hrRl()) return;
+    md.W.forEach(g=>{ if(seLooked(g)) md.see.looked++; });
+    if(!SE.P.size) return;
+    const rk = { loss:0, draw:1, win:2 };
+    let loaded = null;
+    SE.P.forEach(it=>{
+      if(it.kind!=='see' || !Array.isArray(it.games) || typeof it.fen!=='string' || !Array.isArray(it.line) || !it.line.length) return;
+      let G = null, g = null;
+      for(const x of it.games){ const y = inW.get(String(x.id)); if(y){ G = x; g = y; break; } }
+      if(!G && !other){
+        if(!loaded){ loaded = new Set(GH_STATE.games.map(x=> String(x.id))); if(ghCcUp()) ccGames().forEach(x=> loaded.add(String(x.id))); }
+        G = it.games.find(x=> !loaded.has(String(x.id)) && gzFactsOk(x, md.f, md.from, md.u)) || null;
+      }
+      if(!G) return;
+      const e = { it, G, g, fid:'gz|'+it.f, r:rk[G.res]!=null ? rk[G.res] : 1, at:Number(G.at) || (g ? Number(g.createdAt) || 0 : 0), q:Number(G.q) || 0 };
+      md.ent.push(e); md.see.ent.push(e);
+    });
+    md.n.see = md.see.ent.length;
+  }
+  // its own view (the chip or a tile pressed): the tile's entries, newest first
+  function seList(md){
+    return md.see.ent.filter(e=> md.sel==='all' || seFacts(e.it).L===md.sel).sort((a, b)=> (b.at - a.at) || (a.q - b.q));
+  }
+  // row two's numbers in the tab's scope: [puzzles, tried, missed] for All kinds and each letter, how many have no letter, the pattern line
+  function seStats(md){
+    const S = { none:0, all:[0, 0, 0] };
+    SE_LS.forEach(k=>{ S[k] = [0, 0, 0]; });
+    md.see.ent.forEach(e=>{
+      const L = seFacts(e.it).L, x = SE_LS.indexOf(L) >= 0 ? S[L] : null, T = seLast(e.it.f);
+      if(!x) S.none++;
+      [S.all, x].forEach(z=>{ if(!z) return; z[0]++; if(T){ z[1]++; if(T.miss) z[2]++; } });
+    });
+    const p = sePat(md);
+    S.pat = p ? { L:p.L, n:p.n, miss:p.miss } : null;
+    return S;
+  }
+  // the pattern line (the user, 2026-11-21: "if I keep blundering the same kind of way ... I keep solving that wrong"): only puzzles you have
+  // tried, one entry a puzzle (its newest day, seLast), the last 6 of a letter, 3 or more missed. One line: the letter with the most missed,
+  // then the one tried last. { L, n: how many of the 6 there are, miss, list: the missed ones, the longest ago first }, or null
+  function sePat(md){
+    let best = null;
+    SE_LS.forEach(L=>{
+      const T = [];
+      md.see.ent.forEach(e=>{ const t = seFacts(e.it).L===L ? seLast(e.it.f) : null; if(t) T.push({ e, t }); });
+      T.sort((a, b)=> b.t.at - a.t.at);
+      const six = T.slice(0, SE_PAT.last), M = six.filter(x=> x.t.miss);
+      if(M.length < SE_PAT.miss) return;
+      if(!best || M.length > best.miss || (M.length===best.miss && six[0].t.at > best.at)) best = { L, n:six.length, miss:M.length, at:six[0].t.at, list:M.map(x=> x.e).reverse() };
+    });
+    return best;
+  }
+  // ---- the card's second row (diDraw calls it under the first) ----
+  function seRowLab(name, words, tail, cls){
+    const p = ghEl('p', 'se-rl'+(cls || ''));
+    p.appendChild(ghEl('b', '', name));
+    p.appendChild(document.createTextNode(' \u00b7 '+words));
+    if(tail) p.appendChild(ghEl('span', 'se-tail', tail));          // (left out at 640px and below)
+    return p;
+  }
+  function seDrawRow(md, c, S){
+    const N = (n)=> n.toLocaleString('en-US');
+    c.appendChild(seRowLab(GZ_KW.see, 'from your blunders', ': your own move lets it in', ' is-2'));
+    if(!S.all[0]){ c.appendChild(ghEl('p', 'di-say', seEmptyW(md))); return; }
+    if(S.pat){
+      const p = S.pat, b = gaBtn('di-gap se-pat', '', 'sepat', 'se|pat'), d = ghEl('span', 'di-ld', p.L);
+      d.style.setProperty('--dc', DI_L[p.L].color);
+      d.setAttribute('aria-hidden', 'true');
+      b.appendChild(d);
+      b.appendChild(ghEl('b', '', DI_L[p.L].name+':'));
+      b.appendChild(document.createTextNode(' missed '+p.miss+' of your last '+p.n+'. '));
+      b.appendChild(ghEl('span', 'di-go', 'Practice these'));
+      c.appendChild(b);
+    }
+    const row = ghEl('div', 'di-tiles se-tiles'), L = md.k==='see' ? md.sel : '';
+    row.setAttribute('role', 'group'); row.setAttribute('aria-label', GZ_KW.see+' by letter');
+    const tile = (k, o)=>{ const x = S[k]; return diTile(k, L===k, Object.assign({ act:'sel', n:x[0], nf:0, x:!x[0] ? 'None in these games' : x[1] ? N(x[1])+' tried, '+(x[2] ? N(x[2]) : 'none')+' missed' : 'None tried yet', x0:!x[1] }, o)); };
+    row.appendChild(tile('all', { name:'All kinds', qq:true, tab:!L, extra:S.none ? N(S.none)+' with no letter' : '' }));
+    ['C', 'L', 'A', 'M', 'P'].forEach(k=>{ row.appendChild(k==='M' ? diTile('M', false, { off:true, name:DI_L.M.name, offw:'Counted under L for now' }) : tile(k, { name:DI_L[k].name })); });
+    c.appendChild(row);
+  }
+  // the row's words when it has no puzzle yet
+  function seEmptyW(md){
+    if(md.see.looked) return 'None found yet in the '+ghoN(md.see.looked, 'game')+' looked at.';
+    if(OJ_NOENG) return 'Stockfish can\u2019t run here, so none can be found on this device.';
+    return 'None yet. Puzzle search finds them in your games on this device.';
+  }
+  // the top card's words when the pressed tile has none in scope (diNone's)
+  function seNone(md, none){
+    if(md.list.length || !md.n.see || md.sel==='all') return none;
+    return 'No '+DI_L[md.sel].name+' puzzles '+(md.v || ghActiveCount() > 0 ? 'in these Filters' : 'yet')+'. Press All kinds to see '+(md.n.see===1 ? 'the 1 puzzle' : 'all '+md.n.see.toLocaleString('en-US'))+'.';
+  }
+  // the rules, in the Info box only (under the source line at the foot, and the card's own: there after the defense puzzles', so they name the kind)
+  function seRules(card){
+    return [[(card ? 'A See it coming puzzle' : 'A puzzle')+' = a ?? of yours that one reply punished clearly: their best reply is 20+ points of winning chances ahead of the next one (3 replies, 30,000 nodes), and you end up 15+ points worse. ', 1],
+      ['Left out: a plain take-back, games where you already stood below \u22121.50, and positions with fewer than 3 replies. ', 1],
+      ['Two steps: their reply, then a better move of yours. A better move = any move within 15 points of the best (the 10 best before your move, 100,000 nodes). ', 1],
+      ['Its letter is read from the board along their reply, not taken from your CLAMP marks, and shows after your first try. Trapped pieces are counted under L. With no letter = the reply fits none of them; those are listed under All kinds only. ', 1],
+      ['Tried = you finished or missed it. Missed = the first try of its last day was not a clean solve. The line above the tiles reads the last '+SE_PAT.last+' you tried of a letter and shows at '+SE_PAT.miss+' or more missed. ', 1]];
+  }
+  // the source line: one sentence on the card, the rules in the Info box
+  function seDrawSrc(md, el){
+    if(!el) return;
+    if(!md.see.looked && !md.n.see){ el.hidden = true; return; }
+    const N = (n)=> Number(n || 0).toLocaleString('en-US');
+    ibWords(el, [[GZ_KW.see+': '+N(md.see.looked)+' of '+ghoN(md.W.length, 'game')+' looked at (Stockfish 16 on this device). ', 0]]
+      .concat(seRules(), [GZ_MEM ? ['Kept for this visit only, never reported to Lichess.', 0] : ['Kept on this device, never reported to Lichess.', 0]]));
+    el.hidden = false;
+  }
+  // Settings: how far this kind has got and what it found (diStatus's rule: while it has games left, or once it has puzzles)
+  function seStatus(all){
+    let n = 0, p = 0;
+    all.forEach(g=>{ if(seLooked(g)) n++; });
+    const lu = String(ghMe() || '').toLowerCase(), ids = new Set(all.map(g=> String(g.id)));
+    SE.P.forEach(it=>{ if(Array.isArray(it.games) && it.games.some(G=> ids.has(String(G.id)) || (!!G.u && G.u===lu))) p++; });
+    if(!p && !(GZ_ON && n < all.length)) return '';
+    return ' '+GZ_KW.see+': '+n.toLocaleString('en-US')+' of '+ghoN(all.length, 'game')+' looked at \u00b7 '+ghoN(p, 'puzzle')+'.';
+  }
+  // a tile pressed (it presses the chip too), kept in the filters key and the link
+  function seSetL(v){
+    v = seValidL(v);
+    if(gzValidK(GH_UI.gzk)==='see' && seValidL(GH_UI.dil)===v) return;
+    GH_UI.dil = v; GH_UI.gzk = 'see'; GZ.shown = 0;
+    ghSaveFilters();
+    ghSyncHash();
+    ghUserGo = true; try{ ghRender(); } finally{ ghUserGo = false; }
+  }
+  // "Practice these": the missed ones the line counts, due or not (a try on the same day never moves the ladder twice); of two that give
+  // each other away one waits, as in every run. The run's own words name the kind only, never the letter
+  function sePatRun(){
+    const md = GZ.model, P = md && md.see ? sePat(md) : null, L = P ? seApart(P.list.filter(e=> !!gzRunItem(e.it.f, e)), Infinity) : [];
+    if(!L.length) return;
+    GZ.back = { y:window.scrollY, fid:'se|pat', fid2:'sel|all' };
+    GZ.y = null;
+    GZ.shown = Math.max(GZ.shown || 0, document.querySelectorAll('#gz-grid .gz-m').length);
+    gzRun(L.map(e=> e.it.f), L);
+  }
+  // ---- a card's words (gzCardWords for 'see') ----
+  // the letter: after your first try, or in a letter's own view (you pressed it)
+  function seShowL(T){ return !!T || (gzValidK(GH_UI.gzk)==='see' && seValidL(GH_UI.dil)!=='all'); }
+  function seCardWords(e){
+    const it = e.it, G = e.G, me = G.me==='b' ? 'b' : 'w', lab = ghClampLabel((Number(G.q) || 0) + 1, G.san || '', 0), T = seLast(it.f), F = seFacts(it);
+    const L = DI_L[F.L] && seShowL(T) ? F.L : '', sc = Array.isArray(it.sc) ? it.sc : [], a = diDec(sc[0]), z = diDec(sc[2]);
+    // before the first try the move alone: a score after it (a mate's above all) would say what is coming
+    const l1 = T ? lab+': '+ghbScoreText(a, me)+' \u2192 '+ghbScoreText(z, me) : 'You played '+lab, say1 = 'You played '+lab+(T ? ', '+gzSay(a, me)+' to '+gzSay(z, me) : '');
+    const site = G.site==='c' ? 'chess.com' : 'Lichess', sp = String(gaSpeedW(G.speed) || '').toLowerCase(), opp = G.opp || 'Anonymous';
+    const also = (Array.isArray(it.games) ? it.games.length : 1) - 1;
+    const l2 = ctRes(G.res)+' vs '+opp+(G.oppR!=null ? ' ('+G.oppR+')' : '')+' \u00b7 '+ctDay(G.at)+' \u00b7 '+site+(sp ? ' '+sp : '')+(also > 0 ? ' \u00b7 also in '+ghoN(also, 'other game') : '');
+    const bits = [L ? DI_L[L].name : GZ_KW.see], ph = { o:0, m:1, e:2 }[G.ph];
+    if(ph!=null) bits.push(CT_PHASES[ph]);
+    const say = GZ_KW.see+(L ? ', '+DI_L[L].name : '')+'. '+say1+'. '+ctRes(G.res)+' vs '+opp+', '+gzLongDay(G.at)+', '+site+(sp ? ' '+sp : '')+'.';
+    return { l1, l2, l3:bits.join(' \u00b7 '), tt:false, fact:'', say, di:L };
+  }
+  // ---- the same moment in two kinds: in one run a See it coming puzzle is never beside one that gives its answer away, or whose answer it
+  // gives away: the same game 2 plies or less apart (a reveal plays their real reply), or the same position before the move. The first in
+  // the run's order stays, the other waits for another run. Two puzzles of the older kinds: as before ----
+  function seF4(it){ return String((it.kind==='see' ? it.fen0 : it.fen) || '').split(' ').slice(0, 4).join(' '); }
+  function seTwin(a, b){
+    if(a.f===b.f || (a.kind!=='see' && b.kind!=='see')) return false;
+    if(seF4(a)===seF4(b)) return true;
+    const Y = Array.isArray(b.games) ? b.games : [];
+    return (Array.isArray(a.games) ? a.games : []).some(x=> Y.some(y=> String(x.id)===String(y.id) && Math.abs((Number(x.q) || 0) - (Number(y.q) || 0)) <= 2));
+  }
+  // the puzzles tried on a day (gzDay), any kind
+  function seDid(day){
+    const out = [];
+    GZ.A.forEach((A, f)=>{
+      if(!A || !Array.isArray(A.t) || !A.t.length || gzDay(A.t[A.t.length - 1][0])!==day) return;
+      const it = SE.P.get(f) || GZ.P.get(f) || DI.P.get(f) || WDP.P.get(f);
+      if(it) out.push(it);
+    });
+    return out;
+  }
+  // a run's entries, in order, up to max; day (Solve): one whose twin was tried that day waits too
+  function seApart(L, max, day){
+    if(!SE.P.size) return L.slice(0, max);
+    const out = [], did = day ? seDid(day) : [];
+    for(const e of L){
+      if(out.length >= max) break;
+      if(!out.some(x=> seTwin(x.it, e.it)) && !did.some(it=> seTwin(it, e.it))) out.push(e);
+    }
+    return out;
+  }
+  // ---- "Practice 40" beside a kind of Blunder Forensics' What fell: the puzzles made from the ?? that very row counts (the card's games, its
+  // window, its speed, its own name for what fell: a row never practices more than it counts, so a ?? the card hasn't named yet waits); a run
+  // of exactly that many, back to the card. None for Something else, none in Repertoire Lab ----
+  // the store is read by the Puzzles tab; the section asks for it once a visit and draws itself again when it is there (gaWyPz's way)
+  function sePracLoad(){
+    if(SE_ASK || (GZ_LOADED && !GZ_TR)) return;
+    SE_ASK = true;
+    GZ_TR = false; gzLoad();
+    let k = 0;
+    const w = ()=>{ if(GZ_LOADED){ if(gaOn() && bfOn()) gaSoon(); } else if(k++ < 50) setTimeout(w, 200); };
+    setTimeout(w, 0);
+  }
+  // what the links read, for the section's stamp (bfLive): the store there, what it holds, the letters' version
+  function sePracKey(){ return hrRl() || !GZ_LOADED || GZ_TR ? '' : GZ_FV+':'+SE.P.size+':'+SE_RV; }
+  function sePracOf(K){
+    const out = {}, at = new Map();
+    if(hrRl() || !GZ_LOADED || GZ_TR) return out;
+    if(!SE.P.size) return out;
+    K.items.forEach(x=> at.set(String(x.e.g.id)+'|'+x.p, x));
+    SE.P.forEach(it=>{
+      if(it.kind!=='see' || !Array.isArray(it.games)) return;
+      const G = it.games.find(y=> at.has(String(y.id)+'|'+((Number(y.q) || 0) + 1)));
+      if(!G) return;
+      const x = at.get(String(G.id)+'|'+(Number(G.q) + 1)), k = x.how ? x.how.k : '', e = { it, G, g:x.e.g, fid:'gz|'+it.f, at:Number(G.at) || 0, q:Number(G.q) || 0 };
+      if(k==='other' || BF_HK.indexOf(k) < 0) return;          // not named (yet), or something else
+      if(gzRunItem(it.f, e)) (out[k] = out[k] || []).push(e);
+    });
+    Object.keys(out).forEach(k=>{ out[k] = seApart(out[k].sort((a, b)=> (b.at - a.at) || (a.q - b.q)), Infinity); });      // (the number on the link is the run's)
+    return out;
+  }
+  // the link beside a row's own button (a button inside a button is not allowed); its column is kept in every row, so the numbers stay in line
+  function sePracAdd(it, k, L){
+    const n = L ? L.length : 0, w = BF_HOW[k] || '';
+    it.classList.add('is-pr');
+    if(!n){ it.appendChild(ghEl('span', 'ga-bffx')); return; }
+    const b = gaBtn('ct-l ga-bffx', 'Practice '+bfF(n), 'bfprac', 'bf|p|'+k);
+    b.dataset.val = k;
+    b.setAttribute('aria-label', 'Practice '+ghoN(n, 'puzzle')+': '+w.charAt(0).toLowerCase()+w.slice(1));
+    it.appendChild(b);
+  }
+  // pressed: due first (the most overdue first), then new, then the rest, the learned ones last; newest first in each
+  GA_ACTS.bfprac = (b)=>{
+    const K = GA.model && GA.model.bf, L = ((K && K.prac && K.prac[b.dataset.val]) || []).slice(), today = gzDay(ghoBriefNow());
+    if(!L.length || hrRl()) return;
+    const rk = (e)=>{ const A = GZ.A.get(e.it.f); return !A || !Array.isArray(A.t) || !A.t.length ? 1 : A.lv >= GZ_LEARNED ? 3 : A.due > 0 && A.due <= today ? 0 : 2; };
+    L.sort((x, y)=> (rk(x) - rk(y)) || (rk(x) ? 0 : GZ.A.get(x.it.f).due - GZ.A.get(y.it.f).due) || (y.at - x.at) || (x.q - y.q));
+    GA.back = { y:window.scrollY, fid:b.dataset.fid };
+    GA.y = null;
+    spPlayQueue(L.map(e=> e.it.f), 0, GZ_KW.see, { home:'ga', to:'Blunder Forensics', kind:'game', n0:L.length, first:new Map(), again:0, ents:new Map(L.map(e=> [e.it.f, e])) });
+  };
   /* ---- Find the plan (2026-12-01; the Weakness Detector's exercise, ~/weakness-work/DESIGN.md section 7, the user's shape A): a kind
      of Puzzles from your games of its own, 'plan', beside the others in Game History -> Puzzles. Its positions are your quiet misses:
      the moments the Weakness Detector's rules (wdRules) sort into one of the five ideas, read from the reviews that keep the engine's
@@ -60300,9 +60609,6 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      Lichess and no study written. A round (roundPz) carries: step (1 or 2), seHit (their reply once it is on the board: its squares,
      name, letter, words, what it hits), seLit (the better move's squares), seMsg and seBad (the words of the moment), seMiss (the step
      of the first miss), seNext (View the solution's next step) ---- */
-  var SE = { P:new Map(), G:new Map() };          // SEE-STUB (A: the store)
-  function seFacts(it){ const x = Array.isArray(it.lx) ? it.lx : []; return { L:String(x[1] || ''), mech:String(x[2] || '') }; }          // SEE-STUB (A: the letter of their reply)
-  GZ_KW.see = 'See it coming';          // SEE-STUB (C: the kind's name)
   // every word of this board, in one place (DESIGN.md has the final ones; better, shown, instead, deep, none and off are not in it)
   var SE_BW = {
     t1:'Play their reply', t2:'Your move', found:'That\u2019s it', shown:'Their reply', better:'A better move',
@@ -87635,7 +87941,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       'ga-ou':[['.ga-say, .ga-num', /^(Your usual: |Below: |A loss before )/]],
       'ga-mate':[['.ga-num, .ga-mb', /^(Forced mates: |Found: |Missed: )/], ['.ga-mopp', /^(Mates against you: |Forced mates: )/]],
       'gz-list':[['.gz-m.is-job, .gz-m.is-win, #gz-show :is([data-val="job"], [data-val="win"])', /^(Found in: |Every Finish the job|Winning = )/], ['.gz-m.is-mate, #gz-show [data-val="mate"]', /^(Found in: |Every Finish the job|Mates in 1: )/],
-        ['.gz-m.is-king, #gz-show [data-val="king"]', /^(Find the king move: |Each checked by |Right: |At most )/], ['.gz-m.is-punish, #gz-show [data-val="punish"]', /^(Punish it: |Each checked by |Right: |At most )/]]
+        ['.gz-m.is-king, #gz-show [data-val="king"]', /^(Find the king move: |Each checked by |Right: |At most )/], ['.gz-m.is-punish, #gz-show [data-val="punish"]', /^(Punish it: |Each checked by |Right: |At most )/],
+        ['.gz-m.is-see, #gz-show [data-val="see"]', /^(See it coming: |Two steps: )/]]
     };
     const get = ()=>{ try{ return localStorage.getItem(KEY)==='1'; }catch(e){ return false; } }, put = (v)=>{ try{ localStorage.setItem(KEY, v ? '1' : '0'); }catch(e){} };
     const SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 10.5v7.2M9.6 10.5H12M9.4 17.7h5.2"/><circle cx="12" cy="6.1" r=".9" fill="currentColor" stroke-width="1.1"/></svg>';
