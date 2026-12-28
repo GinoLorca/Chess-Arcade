@@ -112,8 +112,10 @@
         const pl = ghEl('p', 'ga-recp'), two = K.pf.length > 1, sw = (s)=> s==='cc' ? 'chess.com' : 'Lichess';
         pl.appendChild(document.createTextNode('Played at '));
         K.pf.forEach((f, i)=>{ if(i) pl.appendChild(document.createTextNode(' \u00b7 '));
-          pl.appendChild(ghEl('b', '', String(f.r)));
-          pl.appendChild(document.createTextNode(' Elo'+(two ? ' on '+sw(f.site) : ''))); });
+          const s = ghEl('span', 'ga-recpp');          // one site's words stay together when a phone wraps the line
+          s.appendChild(ghEl('b', '', String(f.r)));
+          s.appendChild(document.createTextNode(' Elo'+(two ? ' on '+sw(f.site) : '')));
+          pl.appendChild(s); });
         pl.title = K.pf.map(f=> 'Your performance rating in '+ghoN(f.n, 'rated game')+(two ? ' on '+sw(f.site) : '')+': '+f.r).join('; ');
         n.appendChild(pl);
       }
