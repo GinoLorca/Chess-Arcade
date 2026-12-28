@@ -195,6 +195,7 @@
     if(id){ hvClampOnto(S, gnClampList(A), gnClampSqList(A), gnClampOList(A)); hvTacOnto(S, gnTacList(A)); (S.tree || S).zKept = A && Array.isArray(A.z) ? A.z : []; }      // the record's tactics (and its z), exactly
     if(A) hvAnnMerge(A, false);
     if(id) dzSilverTags(S, A);          // Larry-Duet's words added into your analysis: silver (2026-11-25)
+    S.annOwn = id ? hvAnnText(false) : '';          // the record as this tree writes it, whatever its order there: still the same, nothing was changed here (hvAnnSave, 2026-12-28)
   }
   function hvAnnSoon(){ clearTimeout(hvAnnTimer); hvAnnTimer = setTimeout(hvAnnSave, 700); }
   function hvAnnSave(){
@@ -209,6 +210,9 @@
     if(S.dzGone) t = dzStripGone(t, S.dzGone);          // (Larry-Duet's marks gave way on this board: never saved back from it)
     // too much to keep (10,000): Larry-Duet's marks give way first, never the room of yours (2026-11-26); then the arrows
     const full = t;
+    // nothing changed here since the game opened or was last saved (S.annOwn): nothing to save, also when the record has it in another
+    // order than the tree writes it. The record moved on meanwhile (another device's version): the game opens again on it (2026-12-28)
+    if(full===S.annOwn){ if(hvTacStale()) hvAnnRefreshSoon(S); return; }
     if(t.length > GN_MAX){ const g = dzGiveWay(t); if(g){ t = g; gave = dzGoneOf(full); } }
     if(t.length > GN_MAX){ let a = hvAnnText(true); if(S.dzGone) a = dzStripGone(a, S.dzGone); const g = dzGiveWay(a); t = g || a; if(g && !gave) gave = dzGoneOf(full); }
     if(t.length > GN_MAX || t===(S.annText || '') || ((S.annText || '').indexOf('"d":{') >= 0 && dzSame(t, S.annText))) return;          // (the same, in the tree's order)
@@ -218,7 +222,7 @@
     // with it. Else the board's waits as this device's version beside the record (hvAnnHold), and the game opens again on the record.
     const cur = gnNoteText(id);
     if(cur!==(S.annText || '')){
-      if(t===cur || dzSame(t, cur)){ S.annText = cur; if(S.tree) S.tree.rec = cur; return; }
+      if(t===cur || dzSame(t, cur)){ S.annText = cur; if(S.tree) S.tree.rec = cur; S.annOwn = hvAnnText(false); return; }
       const W = dzOn() ? dzPureOf(cur) : null, j = W && W.d.h0===gnFnv(S.annText || '') ? dzReplay(W, t, id.slice(3)) : null;
       if(j===false){}          // (no room for both: the board's own, made on that same text; Larry-Duet's off it)
       else if(!j){ hvAnnHold(S, id); return; }
@@ -228,6 +232,7 @@
     S.annD = null;
     S.annText = gnNoteText(id);
     if(S.tree) S.tree.rec = S.annText;
+    S.annOwn = hvAnnText(false);
     dzSilverAgain(S);          // (your first mark on a game Larry-Duet annotated: its comments silver from now on)
     if(gave) dzGaveWay(S, gave);
     if(again) dzReopen(S);
@@ -235,8 +240,9 @@
   // The tree is from before another device's version (the Capture Calculator was on when it came) and an edit was made on
   // it since (a comment written as it ended, review 2026-11-19): what's new is held as this device's own in the
   // other-version notice (Add them to these / Keep only these), as hvCalcStale does, and the game opens again on the
-  // record as soon as nothing is open (hvAnnRefresh)
-  function hvAnnHold(S, id){
+  // record as soon as nothing is open (hvAnnRefresh), also with nothing new to hold (a comment emptied: 2026-12-28)
+  function hvAnnHold(S, id){ hvAnnAside(S, id); hvAnnRefreshSoon(S); }
+  function hvAnnAside(S, id){          // what's new, into the notice
     let t = hvAnnText(false);
     const n = GN.notes[id];
     if(t===(S.annHeld || '')) return;
@@ -251,7 +257,6 @@
       if(!A || typeof A!=='object' || t.length > GN_MAX){ hvSay(!A || typeof A!=='object' ? 'That edit could not be kept: the other version waiting on this game could not be read.' : 'That edit could not be kept: with the other version waiting on this game, its analysis would pass 10,000 characters.'); t = ''; }
     }
     if(n && t && t!==n.text && !(n.conflict && n.conflict.text===t)){ n.conflict = { text:t, at:Date.now(), mine:true, lost:!X || !!X.lost }; gnPersist(); }
-    setTimeout(()=>{ try{ if(HV_STATE===S) hvAnnRefresh(); }catch(e){} }, 0);
   }
   // Another device's analysis arrived (a sync, another tab): the game opens again with it, at
   // the same move of the game. An edit of this device's still waiting to be saved goes first.
@@ -271,6 +276,7 @@
     HV_TREES.delete(String(S.game.id));
     hvOpen(S.game, S.username, { at:{ ply:n ? n.ply : 0 }, flip:S.flipped });
   }
+  function hvAnnRefreshSoon(S){ setTimeout(()=>{ try{ if(HV_STATE===S) hvAnnRefresh(); }catch(e){} }, 0); }      // (after what is closing now)
   // another device's different version of this game's analysis: add it to this one, or not. Added, in its place
   // what of it didn't fit (S.annNote) until OK (2026-11-02)
   function hvAnnConflictRow(){
@@ -435,7 +441,10 @@
       if(keep) hvComSet(node, v, on);
     };
     const outside = (e)=>{ if(!el.contains(e.target)) done(true); };
-    hvMenu = { el, node, opener:cell, outside, kind:'com' };
+    // another device's version came while it was open (hvAnnRefresh waited for it): however it closes, what is new here is kept and
+    // the game opens again on that version (hvAnnSave, 2026-12-28)
+    const after = ()=> setTimeout(()=>{ try{ if(HV_STATE===S && hvTacStale()) hvAnnSave(); }catch(e){} }, 0);
+    hvMenu = { el, node, opener:cell, outside, kind:'com', onClose:after };
     setTimeout(()=>{ if(hvMenu && hvMenu.el===el) document.addEventListener('pointerdown', outside, true); }, 0);
     save.addEventListener('click', ()=> done(true));
     cancel.addEventListener('click', ()=> done(false));
