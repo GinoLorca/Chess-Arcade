@@ -193,6 +193,9 @@
   // the swap-off there (it takes first) 0 or better for its side: no fact for it; a. one worth more than the piece that moved:
   // "the c6-knight is now hit by the d5-pawn" (no counts, no guard); c. one hit more times than guarded whose swap-off (the
   // cheapest hitter first) loses material for the mover: ", but taking it now loses material" after the counts. None left: no fact
+  // (2026-12-28) a knight, bishop, rook or queen that lands right in front of an isolated pawn of the other side blocks it: that
+  // comes first, with its guards ("23.Nbd4 blocks the d5-pawn and is guarded 4 times (...)"), in place of the file. Of the units it hits
+  // only what the block itself wins stays: one hit more often than guarded, or a bigger one while nothing may take the blocker
   function plFacts(fen, uci, q){
     let st = null, x = null;
     try{ st = hvStateFromFen(fen); x = pzApplyUCI(st, String(uci)); }catch(e){ return ''; }
@@ -232,7 +235,15 @@
     }
     U.sort((a, b)=> b.v - a.v || a.X - b.X);
     const n = (k)=> k===1 ? 'once' : k===2 ? 'twice' : k+' times';
-    const facts = U.slice(0, 2).map(u=> 'the '+idxToAlg(u.X)+'-'+PL_UNIT[u.t]+' is now hit '+(u.v > mvV ? 'by '+mvN :          // a: worth more than the piece that moved
+    const them = opp(me), aw = me==='w' ? 1 : -1, [tr, tc] = idxRC(mv.to), theirP = (r, c)=>{ const p = pzOnBoard(r, c) ? A.board[rcIdx(r, c)] : null; return !!p && p.type==='p' && p.color===them; };
+    let block = '';
+    if(A.board[mv.to].type!=='p' && A.board[mv.to].type!=='k' && theirP(tr + aw, tc) && ![0, 1, 2, 3, 4, 5, 6, 7].some(r=> theirP(r, tc - 1) || theirP(r, tc + 1))){
+      const B = A.board.slice(); B[mv.to] = { type:'p', color:them };          // who may take back there: my units that could take a pawn on that square
+      const g = ord(B, takers(pzAllLegalMoves({ board:B, turn:me, castling:N.castling, epSquare:null }), mv.to));
+      block = ' blocks the '+idxToAlg(rcIdx(tr + aw, tc))+'-pawn and is '+(g.length ? 'guarded '+n(g.length)+' ('+g.map(i=> nm(B, i)).join(', ')+')' : 'not guarded');
+    }
+    const free = !takers(AL, mv.to).length;
+    const facts = U.filter(u=> !block || (u.v > mvV ? free : u.hit.length > u.guard.length && !u.lose)).slice(0, 2).map(u=> 'the '+idxToAlg(u.X)+'-'+PL_UNIT[u.t]+' is now hit '+(u.v > mvV ? 'by '+mvN :          // a: worth more than the piece that moved
       n(u.hit.length)+' ('+u.hit.join(', ')+') and '+(u.guard.length ? 'guarded '+n(u.guard.length)+' ('+u.guard.join(', ')+')' : 'not guarded')+
       (u.lose ? ', but taking it now loses material' : '')));
     let file = '';
@@ -243,6 +254,7 @@
       file = !mine && !theirs ? 'open' : !mine ? 'half-open' : '';
     }
     const name = wdMoveName((Number(q) || 0) + 1, pzMoveToSAN(st, mv, A));
+    if(block) return name+block+(facts.length ? ': '+facts.join('; ') : '')+'.';
     if(file) return name+' takes the '+file+' '+'abcdefgh'.charAt(fc)+'-file'+(facts.length ? ': '+facts.join('; ') : '')+'.';
     return facts.length ? name+': '+facts.join('; ')+'.' : '';
   }
