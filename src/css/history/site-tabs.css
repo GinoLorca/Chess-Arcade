@@ -1,0 +1,140 @@
+  /* ---- Game History: All | Lichess | Chess.com (chesscom SPEC B). Underline tabs across the
+     panel are the top-level split (Games | Openings stays the small switch in the head); then
+     chess.com's loading line, the one-line offer in All, the Chess.com tab's setup card, a row's
+     site mark in All (words, not color), the All Openings view's per-site Perf. cell. Tokens only:
+     text in --ink / --ink-soft, the active tab underlined in --ink (brass was 2.6:1 on Felt light). ---- */
+  .gh-sites{ display:flex; align-items:flex-end; gap:2px; margin-top:-6px; border-bottom:1px solid var(--line); }
+  .gh-site-tab{
+    display:inline-flex; align-items:baseline; justify-content:center; gap:6px; margin:0 0 -1px; padding:8px 14px 7px; cursor:pointer;
+    background:none; border:none; border-bottom:2px solid transparent; border-radius:0; box-shadow:none;
+    font:inherit; font-size:13px; font-weight:600; line-height:1.2; color:var(--ink-soft); white-space:nowrap;
+  }
+  .gh-site-tab[aria-selected="true"]{ color:var(--ink); border-bottom-color:var(--ink); }
+  @media (hover:hover){ .gh-site-tab:hover{ color:var(--ink); } }
+  .gh-site-tab:focus-visible{ outline:2px solid var(--focus); outline-offset:-2px; }
+  .gh-site-n{ font-family:"JetBrains Mono",monospace; font-size:12px; font-weight:600; font-variant-numeric:tabular-nums; color:var(--ink-soft); }
+  .gh-site-n:empty{ display:none; }
+  .cc-link, .cc-progress-retry{ color:var(--ink); }
+  .cc-link{ text-transform:none; letter-spacing:0; font-size:12.5px; line-height:1.4; text-align:left; }
+  .cc-progress, .cc-offer{ display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 14px; margin-top:-6px; font-size:12.5px; line-height:1.45; color:var(--ink); }
+  .cc-progress.is-error{ border-left:3px solid var(--bad); padding-left:8px; }
+  .cc-progress-t{ min-width:0; overflow-wrap:anywhere; }
+  .cc-progress-bar{ display:block; flex:1 1 100%; height:3px; border-radius:2px; background:var(--surface-2); overflow:hidden; }
+  .cc-progress-fill{ display:block; height:100%; width:0; background:var(--ink); transition:width .3s ease; }
+  @media (prefers-reduced-motion:reduce){ .cc-progress-fill{ transition:none; } }
+  .cc-offer-msg{ flex:1 1 100%; min-width:0; overflow-wrap:anywhere; }
+  .cc-offer-msg:empty, .cc-setup-msg:empty, .cc-setup-notes:empty{ display:none; }
+  .cc-offer-msg.is-error, .cc-setup-msg.is-error{ border-left:3px solid var(--bad); padding-left:8px; }
+  .cc-setup{
+    display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:12px 14px;
+    background:var(--surface); color:var(--ink); border:1px solid var(--line); border-left:3px solid var(--brass-soft); border-radius:8px;
+  }
+  .cc-setup-h{ margin:0; font-size:16px; font-weight:800; line-height:1.25; color:var(--ink); }
+  .cc-setup-p, .cc-setup-msg, .cc-setup-notes{ margin:0; font-size:13px; line-height:1.45; color:var(--ink); overflow-wrap:anywhere; }
+  .cc-setup-notes{ color:var(--ink-soft); }
+  .cc-setup-acts{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
+  .cc-setup-acts .btn{ padding:8px 14px; font-size:13px; }
+  .cc-setup [aria-disabled="true"], .cc-offer [aria-disabled="true"]{ opacity:.7; cursor:progress; text-decoration:none; }
+  .gh-dsite{ display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
+  .gh-site{
+    display:inline-block; padding:0 5px; border:1px solid var(--line); border-radius:3px; background:transparent;
+    font-size:11px; font-weight:600; line-height:16px; color:var(--ink-soft); white-space:nowrap;
+  }
+  :root[data-skin="bauhaus"] .gh-site, :root[data-skin="bauhaus"] .cc-setup{ border-radius:0; }
+  .gho-ps{ display:block; white-space:nowrap; font-size:11.5px; line-height:1.3; }
+  .gho-ps-k{ font-family:"Libre Franklin",system-ui,-apple-system,sans-serif; color:var(--ink-soft); }      /* the skin's text face, not the numbers' mono */
+  :root[data-skin="bauhaus"] .gho-ps-k{ font-family:"Jost","Libre Franklin",system-ui,sans-serif; }
+  :root[data-skin="chessbook"] .gho-ps-k{ font-family:"EB Garamond","Libre Franklin",Georgia,serif; }
+  :root[data-skin="uptown"] .gho-ps-k{ font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; }
+  #gho.is-all .gho-row{ grid-template-columns:minmax(0,1fr) 62px 118px 44px 104px 50px 96px 42px 70px 50px; }
+  #gho.is-all.is-lichess .gho-row{ grid-template-columns:minmax(0,1fr) 62px 118px 44px 104px 42px 70px 50px; }
+  @media (max-width:959px){
+    #gho.is-all .gho-row{ grid-template-columns:minmax(0,1fr) 48px 100px 92px 40px 86px 72px; }
+    #gho.is-all.is-lichess .gho-row{ grid-template-columns:minmax(0,1fr) 48px 100px 92px 72px; }
+  }
+  @media (max-width:679px){
+    #gho.is-all .gho-row, #gho.is-all.is-lichess .gho-row{ grid-template-columns:repeat(3, minmax(0,1fr)); }
+  }
+  @media (max-width:379px){
+    /* a narrow phone: All's Perf. lines ("Chess.com 1551", "Chess.com <100") stay on one line, so that column takes the room
+       Win / Last and Acc. / Prep don't need (equal thirds ran them into Acc. at 320-370 px: verify3 V3-2) */
+    #gho.is-all .gho-row, #gho.is-all.is-lichess .gho-row{ grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr) minmax(0,.85fr); }
+    /* a row nested three deep in the repertoire tree is still too narrow at 320 px: there the site word goes above its value */
+    #gho.is-all .gho-ps{ white-space:normal; }
+  }
+  @media (max-width:640px){
+    /* phones: the site tabs right under the title, above Games | Openings (the top-level split
+       first); the head's two parts join the panel's column for that. ghHeadOrder also moves the
+       switch after the tabs in the DOM here, so the keyboard meets them in this order too */
+    #view-history .history-head{ display:contents; }
+    #view-history .history-head > div:first-child{ order:-3; flex:none; }
+    #view-history .gh-sites{ order:-2; }
+    #view-history .gh-view{ order:-1; }
+    #view-history .gh-panel > .gh-view{ width:100%; }
+    #view-history .gh-panel > .gh-view .toggle{ flex:1 1 0; }
+    /* three equal tabs; the count under the name, so "Chess.com 2,214" fits a third of 320 px */
+    .gh-sites{ gap:0; align-items:stretch; }
+    .gh-site-tab{ flex:1 1 0; min-width:0; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:6px 4px 5px; }
+    .gh-site-n{ font-size:11px; line-height:1.2; }
+    .gh-dsite{ flex-direction:row; align-items:baseline; gap:8px; }
+  }
+  @media (pointer:coarse){
+    .gh-site-tab{ min-height:44px; align-items:center; }
+    .cc-link, .cc-progress-retry, .cc-setup-acts .btn{ min-height:44px; }
+  }
+  /* The note editor (#gn-overlay) and the review's Notes field. */
+  .gn-card{ max-width:640px; }
+  .gn-head-actions{ display:flex; align-items:center; gap:10px; }
+  .gn-done{ padding:8px 18px; font-size:13.5px; }
+  .gn-sum{ font-family:"JetBrains Mono",monospace; font-size:12.5px; color:var(--ink-soft); overflow-wrap:anywhere; }
+  .gn-ta{ font-family:inherit; font-size:15px; font-weight:400; line-height:1.5; resize:vertical; }
+  @media (pointer:coarse){ .gn-ta{ font-size:16px; } }   /* after the 15px: iOS zooms into anything smaller */
+  .gn-text{ min-height:300px; }
+  .hv-note{ min-height:96px; }
+  .gn-status{ min-height:1.3em; font-size:12.5px; color:var(--ink-soft); }
+  .gn-status .btn-link{ margin-left:4px; }
+  .gn-conflict{ display:flex; flex-direction:column; gap:8px; padding:10px 12px; background:var(--surface-2); border:1px solid var(--line); border-radius:8px; }
+  :root[data-skin="bauhaus"] .gn-conflict{ border-radius:0; }
+  .gn-conflict-msg{ font-size:13px; font-weight:700; color:var(--ink); }
+  .gn-conflict-text{
+    font-size:12.5px; color:var(--ink); white-space:pre-wrap; overflow-wrap:anywhere;
+    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .gn-conflict .btn{ padding:7px 12px; font-size:13px; }
+  .gn-foot .btn{ padding:8px 14px; font-size:13px; }
+  #gn-overlay{ z-index:56; }
+  #gn-overlay.active .gn-card{ animation:gn-card-in .16s ease-out; }
+  @keyframes gn-card-in{ from{ opacity:0; transform:scale(.98); } to{ opacity:1; transform:none; } }
+  @media (prefers-reduced-motion:reduce){ #gn-overlay.active .gn-card, .gh-fpanel.open{ animation:none; } }
+  @media (max-width:640px){
+    #gn-overlay{ padding:0; align-items:stretch; }
+    #gn-overlay .gn-card{ max-width:none; max-height:none; height:auto; border-radius:0; overflow-y:auto; padding:16px; gap:12px; }   /* stretched to the overlay: the whole screen */
+    #gn-overlay .gn-text{ flex:1 1 auto; min-height:160px; resize:none; }
+  }
+  .eyebrow{
+    font-family:"JetBrains Mono",monospace;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--brass-text);
+  }
+  h1.title{
+    font-family:"Big Shoulders Display",system-ui,sans-serif;
+    font-weight:800;
+    font-size:clamp(30px,5vw,44px);
+    letter-spacing:.01em;
+    text-transform:uppercase;
+    margin:0;
+    line-height:.95;
+    text-wrap:balance;
+  }
+  .subtitle{
+    color:var(--ink-soft);
+    font-size:14.5px;
+    max-width:60ch;
+  }
+
+  .view{display:none;}
+  .view.active{display:flex; flex-direction:column; gap:18px;}
+

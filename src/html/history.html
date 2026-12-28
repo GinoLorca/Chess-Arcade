@@ -1,0 +1,482 @@
+  <!-- ============ GAME HISTORY ============ -->
+  <!-- Rows: thumb | game | opening | time control | date | note button.
+       Filters: one DOM for every size (a "Filters" disclosure on a phone,
+       a wrapping bar on wider screens); see GAME HISTORY in the script. -->
+  <section class="view" id="view-history">
+    <button class="back-link" data-nav="menu">&larr; All drills</button>
+    <div class="panel gh-panel">
+      <div class="history-head">
+        <div>
+          <div class="eyebrow">Chess Arcade</div>
+          <h1 class="title" style="font-size:26px;">Game History</h1>
+          <div class="subtitle" id="history-subtitle">Connect your Lichess account in Settings to see your games.</div>
+        </div>
+        <div class="toggle-row gh-seg gh-view" id="gh-view" role="group" aria-label="Show"><button type="button" class="toggle active" data-val="games" aria-pressed="true">Games</button><button type="button" class="toggle" data-val="openings" aria-pressed="false">Openings</button><button type="button" class="toggle" data-val="positions" aria-pressed="false">Positions</button><button type="button" class="toggle" data-val="clamp" aria-pressed="false">CLAMP</button><button type="button" class="toggle" data-val="tactics" aria-pressed="false">Tactics</button><button type="button" class="toggle" data-val="analytics" aria-pressed="false">Analytics</button><button type="button" class="toggle" data-val="puzzles" aria-pressed="false">Puzzles</button></div>
+      </div>
+      <div class="gh-sites" id="gh-site" role="tablist" aria-label="Games from">
+        <button type="button" role="tab" id="gh-site-all" class="gh-site-tab" data-site="all" aria-selected="true" aria-controls="history-list gho ct tt ga gz cc-setup">All <span class="gh-site-n"></span></button>
+        <button type="button" role="tab" id="gh-site-lichess" class="gh-site-tab" data-site="lichess" aria-selected="false" tabindex="-1" aria-controls="history-list gho ct tt ga gz cc-setup">Lichess <span class="gh-site-n"></span></button>
+        <button type="button" role="tab" id="gh-site-chesscom" class="gh-site-tab" data-site="chesscom" aria-selected="false" tabindex="-1" aria-controls="history-list gho ct tt ga gz cc-setup">Chess.com <span class="gh-site-n"></span></button>
+      </div>
+      <div class="gh-sub" id="gh-sub" role="group" aria-label="Games: what to show"><button type="button" class="gh-sub-b is-on" data-val="games" aria-pressed="true">All games</button><button type="button" class="gh-sub-b" data-val="groups" aria-pressed="false">Groups</button><button type="button" class="gh-sub-b" data-val="favorites" aria-pressed="false">Favorites</button></div>
+      <div class="gh-sub" id="gho-sub" role="group" aria-label="Openings: what to show" hidden><button type="button" class="gh-sub-b is-on" data-val="overview" aria-pressed="true">Overview</button><button type="button" class="gh-sub-b" data-val="variations" aria-pressed="false">Variations</button></div>
+      <div class="gh-sub" id="ghp-sub" role="group" aria-label="Positions: what to show" hidden><button type="button" class="gh-sub-b is-on" data-val="structures" aria-pressed="true">Pawn structures</button><button type="button" class="gh-sub-b" data-val="find" aria-pressed="false">Find a position</button></div>
+      <div class="gh-sub" id="ga-sub" role="group" aria-label="Analytics: what to show" hidden><button type="button" class="gh-sub-b is-on" data-val="overview" aria-pressed="true">Overview</button><button type="button" class="gh-sub-b" data-val="blunders" aria-pressed="false">Blunder Forensics</button></div>
+      <div class="cc-progress" id="cc-progress" hidden>
+        <span class="cc-progress-t" id="cc-progress-t" aria-hidden="true"></span>
+        <button type="button" class="btn-link cc-progress-retry" id="cc-progress-retry" hidden>Try again</button>
+        <span class="cc-progress-bar" id="cc-progress-bar" aria-hidden="true" hidden><span class="cc-progress-fill" id="cc-progress-fill"></span></span>
+      </div>
+      <span class="ph-sr" id="cc-progress-sr" role="status" aria-live="polite"></span>
+      <div class="cc-offer" id="cc-offer" hidden>
+        <span class="cc-offer-t">Add your chess.com games:</span>
+        <button type="button" class="btn-link cc-link" id="cc-offer-li">Show chess.com games</button>
+        <button type="button" class="btn-link cc-link" id="cc-offer-other">Use another name</button>
+        <button type="button" class="btn-link cc-link" id="cc-offer-add">Add your chess.com username</button>
+        <button type="button" class="btn-link cc-link" id="cc-offer-hide">Not now</button>
+        <span class="cc-offer-msg" id="cc-offer-msg" role="status" aria-live="polite"></span>
+      </div>
+      <div class="cc-setup" id="cc-setup" role="tabpanel" aria-labelledby="gh-site-chesscom" hidden>
+        <h2 class="cc-setup-h" id="cc-setup-h">Add your chess.com games</h2>
+        <p class="cc-setup-p" id="cc-setup-p">See your public chess.com games here, and with your Lichess games in All. No sign-in needed.</p>
+        <div class="cc-setup-acts" id="cc-setup-acts">
+          <button type="button" class="btn btn-ghost" id="cc-use-li">Show chess.com games</button>
+          <button type="button" class="btn-link cc-link" id="cc-other">Use another name</button>
+          <button type="button" class="btn btn-ghost" id="cc-add">Add your chess.com username</button>
+        </div>
+        <div class="cc-setup-msg" id="cc-setup-msg" role="status" aria-live="polite"></div>
+        <div class="cc-setup-notes" id="cc-setup-notes"></div>
+      </div>
+      <div class="saved-sync gn-warn" id="gn-warn" data-state="error" role="status" style="display:none;">
+        <span class="saved-sync-dot" aria-hidden="true"></span>
+        <span class="saved-sync-text" id="gn-warn-text"></span>
+      </div>
+      <div class="gh-filters">
+        <div class="gh-fbar">
+          <button type="button" class="btn btn-ghost gh-filter-toggle" id="gh-filter-toggle" aria-expanded="false" aria-controls="gh-fpanel">Filters<span class="gh-badge" id="gh-filter-badge" hidden></span></button>
+          <div class="gh-count" id="gh-count" aria-live="polite"></div>
+          <div class="toggle-row gh-seg gh-bv" id="gh-bv" role="group" aria-label="Show the games as"><button type="button" class="toggle" data-v="list" aria-pressed="true">List</button><button type="button" class="toggle" data-v="boards" aria-pressed="false">Boards</button></div>
+          <button type="button" class="toggle gh-chip gh-rep-chip" id="gh-rep-chip" hidden></button>
+          <button type="button" class="toggle gh-chip gh-rep-chip gh-ck-chip" id="gh-ck-chip" hidden></button>
+          <span class="ct-chip is-b gh-ga-chip" id="gh-ga-chip" hidden><button type="button" class="gh-ga-l" id="gh-ga-l">From Analytics</button><button type="button" class="gh-rep-x gh-ga-x" id="gh-ga-x" aria-label="Remove the filter">&times;</button></span>
+          <button type="button" class="btn-link gh-clear" id="gh-clear" hidden>Clear filters</button>
+        </div>
+        <div class="gh-fpanel" id="gh-fpanel">
+          <div class="gh-fprimary">
+            <div class="gh-combo" id="gh-opening-wrap">
+              <input type="text" class="text-input gh-combo-input" id="gh-opening" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gh-opening-list" aria-label="Opening" placeholder="Any opening" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40">
+              <button type="button" class="gh-combo-clear" aria-label="Clear the opening filter" hidden>&times;</button>
+              <div class="gh-combo-list" id="gh-opening-list" role="listbox" aria-label="Openings" hidden></div>
+            </div>
+            <div class="toggle-row gh-seg" id="gh-color" role="group" aria-label="Color">
+              <button type="button" class="toggle active" data-val="" aria-pressed="true">Both colors</button>
+              <button type="button" class="toggle" data-val="white" aria-pressed="false">White</button>
+              <button type="button" class="toggle" data-val="black" aria-pressed="false">Black</button>
+            </div>
+            <select class="select-input" id="history-result-filter" aria-label="Result">
+              <option value="">All results</option>
+              <option value="win">Wins</option>
+              <option value="loss">Losses</option>
+              <option value="draw">Draws</option>
+            </select>
+            <select class="select-input" id="history-speed-filter" aria-label="Speed">
+              <option value="">All speeds</option>
+              <option value="ultraBullet">UltraBullet</option>
+              <option value="bullet">Bullet</option>
+              <option value="blitz">Blitz</option>
+              <option value="rapid">Rapid</option>
+              <option value="classical">Classical</option>
+              <option value="correspondence">Correspondence</option>
+            </select>
+            <select class="select-input" id="gh-tc" aria-label="Time control">
+              <option value="">All time controls</option>
+            </select>
+            <button type="button" class="toggle gh-chip" id="gh-notes" aria-pressed="false">Has notes</button>
+            <!-- Favorites (fv*, 2026-12-06): the games you starred -->
+            <button type="button" class="toggle gh-chip gh-fav-chip" id="gh-fav" aria-pressed="false"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.2l2.66 5.39 5.95.87-4.31 4.2 1.02 5.92L12 16.78l-5.32 2.8 1.02-5.92-4.31-4.2 5.95-.87z"/></svg>Favorites</button>
+          </div>
+          <button type="button" class="btn-link gh-more-toggle" id="gh-more-toggle" aria-expanded="false" aria-controls="gh-fmore">More filters<span class="gh-badge" id="gh-more-badge" hidden></span></button>
+          <div class="gh-fmore" id="gh-fmore">
+            <div class="toggle-row gh-seg" id="gh-rated" role="group" aria-label="Rated or casual">
+              <button type="button" class="toggle active" data-val="" aria-pressed="true">Rated and casual</button>
+              <button type="button" class="toggle" data-val="rated" aria-pressed="false">Rated</button>
+              <button type="button" class="toggle" data-val="casual" aria-pressed="false">Casual</button>
+            </div>
+            <select class="select-input" id="gh-gap" aria-label="Rating gap">
+              <option value="">Any rating gap</option>
+              <option value="higher">Rated 100+ above me</option>
+              <option value="even">Within 100</option>
+              <option value="lower">Rated 100+ below me</option>
+            </select>
+            <select class="select-input" id="gh-end" aria-label="Ending">
+              <option value="">Any ending</option>
+              <option value="mate">Checkmate</option>
+              <option value="resign">Resignation</option>
+              <option value="time">Out of time</option>
+              <option value="draw">Draw</option>
+              <option value="other">Other endings</option>
+            </select>
+            <select class="select-input" id="gh-oj" aria-label="The opening's job">
+              <option value="">Opening&#8217;s job: any</option>
+              <option value="done">Opening did its job</option>
+              <option value="not">Opening didn&#8217;t do its job</option>
+              <option value="lost">Did its job, then lost</option>
+              <option value="away">Did its job, didn&#8217;t win</option>
+              <option value="open">Over before a middlegame</option>
+              <option value="below">Below your usual</option>
+            </select>
+            <select class="select-input" id="gh-eg" aria-label="Endgame">
+              <option value="">Endgame: any</option>
+              <option value="yes">Reached an endgame</option>
+              <option value="no">No endgame</option>
+              <optgroup label="When it began">
+                <option value="ahead">Ahead by 1.5 or more</option>
+                <option value="level">Level, within 1.5</option>
+                <option value="behind">Behind by 1.5 or more</option>
+                <option value="levelq">Level, queens on</option>
+                <option value="levelo">Level, queens off</option>
+              </optgroup>
+              <optgroup label="Reached a">
+                <option value="rook">Rook endgame</option>
+                <option value="pawn">Pawn endgame</option>
+                <option value="queen">Queen endgame</option>
+                <option value="knight">Knight endgame</option>
+                <option value="bishopOpp">Opposite-colored bishops</option>
+                <option value="bishopSame">Same-colored bishops</option>
+                <option value="bishopKnight">Bishop vs knight</option>
+                <option value="minor">Minor pieces</option>
+                <option value="rookMinor">Rook and minor pieces</option>
+                <option value="queenMix">Queen and other pieces</option>
+                <option value="uneven">Uneven pieces</option>
+              </optgroup>
+            </select>
+            <select class="select-input" id="gh-len" aria-label="Length">
+              <option value="">Any length</option>
+              <option value="short">Up to 25 moves</option>
+              <option value="medium">26 to 50 moves</option>
+              <option value="long">51+ moves</option>
+            </select>
+            <select class="select-input" id="gh-date" aria-label="Date">
+              <option value="">All dates</option>
+              <option value="3">Last 3 days</option>
+              <option value="7">Last 7 days</option>
+              <option value="15">Last 15 days</option>
+              <option value="30">Last 30 days</option>
+              <option value="90">Last 90 days</option>
+              <option value="year">This year</option>
+            </select>
+            <div class="gh-combo" id="gh-opp-wrap">
+              <input type="text" class="text-input gh-combo-input" id="gh-opp" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gh-opp-list" aria-label="Opponent" placeholder="Any opponent" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40">
+              <button type="button" class="gh-combo-clear" aria-label="Clear the opponent filter" hidden>&times;</button>
+              <div class="gh-combo-list" id="gh-opp-list" role="listbox" aria-label="Opponents" hidden></div>
+            </div>
+            <select class="select-input" id="gh-variant" aria-label="Variant" hidden>
+              <option value="">All variants</option>
+            </select>
+            <button type="button" class="toggle gh-chip" id="gh-gold" aria-pressed="false" title="Games with a golden rule in their analysis">Golden rules</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="gh-list-note" id="gh-list-note" hidden>Showing your noted games saved on this device.</div>
+    <!-- The line card (2026-10-31, the user: "whenever we have a variation named, the variation can always be cited to
+         repertoire lab and the idea behind it"): the Games list narrowed to one of your chapters or lines shows its moves,
+         the idea behind it in your words, Repertoire Lab one tap away, and a group made from it -->
+    <section class="panel gh-lc" id="gh-lc" aria-labelledby="gh-lc-title" hidden>
+      <div class="gh-lc-k">Your line in Repertoire Lab</div>
+      <h3 class="gh-lc-title" id="gh-lc-title"></h3>
+      <div class="gh-lc-rec" id="gh-lc-rec" hidden></div>
+      <div class="gh-lc-moves" id="gh-lc-moves"></div>
+      <label class="gh-lc-idea-l" for="gh-lc-idea">The idea</label>
+      <input class="text-input gh-lc-idea" id="gh-lc-idea" type="text" maxlength="200" autocomplete="off" placeholder="What this line is for, in a sentence">
+      <div class="gh-lc-links">
+        <a class="btn-link" id="gh-lc-rl" target="_blank" rel="noopener">Open in Repertoire Lab</a>
+        <a class="btn-link" id="gh-lc-learn" target="_blank" rel="noopener">Learn</a>
+        <a class="btn-link" id="gh-lc-practice" target="_blank" rel="noopener">Practice</a>
+        <button type="button" class="btn-link" id="gh-lc-group">Make a group from it</button>
+        <button type="button" class="btn-link" id="gh-lc-px">Play it out</button>
+      </div>
+    </section>
+    <div class="history-list panel gh-list" id="history-list" role="tabpanel" aria-labelledby="gh-site-all"></div>
+    <!-- Boards (ghb*): the listed games as boards at one moment (out of the opening, into the endgame), your side at the
+         bottom, grouped by pawn structure; a board opens the review at that move -->
+    <section class="panel ghb" id="ghb" aria-labelledby="ghb-h" hidden>
+      <div class="ghb-head">
+        <h3 class="gho-gap-h" id="ghb-h">Boards</h3>
+        <div class="toggle-row gh-seg ghb-mom" id="ghb-mom" role="group" aria-label="Which moment">
+          <button type="button" class="toggle" data-m="a" aria-pressed="true">Out of the opening</button>
+          <button type="button" class="toggle" data-m="k" aria-pressed="false">Key moment</button>
+          <button type="button" class="toggle" data-m="b" aria-pressed="false">Into the endgame</button>
+        </div>
+      </div>
+      <p class="ghb-sum" id="ghb-sum"></p>
+      <div class="ghb-groups" id="ghb-groups"></div>
+    </section>
+    <!-- Groups (gp*): games you gather under names of yours. The index lists them; a group's
+         page has its north star (a note of its own) on top of its games. -->
+    <section class="ghg" id="ghg" hidden>
+      <div class="ghg-index" id="ghg-index">
+        <div class="panel ghg-index-head">
+          <p class="ghg-intro" id="ghg-intro"></p>
+          <button type="button" class="btn btn-ghost ghg-new" id="ghg-new">New group</button>
+        </div>
+        <div class="ghg-cards" id="ghg-cards"></div>
+      </div>
+      <div class="ghg-page" id="ghg-page" hidden>
+        <div class="panel ghg-head">
+          <button type="button" class="btn-link ghg-back" id="ghg-back">&larr; All groups</button>
+          <input class="ghg-name" id="ghg-name" type="text" maxlength="60" aria-label="Group name" spellcheck="false" autocomplete="off">
+          <div class="ghg-meta" id="ghg-meta"></div>
+        </div>
+        <div class="panel ghg-moves" id="ghg-moves">
+          <div class="ghg-eyebrow ghg-eyebrow-plain">The line</div>
+          <div class="ghg-line" id="ghg-line"></div>
+          <div class="ghg-rl" id="ghg-rl"></div>
+          <div class="ghg-links">
+            <a class="btn-link" id="ghg-rl-open" target="_blank" rel="noopener" hidden>Open in Repertoire Lab</a>
+            <a class="btn-link" id="ghg-li" target="_blank" rel="noopener noreferrer" hidden>Open these moves on Lichess</a>
+            <button type="button" class="btn-link" id="ghg-px" hidden>Play it out</button>
+          </div>
+          <details class="ghg-rl-pick" id="ghg-rl-pick">
+            <summary id="ghg-rl-sum">Link a different chapter</summary>
+            <form class="ghg-rl-form" id="ghg-rl-form" novalidate>
+              <input class="text-input" id="ghg-rl-in" type="url" inputmode="url" maxlength="300" placeholder="Paste a Repertoire Lab chapter link" aria-label="A Repertoire Lab chapter link for this group" autocomplete="off" autocapitalize="off" spellcheck="false">
+              <button type="submit" class="btn btn-ghost" id="ghg-rl-save">Save</button>
+            </form>
+            <div class="ghg-rl-msg" id="ghg-rl-msg" role="status" aria-live="polite"></div>
+          </details>
+        </div>
+        <div class="ghg-star">
+          <div class="ghg-board" id="ghg-board"></div>
+          <div class="ghg-star-body">
+            <div class="ghg-eyebrow" id="ghg-star-label">North star</div>
+            <div class="text-input gn-ta ghg-note" id="ghg-note" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true" aria-labelledby="ghg-star-label" data-placeholder="The main ideas of this line, its motto and spirit, and the pawn structure you&rsquo;re striving for."></div>
+            <div class="gn-status ghg-status" id="ghg-note-status" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="panel ghg-games">
+          <div class="ghg-games-head" id="ghg-count"></div>
+          <div class="history-list ghg-list" id="ghg-list"></div>
+          <div class="ghg-foot"><button type="button" class="btn-link ghg-delete" id="ghg-delete">Delete this group</button></div>
+        </div>
+      </div>
+    </section>
+    <!-- Positions (ghp*, ps*): Game History's third tab, with two sub-tabs (#ghp-sub). Pawn structures: your own
+         structures (#ps-you), the library (#ps-lib) and a search of your games by the pawns on a board you set up; a
+         structure's own page (#ps-page) takes their place while one is open. Find a position: the same set-up board,
+         for the exact position. One board (#ghp-setup) and one answer (#ghp-results) serve both sub-tabs -->
+    <section class="ghp" id="ghp" hidden>
+      <section class="panel ps-page" id="ps-page" aria-labelledby="ps-name" hidden>
+        <div class="ps-backs"><button type="button" class="btn-link ghg-back ps-back" id="ps-rv" hidden>&larr; Back to the game</button>
+        <button type="button" class="btn-link ghg-back ps-back" id="ps-back">&larr; All pawn structures</button></div>
+        <div class="ps-body" id="ps-page-body"></div>
+      </section>
+      <section class="panel ps-panel" id="ps-you" aria-labelledby="ps-you-h" hidden>
+        <h2 class="ct-h" id="ps-you-h">Your structures</h2>
+        <p class="ct-sub ps-lib-sub info-only">The pawn structures your games reach, and your score on each side of them. Score: a draw counts half, so 50% is even.</p>
+        <div class="ps-jump" id="ps-jump" role="group" aria-label="Further down"><span aria-hidden="true">Further down:</span> <button type="button" class="btn-link ps-lk" data-to="ps-lib" data-h="#ps-lib-h" data-fid="ps-jump-lib">The library</button> <button type="button" class="btn-link ps-lk" data-to="ghp-setup" data-h="#ghp-h" data-fid="ps-jump-find">Find games by pawns</button></div>
+        <div class="ps-body" id="ps-you-body">
+          <div class="gh-sub ps-view" id="ps-view" role="group" aria-label="Your structures: how to list them"><button type="button" class="gh-sub-b is-on" data-val="s" aria-pressed="true">By structure</button><button type="button" class="gh-sub-b" data-val="o" aria-pressed="false">By opening</button></div>
+          <div class="ghv-ctl" id="ps-you-ctl">
+            <div class="ghv-g" id="ps-rank-g"><span class="ghv-k" id="ps-rank-k">Rank by</span><div class="toggle-row gh-seg ghv-seg" id="ps-rank" role="group" aria-labelledby="ps-rank-k"><button type="button" class="toggle" data-val="played" aria-pressed="false">Most played</button><button type="button" class="toggle" data-val="best" aria-pressed="false">Best</button><button type="button" class="toggle" data-val="worst" aria-pressed="false">Struggling</button></div></div>
+            <div class="ghv-g" id="ps-lvl-g" hidden><span class="ghv-k" id="ps-lvl-k">Show</span><div class="toggle-row gh-seg ghv-seg" id="ps-lvl" role="group" aria-labelledby="ps-lvl-k"><button type="button" class="toggle" data-val="o" aria-pressed="false">Openings</button><button type="button" class="toggle" data-val="c" aria-pressed="false">Variations</button></div></div>
+          </div>
+          <p class="ct-sub ps-prog" id="ps-prog" role="status" hidden></p>
+          <p class="ghv-sum" id="ps-sum"></p>
+          <ol class="ps-list" id="ps-list" role="list"></ol>
+          <button type="button" class="btn btn-ghost ps-all" id="ps-you-all" aria-controls="ps-list" data-fid="ps-you-all" hidden></button>
+          <p class="ghv-note" id="ps-note" hidden></p>
+          <div class="ps-none" id="ps-none" hidden><h3 class="ps-none-t" id="ps-none-h">Not in your games yet</h3><div class="toggle-row ghv-chips" id="ps-none-l" role="group" aria-labelledby="ps-none-h"></div></div>
+        </div>
+      </section>
+      <section class="panel ps-panel" id="ps-lib" aria-labelledby="ps-lib-h" hidden>
+        <h2 class="ct-h" id="ps-lib-h" tabindex="-1">The library</h2>
+        <p class="ct-sub ps-lib-sub info-only">All the pawn structures. Open one for its pawn breaks, what each side wants, and master games.</p>
+        <div class="ps-body" id="ps-lib-body"></div>
+      </section>
+      <div class="panel ghp-setup" id="ghp-setup">
+        <div class="ghp-head">
+          <h2 class="ct-h ghp-h" id="ghp-h" tabindex="-1">Find a position</h2>
+          <p class="ghp-hint" id="ghp-hint">Set up a position: drag pieces from the tray onto the board and around it; drag one off the board to take it off. Or pick a piece and tap squares; right-click (or Erase) takes one off.</p>
+        </div>
+        <div class="ghp-board-col">
+          <div class="nb-board-wrap ghp-boardwrap"><div class="nb-board ghp-board" id="ghp-board" role="group" aria-label="Set up a position"></div></div>
+          <div class="ghp-palette" id="ghp-palette" role="toolbar" aria-label="Pieces and tools"></div>
+        </div>
+        <div class="ghp-controls">
+          <div class="ghp-tools">
+            <button type="button" class="btn btn-ghost" id="ghp-start">Start position</button>
+            <button type="button" class="btn btn-ghost" id="ghp-clear">Clear</button>
+            <button type="button" class="btn btn-ghost" id="ghp-flip">Flip</button>
+          </div>
+          <div class="ghp-field">
+            <label class="field-label" for="ghp-fen">FEN</label>
+            <input class="text-input ghp-fen" id="ghp-fen" type="text" autocomplete="off" spellcheck="false" placeholder="Paste a FEN">
+          </div>
+          <div class="ghp-field" id="ghp-mode-f" hidden>
+            <div class="field-label" id="ghp-mode-l">Match</div>
+            <div class="toggle-row gh-seg ghp-mode" id="ghp-mode" role="group" aria-labelledby="ghp-mode-l"><button type="button" class="toggle" data-val="structure" aria-pressed="false" title="Every pawn on the same square, wherever the pieces are">Same pawns</button><button type="button" class="toggle" data-val="similar" aria-pressed="false" title="Pawns moved, missing or extra. Closest first.">Up to 2 pawns different</button></div>
+          </div>
+          <div class="ghp-field">
+            <div class="field-label" id="ghp-color-l">Your games as</div>
+            <div class="toggle-row gh-seg ghp-color" id="ghp-color" role="group" aria-labelledby="ghp-color-l"><button type="button" class="toggle" data-val="" aria-pressed="false">Either</button><button type="button" class="toggle" data-val="white" aria-pressed="false">White</button><button type="button" class="toggle" data-val="black" aria-pressed="false">Black</button></div>
+          </div>
+          <div class="ghp-acts">
+            <button type="button" class="btn btn-primary ghp-go" id="ghp-go">Find games</button>
+            <button type="button" class="btn btn-ghost ghp-px" id="ghp-px">Play it out</button>
+          </div>
+          <div class="ghp-px-msg" id="ghp-px-msg" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="panel ghp-results" id="ghp-results" hidden>
+        <div class="ghp-summary" id="ghp-summary" role="status" aria-live="polite"></div>
+        <div class="ghp-offer" id="ghp-offer" hidden><button type="button" class="btn-link ghp-offer-b" id="ghp-offer-b"></button></div>
+        <div class="ghp-progress" id="ghp-progress" hidden><span class="ghp-progress-bar" id="ghp-progress-bar" role="progressbar" aria-label="Games read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="ghp-progress-fill" id="ghp-progress-fill"></span></span><span class="ghp-pct" id="ghp-pct" aria-hidden="true"></span></div>
+        <div class="history-list ghp-list" id="ghp-list"></div>
+      </div>
+    </section>
+    <section class="gho" id="gho" role="tabpanel" aria-labelledby="gh-site-all" hidden>
+      <div class="gho-note" id="gho-connect" hidden>
+        <span id="gho-connect-text">Grouped by Lichess&rsquo;s opening names. Connect Repertoire Lab to see your games by your own repertoire, chapter by chapter.</span>
+        <button type="button" class="btn btn-ghost" id="gho-connect-btn">Connect Repertoire Lab</button>
+      </div>
+      <div class="gho-status" id="gho-status" role="status" aria-live="polite" tabindex="-1" hidden></div>
+      <!-- one Speed row for the whole tab (Overview and Variations): the Filters' own Speed, with each speed's games -->
+      <div class="gho-speed" id="gho-speed" hidden><span class="ghv-k" id="ghv-sp-k">Speed</span><div class="toggle-row ghv-chips" id="ghv-speed" role="group" aria-labelledby="ghv-sp-k"></div></div>
+      <!-- Variations (ghv*): your chapters (or lines) ranked by games, score or the opening's job, for a speed and color; a row opens its games -->
+      <section class="ghv" id="ghv" aria-labelledby="ghv-h" hidden>
+        <h3 class="ph-sr" id="ghv-h">Your variations, ranked</h3>
+        <div class="ghv-ctl">
+          <div class="ghv-g"><span class="ghv-k" id="ghv-rank-k">Rank by</span><div class="toggle-row gh-seg ghv-seg" id="ghv-rank" role="group" aria-labelledby="ghv-rank-k"><button type="button" class="toggle" data-val="played" aria-pressed="false">Most played</button><button type="button" class="toggle" data-val="best" aria-pressed="false">Best</button><button type="button" class="toggle" data-val="worst" aria-pressed="false">Struggling</button><button type="button" class="toggle" data-val="job" aria-pressed="false">Job done</button></div></div>
+          <div class="ghv-g"><span class="ghv-k" id="ghv-col-k">Color</span><div class="toggle-row gh-seg ghv-seg" id="ghv-color" role="group" aria-labelledby="ghv-col-k"><button type="button" class="toggle" data-val="" aria-pressed="false">Both</button><button type="button" class="toggle" data-val="white" aria-pressed="false">White</button><button type="button" class="toggle" data-val="black" aria-pressed="false">Black</button></div></div>
+          <div class="ghv-g"><span class="ghv-k" id="ghv-lvl-k">Show</span><div class="toggle-row gh-seg ghv-seg" id="ghv-lvl" role="group" aria-labelledby="ghv-lvl-k"><button type="button" class="toggle" data-val="c" aria-pressed="false">Chapters</button><button type="button" class="toggle" data-val="l" aria-pressed="false">Lines</button></div></div>
+        </div>
+        <p class="ghv-sum" id="ghv-sum"></p>
+        <ol class="ghv-list" id="ghv-list" role="list"></ol>
+        <p class="ghv-note" id="ghv-note" hidden></p>
+      </section>
+      <div class="gho-top" id="gho-top">
+        <section class="gho-brief" id="gho-brief" aria-labelledby="gho-brief-k" hidden>
+          <div class="gho-brief-head"><span class="gho-brief-k" id="gho-brief-k">Your last 7 days</span><span class="gho-brief-n" id="gho-brief-n"></span></div>
+          <div class="gho-brief-hero" id="gho-brief-hero" aria-live="off">
+            <div class="gho-brief-fig" id="gho-brief-fig" aria-hidden="true"></div>
+            <div class="gho-brief-big" id="gho-brief-big"></div>
+            <div class="gho-brief-what" id="gho-brief-what"></div>
+            <div class="gho-brief-vs" id="gho-brief-vs"></div>
+          </div>
+          <div class="gho-brief-dots" id="gho-brief-dots" role="group" aria-label="Choose a number"></div>
+          <div class="gho-work" id="gho-work" hidden>
+            <h3 class="gho-work-k" id="gho-work-k">Work on next</h3>
+            <ul class="gho-work-list" id="gho-work-list" aria-labelledby="gho-work-k"></ul>
+          </div>
+        </section>
+        <div class="gho-ins" id="gho-ins" hidden></div>
+      </div>
+      <ul class="gho-facts" id="gho-facts" aria-label="This week, in detail" hidden></ul>
+      <div class="gho-gaps" id="gho-gaps" hidden>
+        <section class="gho-gap-col" aria-labelledby="gho-gap-opp-h"><h3 class="gho-gap-h" id="gho-gap-opp-h">Not in your lines</h3><p class="gho-gap-sub">Your opponents&rsquo; moves that your Repertoire Lab lines don&rsquo;t answer</p><ul class="gho-gap-list" id="gho-gap-opp"></ul></section>
+        <section class="gho-gap-col" aria-labelledby="gho-gap-you-h"><h3 class="gho-gap-h" id="gho-gap-you-h">Forgot your line</h3><p class="gho-gap-sub">Where you played something other than your prepared move</p><ul class="gho-gap-list" id="gho-gap-you"></ul>
+          <div class="gho-same" id="gho-same" hidden>
+            <h4 class="gho-gap-h" id="gho-same-h">Same mistake again</h4>
+            <p class="gho-gap-sub" id="gho-same-sub"></p>
+            <p class="gho-same-st" id="gho-same-st"></p>
+            <div class="gho-same-acts" id="gho-same-acts"></div>
+          </div>
+        </section>
+        <section class="gho-gap-col gho-same-wide" id="gho-same-wide" aria-labelledby="gho-same-h" hidden><h4 class="gho-gap-h">Same mistake again</h4><ul class="gho-gap-list" id="gho-same-list" aria-labelledby="gho-same-h"></ul></section>
+      </div>
+      <!-- By opponent (gho-opps): who you met, what was played against your repertoire, how it went -->
+      <section class="gho-opps" id="gho-opps" aria-labelledby="gho-opps-h" hidden>
+        <h3 class="gho-gap-h" id="gho-opps-h">By opponent</h3>
+        <p class="gho-gap-sub">Who you played, what was played against your repertoire, and how it went. Open one for their games.</p>
+        <ul class="gho-gap-list" id="gho-opps-list"></ul>
+      </section>
+      <!-- Did the opening do its job? (oj*): each color's games by the score where they left the opening -->
+      <section class="gho-ends gho-oj" id="gho-oj" aria-labelledby="gho-oj-h" hidden>
+        <h3 class="gho-gap-h" id="gho-oj-h">Did the opening do its job?</h3>
+        <div class="gho-ends-cols"><div class="gho-ends-col" id="gho-oj-white"></div><div class="gho-ends-col" id="gho-oj-black"></div></div>
+      </section>
+      <section class="gho-ends" id="gho-ends" aria-labelledby="gho-ends-h" hidden>
+        <h3 class="gho-gap-h" id="gho-ends-h">Where your games end up</h3>
+        <div class="gho-lev" id="gho-lev" data-info="When the endgame began" hidden></div>
+        <div class="gho-ends-cols"><div class="gho-ends-col" id="gho-ends-white"></div><div class="gho-ends-col" id="gho-ends-black"></div></div>
+      </section>
+      <div class="gho-tools"><div class="gho-q" role="search"><input type="search" class="text-input gho-q-in" id="gho-q" placeholder="Search openings" aria-label="Search your openings" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="gh-combo-clear gho-q-x" id="gho-q-x" aria-label="Clear the search" hidden>&times;</button></div><span class="gho-q-n" id="gho-q-n" role="status" aria-live="polite"></span><span class="gho-sortw"><label class="field-label" for="gho-sort">Sort by</label><select class="select-input" id="gho-sort"></select></span></div>
+      <div class="gho-side panel" id="gho-white"></div>
+      <div class="gho-side panel" id="gho-black"></div>
+      <div class="gho-foot" id="gho-foot" hidden></div>
+    </section>
+    <!-- CLAMP (ct*, 2026-11-02, the user: "the analytics page for the clamp. It keeps track of my games and tries to see the
+         patterns in my games"): the letters you put on your moves by hand, over the games the site tab and the Filters keep.
+         Your pattern, your last 24 marked games letter by letter, where the marked moves happen, and every marked move as a
+         board. Built in the script (ctRender); nothing here is guessed by the engine. -->
+    <section class="ct" id="ct" role="tabpanel" aria-labelledby="gh-site-all" hidden>
+      <div class="ct-side" id="ct-side" role="group" aria-label="Whose slips"><button type="button" class="ct-sideb" data-side="mine" aria-pressed="true">Mine</button><button type="button" class="ct-sideb" data-side="theirs" aria-pressed="false">Theirs</button></div>
+      <div class="ct-flt" id="ct-flt" hidden>
+        <div class="ct-frow" role="group" aria-label="Period" id="ct-fper"><span class="ct-k" aria-hidden="true">Period</span><button type="button" class="ct-fchip" data-per="7" aria-pressed="false">7 days</button><button type="button" class="ct-fchip" data-per="30" aria-pressed="true">30 days</button><button type="button" class="ct-fchip" data-per="90" aria-pressed="false">90 days</button><button type="button" class="ct-fchip" data-per="all" aria-pressed="false">All</button></div>
+        <div class="ct-frow" role="group" aria-label="View" id="ct-fvw"><span class="ct-k" aria-hidden="true">View</span><button type="button" class="ct-fchip" data-vw="" aria-pressed="true">Overview</button></div>
+      </div>
+      <div class="ct-card ct-empty" id="ct-empty" hidden></div>
+      <section class="ct-card ct-pat" id="ct-pat" aria-labelledby="ct-pat-k" hidden></section>
+      <section class="ct-card" id="ct-grid" aria-labelledby="ct-grid-h" hidden></section>
+      <section class="ct-card" id="ct-where" aria-labelledby="ct-where-h" hidden></section>
+      <section class="ct-card" id="ct-mom" aria-labelledby="ct-mom-h" hidden></section>
+      <p class="ct-src" id="ct-src" hidden>From the CLAMP letters you put on your games by hand. Nothing here is guessed by the engine. The Filters above apply.</p>
+    </section>
+    <!-- Tactics (tt*, 2026-11-03, the user: "how well I spot tactics, for me and for my opponent ... which ones I fall prey to
+         most, which I succeed with most, and where"): the tactics you marked by hand on your games' moves, over the games the
+         site tab and the Filters keep. Your chances and what your moves allowed, by tactic, by phase, and every chance as a
+         board. Built in the script (ttRender); nothing here is guessed by the engine. -->
+    <section class="ct tt" id="tt" role="tabpanel" aria-labelledby="gh-site-all" hidden>
+      <div class="ct-card ct-empty tt-empty" id="tt-empty" hidden></div>
+      <section class="ct-card tt-hero" id="tt-hero" aria-labelledby="tt-hero-k" hidden></section>
+      <section class="ct-card tt-by" id="tt-by" aria-labelledby="tt-by-h" hidden></section>
+      <section class="ct-card tt-when" id="tt-when" aria-labelledby="tt-when-h" hidden></section>
+      <section class="ct-card tt-mom" id="tt-mom" aria-labelledby="tt-mom-h" hidden></section>
+      <p class="ct-src info-stay" id="tt-src" hidden></p>
+    </section>
+    <!-- Analytics (ga*, 2026-11-20, the user: "wins over the last 90, 30, 15, 7 and 3 days" ... "am I losing more with Black?
+         winning more with White? down a lot on my time?"): a short list of questions, each with a number, one sentence and
+         the games behind them. The Window row is the Filters' own Date; the cards are built in the script (gaRender). -->
+    <section class="ct ga" id="ga" role="tabpanel" aria-labelledby="gh-site-all" hidden>
+      <section class="ct-card ga-rec" id="ga-rec" aria-labelledby="ga-rec-k" hidden></section>
+      <div class="ct-card ga-rows" id="ga-rows" hidden>
+        <div class="ga-row"><span class="ga-rl" aria-hidden="true">Window</span><div class="toggle-row ghv-chips ga-chips" id="ga-win" role="group" aria-label="Window" title="[ and ] change the window"></div></div>
+        <div class="ga-row"><span class="ga-rl" aria-hidden="true">Speed</span><div class="toggle-row ghv-chips ga-chips" id="ga-speed" role="group" aria-label="Speed"></div></div>
+      </div>
+      <div class="ct-card ct-empty ga-empty" id="ga-empty" hidden></div>
+      <div class="ga-body" id="ga-body"></div>
+      <p class="ct-src" id="ga-src" hidden>Games against people, not bots, in standard chess, loaded in Game History. Days and times use this device&rsquo;s clock.</p>
+    </section>
+    <!-- Puzzles from your games (2026-11-21, Game History's sixth tab): positions from your own games, found and checked by
+         Stockfish 16 on this device, never Lichess's puzzle database and never reported to Lichess. The top card, the
+         needs-you line (text only), the Show chips, the grid, Show 12 more and the source card; built in the script (gzRender). -->
+    <section class="ct gz" id="gz" role="tabpanel" aria-labelledby="gh-site-all" hidden>
+      <div class="ct-card gz-top" id="gz-top" hidden>
+        <h2 class="ct-h">Puzzles from your games</h2>
+        <p class="ct-sub gz-what info-only">Positions from your own games, checked by Stockfish 16 on this device.</p>
+        <p class="gz-due" id="gz-due"></p>
+        <p class="gz-base" id="gz-base" hidden></p>
+        <button type="button" class="btn btn-primary gz-go" id="gz-go" data-act="solve" hidden>Solve</button>
+      </div>
+      <section class="ct-card di" id="di" aria-labelledby="di-h" data-info="Defensive Intelligence" hidden></section>
+      <p class="gz-need" id="gz-need" hidden></p>
+      <div class="ct-card ct-empty gz-empty" id="gz-empty" hidden></div>
+      <div class="gz-list" id="gz-list" data-info="Puzzles by kind">
+      <div class="gz-showrow" id="gz-showrow" hidden><span class="ga-rl" aria-hidden="true">Show</span><div class="toggle-row ghv-chips ga-chips gz-show" id="gz-show" role="group" aria-label="Show"></div></div>
+      <div class="ct-mgrid gz-grid" id="gz-grid"></div>
+      <button type="button" class="btn btn-ghost gz-more" id="gz-more" data-act="more" hidden>Show 12 more</button>
+      <p class="ct-src info-stay" id="gz-src" hidden></p>
+      <p class="ct-src info-stay di-src" id="di-src" hidden></p>
+      <p class="ct-src info-stay di-src" id="se-src" hidden></p>
+      </div>
+    </section>
+    <div class="history-footer">
+      <div class="history-loading" id="history-loading" style="display:none;">Loading&#8230;</div>
+      <div class="history-empty" id="history-empty" style="display:none;">No games found.</div>
+      <button class="btn btn-ghost" id="gh-show-more" type="button" style="display:none;">Show more results</button>
+      <div class="gh-foot-note" id="gh-foot-note" role="status" hidden></div>
+      <button class="btn btn-ghost" id="history-load-more" type="button" style="display:none;">Load more games</button>
+    </div>
+  </section>
+

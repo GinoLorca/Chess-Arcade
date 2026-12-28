@@ -1,0 +1,168 @@
+  <!-- ============ SETUP: WHOSE LINE IS IT ANYWAY? ============ -->
+  <section class="view" id="view-setup-wl">
+    <button class="back-link" data-nav="menu">&larr; All drills</button>
+    <div class="panel">
+      <div>
+        <div class="eyebrow">Drill 12</div>
+        <h1 class="title" style="font-size:26px;">Whose Line Is It Anyway?</h1>
+      </div>
+
+      <div class="field-hint" style="margin-top:-6px;">A memory and calculation workout. The board shows where the pieces <b>started</b> and never changes. Mark which pieces guard which and press <b>Check</b>; then a move is called out &#8212; picture it on top of everything before it and mark the guards again. It trains you to hold the board in your head and see what's guarding what.</div>
+
+      <div class="field">
+        <div class="field-label">How a line runs</div>
+        <div class="hotkey-grid">
+          <div class="hotkey-item"><span class="kbd">1</span><span class="hotkey-desc">Mark every guard in the start position, then <b>Check</b></span></div>
+          <div class="hotkey-item"><span class="kbd">2</span><span class="hotkey-desc">A move is called out, like <b>Bb5</b>. The board stays put &#8212; play it in your head</span></div>
+          <div class="hotkey-item"><span class="kbd">3</span><span class="hotkey-desc">Mark the guards in the new position. <b>Next move</b> calls the one after</span></div>
+        </div>
+        <div class="field-hint">A piece <b>guards</b> another if it covers that piece's square, so it could take back there. Lines stop at the first piece in the way, counting pieces only you can see; knights jump; a pawn covers the two squares diagonally ahead. The king counts both ways: it guards the pieces on the eight squares around it, and any piece that covers the king's square <b>guards the king</b>. A move can land where the board still shows a piece &#8212; that piece has already left.</div>
+        <div class="field-hint"><b>List</b> shows the moves called so far. Hold <b>Peek</b> to see the board in your head, or tap it to keep it showing &#8212; that position then can't count as first try. <b>Reveal</b> shows the answer and the real board.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Pieces</div>
+        <div class="toggle-row" id="wl-pieces-row">
+          <button class="toggle" data-val="3">3</button>
+          <button class="toggle active" data-val="4">4</button>
+          <button class="toggle" data-val="5">5</button>
+          <button class="toggle" data-val="6">6</button>
+        </div>
+        <div class="field-hint">Four is the classic set: queen, rook, bishop and knight. Three drops one of them; five adds a king or a pawn; six has one of every piece.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Moves per line</div>
+        <div class="toggle-row" id="wl-length-row">
+          <button class="toggle" data-val="6">6</button>
+          <button class="toggle active" data-val="10">10</button>
+          <button class="toggle" data-val="15">15</button>
+          <button class="toggle" data-val="endless">Endless</button>
+        </div>
+        <div class="field-hint">Endless keeps calling moves with no List or Peek. A wrong Check or a Reveal costs one of three lives, and your deepest line is saved for each piece count.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Clock</div>
+        <div class="toggle-row" id="wl-time-row">
+          <button class="toggle active" data-val="0">Untimed</button>
+          <button class="toggle" data-val="20">20s</button>
+          <button class="toggle" data-val="40">40s</button>
+          <button class="toggle" data-val="custom">Custom</button>
+        </div>
+        <div class="custom-time">
+          <input type="number" id="wl-time-custom" min="5" max="60" step="5" value="30" disabled aria-label="Custom clock, in seconds per move">
+          <span class="unit">seconds per move</span>
+        </div>
+        <div class="field-hint">Untimed counts up so you can see your pace. With a clock, running out reveals the answer.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Keys</div>
+        <div class="hotkey-grid">
+          <div class="hotkey-item"><span class="kbd">Q R</span><span class="hotkey-desc">Queen guards rook (any two piece letters: K Q R B N P)</span></div>
+          <div class="hotkey-item"><span class="kbd">Enter</span><span class="hotkey-desc"><b>Check</b>, then <b>Next move</b></span></div>
+          <div class="hotkey-item"><span class="kbd">Space</span><span class="hotkey-desc">Hold to <b>Peek</b> &#183; <span class="kbd">L</span> List &#183; <span class="kbd">Backspace</span> Clear &#183; <span class="kbd">X</span> flip</span></div>
+        </div>
+        <div class="field-hint">On a touch screen, tap a chip: in the queen's row, the rook chip means the queen guards the rook.</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="start-wl-drill">Start drill</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PLAY: WHOSE LINE IS IT ANYWAY? ============ -->
+  <section class="view has-side" id="view-play-wl">
+    <button class="back-link" data-nav="setup-wl">&larr; Change settings</button>
+
+    <div class="hud">
+      <div class="hud-left">
+        <div class="hud-mode"><span class="side-dot w"></span><span id="wl-hud-mode">START &#183; 4 PIECES</span></div>
+        <div class="wl-call is-start" id="wl-call" aria-live="polite">
+          <span class="wl-sr" id="wl-call-say"></span>
+          <span class="wl-call-glyph" id="wl-call-glyph" aria-hidden="true"></span>
+          <span class="wl-call-move" id="wl-call-move">Find every guard</span>
+          <span class="wl-call-note" id="wl-call-note">This one you can see.</span>
+        </div>
+      </div>
+      <div class="wl-hud-right">
+        <div class="lives" id="wl-lives" hidden></div>
+        <div class="clock" id="wl-clock">0:00</div>
+      </div>
+    </div>
+
+    <div class="wl-track" id="wl-track" aria-label="Progress through the line"></div>
+
+    <div class="board-frame" id="wl-frame" style="position:relative;">
+      <div class="board-col">
+        <div class="board-inner">
+          <div class="rank-labels" id="wl-rank-labels"></div>
+          <div class="board" id="wl-board"></div>
+        </div>
+        <div class="file-labels" id="wl-file-labels"></div>
+      </div>
+      <div class="announce" id="wl-announce"><span id="wl-announce-text"></span></div>
+    </div>
+
+    <div class="side-panel">
+      <div class="wl-sheet" id="wl-sheet">
+        <div class="wl-sheet-head"><span id="wl-ask">Start position</span><span class="wl-count" id="wl-count"><b>0</b> marked</span></div>
+        <div class="wl-body">
+          <div class="wl-grid" id="wl-grid" role="group" aria-label="Who guards whom"></div>
+          <div class="wl-actions">
+            <div class="wl-foot">
+              <div class="wl-verdict" id="wl-verdict" aria-live="polite"></div>
+              <div class="btn-row">
+                <button class="btn btn-ghost" id="wl-clear">Clear</button>
+                <button class="btn btn-primary" id="wl-check">Check</button>
+              </div>
+            </div>
+            <div class="wl-tools">
+              <button class="btn btn-ghost" id="wl-restart">Restart</button>
+              <button class="btn btn-ghost" id="wl-list-btn" aria-expanded="false" aria-controls="wl-list">List</button>
+              <button class="btn btn-ghost" id="wl-peek" aria-pressed="false">Peek</button>
+              <button class="btn btn-ghost" id="wl-reveal">Reveal</button>
+            </div>
+            <div class="wl-list" id="wl-list" hidden></div>
+            <ul class="wl-why" id="wl-why" aria-live="polite" hidden></ul>
+            <div class="legend" id="wl-legend" hidden>
+              <span><i class="swatch wl-sw-found"></i> found</span>
+              <span><i class="swatch wl-sw-missed"></i> missed</span>
+              <span><i class="swatch wl-sw-wrong"></i> not a guard</span>
+            </div>
+            <div class="wl-keys"><span><span class="kbd">Q</span><span class="kbd">R</span> queen guards rook</span><span><span class="kbd">Enter</span> check</span><span>hold <span class="kbd">Space</span> peek</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Never drawn (see #wl-step-banner): the words and the button of the
+           centred Next box after a correct Check on a move with one to come. -->
+      <div class="result-banner" id="wl-step-banner" style="display:none;" data-box-only data-fresh-enter aria-hidden="true">
+        <div class="result-line" id="wl-step-line">Excellent</div>
+        <div class="result-sub" id="wl-step-sub"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="wl-step-next" tabindex="-1">Next move</button>
+        </div>
+      </div>
+
+      <div class="result-banner" id="wl-result-banner" style="display:none;">
+        <div class="result-line" id="wl-result-line">Line held</div>
+        <div class="result-sub" id="wl-result-sub"></div>
+        <div class="result-answer" id="wl-result-answer"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="wl-next-line">Next line</button>
+          <button class="btn btn-ghost" data-nav="setup-wl">Change settings</button>
+        </div>
+      </div>
+
+      <div class="scoreboard">
+        <div class="stat"><div class="stat-val" id="wl-stat-pos">0</div><div class="stat-label">Positions</div></div>
+        <button type="button" class="stat stat-toggle"><span class="stat-val" id="wl-stat-acc"><span class="stat-fit">&mdash;</span></span><span class="stat-label">First try</span></button>
+        <div class="stat"><div class="stat-val" id="wl-stat-streak">0</div><div class="stat-label">Streak</div></div>
+        <div class="stat"><div class="stat-val" id="wl-stat-best">0</div><div class="stat-label" id="wl-stat-best-label">Best streak</div></div>
+      </div>
+    </div>
+  </section>
+

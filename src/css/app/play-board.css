@@ -1,0 +1,391 @@
+  /* ---------- PLAY ---------- */
+  .hud{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:12px 18px;
+    box-shadow:var(--shadow);
+    flex-wrap:wrap;
+  }
+  .hud-left{ display:flex; flex-direction:column; gap:2px; }
+  .hud-mode{
+    font-family:"JetBrains Mono",monospace;
+    font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--brass-text);
+    display:flex; align-items:center; gap:7px;
+  }
+  .side-dot{
+    display:inline-block;
+    width:10px; height:10px;
+    border-radius:50%;
+    border:1.5px solid var(--board-border);
+    flex:none;
+  }
+  .side-dot.w{ background:#f4ecd6; }
+  .side-dot.b{ background:#20180c; }
+  .hud-round{ font-size:12.5px; color:var(--ink-soft); }
+  .clock{
+    font-family:"JetBrains Mono",monospace;
+    font-weight:700;
+    font-size:34px;
+    font-variant-numeric:tabular-nums;
+    color:var(--ink);
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:4px 16px;
+    min-width:108px;
+    text-align:center;
+  }
+  .clock.low{ color:var(--bad); animation:pulse 1s ease-in-out infinite; }
+  @media (prefers-reduced-motion:reduce){ .clock.low{ animation:none; } }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.55;} }
+
+  .board-frame{
+    background:var(--board-border);
+    border-radius:10px;
+    padding:16px;
+    box-shadow:var(--shadow);
+    display:flex;
+    justify-content:center;
+    user-select:none;
+    -webkit-user-select:none;
+    -webkit-touch-callout:none;
+  }
+  /* King's Ground plays on a small square arena rather than a full board, so
+     the grid takes its column count from JS and sizes squares to fit the
+     viewport independently of the 8-wide --sq token. */
+  .board.arena{
+    grid-template-columns:repeat(var(--acols,5), var(--asq));
+    grid-template-rows:repeat(var(--acols,5), var(--asq));
+    --asq: clamp(44px, calc((100vw - 110px) / var(--acols,5)), 104px);
+  }
+  .arena .sq{ position:relative; }
+  /* Post-round replay: territory is shown ONLY after the round, never during
+     it -- an always-on overlay would make the game trivial and defeat the
+     point, which is building the map in your head. */
+  .arena .sq.terr-mine{ box-shadow:inset 0 0 0 999px var(--good-soft); }
+  .arena .sq.terr-his{ box-shadow:inset 0 0 0 999px var(--bad-soft); }
+  .arena .sq.terr-both{
+    box-shadow:inset 0 0 0 999px var(--partial-soft);
+  }
+  .arena .sq.terr-pivot{
+    box-shadow:inset 0 0 0 4px var(--brass), inset 0 0 0 999px var(--brass-soft);
+  }
+  .arena .sq.beacon::after{
+    content:""; position:absolute; left:50%; top:50%;
+    width:38%; height:38%; transform:translate(-50%,-50%) rotate(45deg);
+    background:var(--brass); border:2px solid var(--brass-ink);
+    pointer-events:none;
+  }
+  .arena .sq.goal-line{ box-shadow:inset 0 -5px 0 0 var(--bad); }
+  .arena .sq.promo-line{ box-shadow:inset 0 5px 0 0 var(--good); }
+  .ground-legend{
+    display:flex; flex-wrap:wrap; gap:8px 16px; justify-content:center;
+    font-size:12px; color:var(--ink-soft);
+  }
+  .ground-legend .swatch{ width:12px; height:12px; border-radius:3px; display:inline-block; vertical-align:-1px; margin-right:4px; }
+  .board-inner{ display:flex; }
+  .rank-labels{ display:flex; flex-direction:column; }
+  .file-labels{ display:flex; }
+  /* each letter centred under its file: past the rank labels (16px) and the board's left border (2px) */
+  .board-col > .file-labels{ padding-left:18px; }
+  :root[data-skin="chessbook"] .board-col > .file-labels{ padding-left:17.5px; }
+  :root[data-skin="uptown"]:not([data-ux-lines="off"]) .board-col > .file-labels{ padding-left:21px; }
+  .board-col{ display:flex; flex-direction:column; }
+  /* Coordinates trains the labels themselves, so "hidden" keeps their column
+     width reserved (visibility, not display) rather than reflowing the board
+     when the setting is toggled. */
+  .board-frame.labels-hidden .rank-labels,
+  .board-frame.labels-hidden .file-labels{ visibility:hidden; }
+  #coord-board .sq{ cursor:pointer; }
+  .board{
+    position:relative;
+    display:grid;
+    grid-template-columns:repeat(8, var(--sq));
+    grid-template-rows:repeat(8, var(--sq));
+    border:2px solid var(--board-border);
+    border-radius:2px;
+    overflow:hidden;
+  }
+  .rlabel, .flabel{
+    font-family:"JetBrains Mono",monospace;
+    font-size:11px;
+    color:var(--board-light);
+    opacity:.8;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .rlabel{ width:16px; height:var(--sq,68px); }
+  .flabel{ width:var(--sq,68px); height:14px; }
+
+  .sq{
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:default;
+    user-select:none;
+    -webkit-user-select:none;
+    /* iOS Safari's press-and-drag text/element-selection highlight is a
+       separate mechanism from user-select -- it's driven by this property,
+       and without it a drag starting on a square wireDrag doesn't
+       intercept (e.g. a non-draggable square) falls through to the native
+       blue selection sweep instead of just doing nothing. */
+    -webkit-touch-callout:none;
+  }
+  .sq.light{ background:var(--board-light); }
+  .sq.dark{ background:var(--board-dark); }
+  .sq.clickable{ cursor:context-menu; }
+  .sq.tag-loose::after{
+    content:"";
+    position:absolute; inset:4px;
+    border:3px solid var(--loose);
+    border-radius:3px;
+    pointer-events:none;
+  }
+  .sq.tag-hanging::after{
+    content:"";
+    position:absolute; inset:4px;
+    border:3px solid var(--hanging);
+    border-radius:3px;
+    pointer-events:none;
+  }
+  .sq.mark-correct{ box-shadow:inset 0 0 0 999px var(--good-soft); }
+  .sq.mark-partial{ box-shadow:inset 0 0 0 999px var(--partial-soft); }
+  .sq.mark-wrong{ box-shadow:inset 0 0 0 999px var(--bad-soft); }
+  .sq.mark-missed-loose::before, .sq.mark-missed-hanging::before{
+    content:"";
+    position:absolute; inset:2px;
+    border-radius:3px;
+    pointer-events:none;
+    border:3px dashed var(--loose);
+  }
+  .sq.mark-missed-hanging::before{ border-color:var(--hanging); }
+  .sq.mark-missed::before{
+    content:"";
+    position:absolute; inset:2px;
+    border-radius:3px;
+    pointer-events:none;
+    border:3px dashed var(--brass);
+  }
+  .sq.tagged::after{
+    content:""; position:absolute; inset:4px;
+    border:3px solid var(--brass); border-radius:3px; pointer-events:none;
+  }
+  .sq.knight-target{ box-shadow:inset 0 0 0 4px var(--brass); }
+  .sq.knight-visited::before{
+    content:""; position:absolute;
+    width:20%; height:20%; border-radius:50%;
+    background:var(--ink-soft); opacity:.4; pointer-events:none;
+  }
+  .sq.ring-correct::after{
+    content:""; position:absolute; inset:4px;
+    border:3px solid var(--good); border-radius:3px; pointer-events:none;
+  }
+  .sq.ring-partial::after{
+    content:""; position:absolute; inset:4px;
+    border:3px solid var(--partial); border-radius:3px; pointer-events:none;
+  }
+  .sq.ring-wrong::after{
+    content:""; position:absolute; inset:4px;
+    border:3px solid var(--bad); border-radius:3px; pointer-events:none;
+  }
+
+  /* A translucent red wash, not the solid --bad-soft it used to be: in
+     every dark theme --bad-soft is a near-black red, which swallowed a black
+     king in check almost completely. A wash over the square's own colour
+     reads the same on any board and leaves both piece colours visible. */
+  .sq.in-check{ box-shadow:inset 0 0 0 999px rgba(226,40,40,.55); }
+  .sq.movable{ cursor:pointer; }
+  .sq.picked::after{
+    content:""; position:absolute; inset:4px;
+    border:3px solid var(--focus); border-radius:3px; pointer-events:none;
+  }
+  .sq.move-dot::after{
+    content:""; position:absolute;
+    width:26%; height:26%; border-radius:50%;
+    background:var(--brass); opacity:.6; pointer-events:none;
+  }
+  .sq.move-ring::after{
+    content:""; position:absolute; inset:7%;
+    border:4px solid var(--brass); border-radius:8px; opacity:.75; pointer-events:none;
+  }
+  .sq.chosen-safe{ box-shadow:inset 0 0 0 999px var(--good-soft); }
+  .sq.chosen-unsafe{ box-shadow:inset 0 0 0 999px var(--bad-soft); }
+  .sq.alt-safe::before{
+    content:""; position:absolute; inset:2px;
+    border:3px dashed var(--good); border-radius:3px; pointer-events:none;
+  }
+
+  .piece-wrap{
+    width:80%;
+    height:80%;
+    pointer-events:none;
+    filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.4));
+  }
+  .piece-wrap svg{ width:100%; height:100%; display:block; -webkit-user-drag:none; }
+
+  /* ---- Moving a piece ----
+     The slide is a FLIP: the board is rebuilt on every move, so the piece is
+     re-rendered at its destination and then transformed back to where it came
+     from for one frame before easing home. The settle afterwards used to be
+     a pure scale pulse (grow/shrink, no rotation) -- read more as a soft
+     bounce than the "jiggle" asked for, so a small alternating rotation was
+     added alongside the scale, decaying to rest same as the scale does, for
+     an actual side-to-side wobble on landing rather than just a size pulse. */
+  .piece-wrap.settle{ animation:pieceSettle .32s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes pieceSettle{
+    0%{ transform:scale(1.1) rotate(0deg); }
+    30%{ transform:scale(.93) rotate(-4deg); }
+    55%{ transform:scale(1.04) rotate(3deg); }
+    75%{ transform:scale(.98) rotate(-1.5deg); }
+    100%{ transform:scale(1) rotate(0deg); }
+  }
+  /* Only the square you can actually pick up opts out of touch scrolling, so
+     the rest of the board still scrolls normally on a phone. */
+  .sq.draggable{ cursor:grab; touch-action:none; }
+  .sq.draggable:active{ cursor:grabbing; }
+  .sq.dragging-from .piece-wrap{ opacity:0; }
+  /* from the press on: the piece is its copy, sitting on it (wireDrag) */
+  .sq.drag-lifted .piece-wrap{ opacity:0; }
+  .sq.drag-over{ box-shadow:inset 0 0 0 4px var(--brass); }
+  .drag-ghost{
+    position:fixed; left:0; top:0; z-index:60;
+    pointer-events:none;
+    filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));
+    transform-origin:center center;
+    will-change:transform;
+  }
+  .drag-ghost.returning{ transition:transform .16s cubic-bezier(.22,1,.36,1); }
+  @media (prefers-reduced-motion:reduce){
+    .piece-wrap.settle{ animation:none; }
+    .drag-ghost.returning{ transition:none; }
+  }
+
+  .controls{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .selected-count{ font-size:13px; color:var(--ink-soft); }
+  .selected-count b{ color:var(--ink); font-variant-numeric:tabular-nums; }
+
+  .legend{
+    display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--ink-soft);
+  }
+  .legend span{ display:inline-flex; align-items:center; gap:6px; }
+  .swatch{ width:12px; height:12px; border-radius:3px; display:inline-block; }
+  .swatch.correct{ background:var(--good); }
+  .swatch.partial{ background:var(--partial); }
+  .swatch.wrong{ background:var(--bad); }
+  .swatch.missed-loose{ border:2px dashed var(--loose); background:transparent; }
+  .swatch.missed-hanging{ border:2px dashed var(--hanging); background:transparent; }
+  .swatch.missed{ border:2px dashed var(--brass); background:transparent; }
+
+  /* The "solved it" box. The backdrop is light, so the finished board still
+     shows around it; the card takes each theme's modal-card look. It comes
+     in with opacity and transform only (cheap on iPad). */
+  .next-overlay{
+    display:none; position:fixed; inset:0; z-index:55;
+    align-items:center; justify-content:center; padding:20px;
+    background:rgba(0,0,0,.28);
+  }
+  .next-overlay.active{ display:flex; }
+  /* Landscape, not a square: wide and short, the three choices in one row. */
+  .next-card{
+    max-width:700px; padding:24px 30px 20px; gap:12px; text-align:center; align-items:stretch;
+    animation:nextIn .22s cubic-bezier(.2,.9,.3,1.2);
+  }
+  @keyframes nextIn{ from{ opacity:0; transform:translateY(10px) scale(.97); } to{ opacity:1; transform:none; } }
+  @media (prefers-reduced-motion: reduce){ .next-card{ animation:none; } }
+  .next-title{ font-size:28px; line-height:1.1; }
+  .next-sub{ font-size:15px; color:var(--ink-soft); line-height:1.45; }
+  .next-sub:empty, .next-answer:empty{ display:none; }
+  .next-answer{ text-align:left; }
+  /* One row where there's room, Next the widest; on a phone Next takes its
+     own line and the other two share the next. */
+  .next-actions{ display:flex; flex-wrap:wrap; gap:10px; margin-top:4px; }
+  .next-go{ font-size:17px; padding:14px 20px; flex:1.7 1 220px; }
+  .next-actions .btn-ghost{ flex:1 1 110px; }
+  @media (min-width:600px){ .next-actions .btn{ white-space:nowrap; } }
+  .next-keys{ font-family:"JetBrains Mono",monospace; font-size:11px; color:var(--ink-soft); letter-spacing:.02em; }
+  @media (hover:none){ .next-keys{ display:none; } }
+  .result-banner{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:16px 18px;
+    box-shadow:var(--shadow);
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .result-line{
+    font-family:"Big Shoulders Display",sans-serif;
+    font-weight:700;
+    font-size:22px;
+    text-transform:uppercase;
+  }
+  .result-line .pz-san, .next-title .pz-san{ text-transform:none; }          /* a move's name keeps its case in a title in capitals (16.d5, 21.Nc5) */
+  .result-sub{ font-size:13.5px; color:var(--ink-soft); font-family:"JetBrains Mono",monospace; line-height:1.6; }
+  .result-answer{
+    font-size:14px; color:var(--ink); font-weight:600; line-height:1.5;
+    background:var(--surface-2); border:1px solid var(--line); border-radius:8px;
+    padding:9px 12px; display:none;
+  }
+  .result-answer:not(:empty){ display:block; }
+  .result-answer b{ color:var(--brass); font-weight:700; }
+
+  .scoreboard{
+    display:flex;
+    gap:0;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:10px;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  .stat{
+    flex:1;
+    padding:12px 10px;
+    text-align:center;
+    border-right:1px solid var(--line);
+  }
+  .stat:last-child{ border-right:none; }
+  .stat-val{
+    font-family:"JetBrains Mono",monospace;
+    font-weight:700;
+    font-size:20px;
+    font-variant-numeric:tabular-nums;
+    color:var(--brass-text);
+  }
+  .stat-label{
+    font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft); margin-top:2px;
+  }
+  /* The Solved stat (Puzzles and its practice runs, Knight's Tour, Sneaky
+     Checks, Whose Line, Static Boards) is a button: a click shows it as solved/total ("3/4") instead
+     of the percentage, and back (see renderSolvedStat). It keeps the plain
+     cells' box exactly -- padding, divider, contents at the top -- and
+     min-width:0, so a long "12/15" never widens it or pushes the strip:
+     fitSolvedStat shrinks the digits instead, inside a line that keeps its
+     height, so the scoreboard never changes height either. */
+  .stat-toggle{
+    font:inherit; color:inherit; letter-spacing:inherit; text-transform:inherit; text-shadow:inherit;
+    background:none; border:0; border-right:1px solid var(--line); border-radius:0; margin:0;
+    display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start;
+    min-width:0; cursor:pointer; -webkit-tap-highlight-color:transparent;
+  }
+  .stat-toggle > .stat-val, .stat-toggle > .stat-label{ display:block; }
+  .stat-toggle > .stat-val{ white-space:nowrap; }
+  /* hover only where there is one: a tap on an iPad would leave it lit */
+  @media (hover:hover){ .stat-toggle:hover > .stat-label{ color:var(--ink); } }
+  /* inset: the scoreboard clips anything outside its cells */
+  .stat-toggle:focus-visible{ outline:2px solid var(--focus); outline-offset:-4px; }
+

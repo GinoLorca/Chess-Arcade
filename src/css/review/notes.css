@@ -1,0 +1,263 @@
+  /* ===== Rich notes (nb-): the note editor in the review and the pop-up,
+     its toolbar, and board diagrams. Text sits on the field's own
+     surface-2 (as .text-input), icons in --ink; pressed buttons invert. ===== */
+  .nb-wrap{ display:flex; flex-direction:column; min-width:0; min-height:0; }
+  .nb-bar{ display:flex; align-items:center; flex-wrap:wrap; gap:0; }
+  .nb-wrap > .nb-bar{ padding:3px 4px; background:var(--surface-2); border:1px solid var(--line); border-bottom:0; border-radius:8px 8px 0 0; }
+  .nb-wrap > .nb-bar + .nb-doc{ border-top-left-radius:0; border-top-right-radius:0; }
+  .nb-btn{
+    flex:0 0 auto; width:30px; height:30px; padding:0; margin:0; display:inline-flex; align-items:center; justify-content:center;
+    background:none; border:0; border-radius:6px; color:var(--ink); cursor:pointer;
+  }
+  .nb-btn svg{ width:18px; height:18px; display:block; pointer-events:none; }
+  .nb-btn:hover{ background:var(--surface); }
+  .hv-notes-head .nb-btn:hover{ background:var(--surface-2); }
+  .nb-btn[aria-pressed="true"], .nb-btn[aria-pressed="true"]:hover{ background:var(--ink); color:var(--surface); }
+  .nb-btn:focus-visible{ outline:2px solid var(--focus); outline-offset:-2px; }
+  .nb-sep{ flex:0 0 auto; width:1px; height:18px; margin:0 1px; background:var(--line); }
+  /* the two menu buttons (Text style, Text color): the icon and a small caret */
+  .nb-btn.nb-btn-menu{ width:auto; min-width:32px; padding:0 1px 0 4px; gap:0; }
+  .nb-btn-menu .nb-caret{ width:8px; height:18px; flex:0 0 auto; }
+  .nb-btn-menu[aria-expanded="true"]:not(.is-on){ background:var(--surface); }
+  .hv-notes-head .nb-btn-menu[aria-expanded="true"]:not(.is-on){ background:var(--surface-2); }
+  .nb-btn-hs .nb-hd{ display:none; }
+  .nb-btn-hs[data-lv="1"] .nb-hd-1, .nb-btn-hs[data-lv="2"] .nb-hd-2, .nb-btn-hs[data-lv="3"] .nb-hd-3, .nb-btn-hs[data-lv="4"] .nb-hd-4{ display:inline; }
+  .nb-btn-hs:not(.is-on) svg:first-child{ transform:translateX(2px); }        /* no number: the H alone, centred */
+  .nb-btn-hs.is-on, .nb-btn-hs.is-on:hover{ background:var(--ink); color:var(--surface); }
+  .nb-tc-bar{ fill:var(--nb-cur, currentColor); }
+  .nb-btn-tc[data-c="G"]{ --nb-cur:var(--nb-c-G); } .nb-btn-tc[data-c="R"]{ --nb-cur:var(--nb-c-R); } .nb-btn-tc[data-c="B"]{ --nb-cur:var(--nb-c-B); }
+  .nb-btn-tc[data-c="Y"]{ --nb-cur:var(--nb-c-Y); } .nb-btn-tc[data-c="O"]{ --nb-cur:var(--nb-c-O); } .nb-btn-tc[data-c="P"]{ --nb-cur:var(--nb-c-P); }
+  .nb-btn-tc[data-c="K"]{ --nb-cur:var(--nb-c-K); } .nb-btn-tc[data-c="L"]{ --nb-cur:var(--nb-c-L); } .nb-btn-tc[data-c="N"]{ --nb-cur:var(--nb-c-N); }
+  @media (pointer:coarse){ .nb-btn{ width:36px; height:36px; } .nb-btn.nb-btn-menu{ width:auto; min-width:36px; } .nb-sep{ margin:0; } }     /* one row in a 375px phone's pop-up */
+  /* the menus (nbMenuOpen): a list of text styles, each in its own look; Default and nine swatches */
+  .nb-menu{
+    position:fixed; z-index:75; display:flex; flex-direction:column; gap:1px; padding:4px; min-width:168px; box-sizing:border-box;
+    background:var(--surface); border:1px solid var(--line); border-radius:8px; box-shadow:0 10px 28px rgba(0,0,0,.3);
+  }
+  .modal-overlay > .nb-menu{ z-index:3; }
+  /* word links (nbWl*): the toolbar's chain, dimmed with nothing to link, inverted in a link; the prompt, under dialogs, by the
+     words or (one column, or Notes behind another tab) at the foot of the screen; the words being linked stay marked */
+  .nb-btn-wl[aria-disabled="true"]{ opacity:.4; cursor:default; }
+  .nb-btn-wl[aria-disabled="true"]:hover{ background:none; }
+  .nb-btn-wl.is-on, .nb-btn-wl.is-on:hover{ background:var(--ink); color:var(--surface); }
+  ::highlight(nb-wl-pick){ background-color:color-mix(in srgb, var(--focus) 30%, transparent); }
+  .nb-wlp{
+    position:fixed; z-index:45; display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; width:max-content; max-width:min(340px, calc(100vw - 16px)); padding:8px 10px; box-sizing:border-box;
+    background:var(--surface); border:1px solid var(--line); border-radius:8px; box-shadow:0 10px 28px rgba(0,0,0,.3); color:var(--ink); font-size:13px; line-height:1.35;
+  }
+  .nb-wlp.nb-wlp-dock{ top:auto; left:auto; right:8px; bottom:calc(8px + env(safe-area-inset-bottom, 0px)); }
+  @media (max-width:899.98px){ .nb-wlp.nb-wlp-dock{ left:8px; width:auto; max-width:none; } }
+  .nb-wlp-t{ flex:1 1 auto; min-width:0; max-width:100%; }
+  .nb-wlp-l{ font-weight:700; overflow-wrap:anywhere; }
+  .nb-wlp-h{ font-size:12px; color:var(--ink-soft); }
+  .nb-wlp-h:empty{ display:none; }
+  .nb-wlp-acts{ flex:0 0 auto; display:flex; gap:6px; margin-left:auto; }
+  .nb-wlp-acts .btn{ padding:6px 10px; font-size:13px; }
+  .nb-wlp-acts .btn[aria-disabled="true"]{ opacity:.45; cursor:default; }
+  .nb-wlp-acts .btn[hidden]{ display:none; }
+  :root[data-skin="uptown"] .nb-wlp-acts .btn-primary{ padding-top:8px; padding-bottom:5px; background-position:0 2px; }
+  @media (pointer:coarse){ .nb-wlp-acts .btn{ min-height:44px; } }
+  .nb-mi{
+    position:relative; display:flex; align-items:center; gap:8px; min-height:32px; margin:0; padding:4px 12px 4px 28px; box-sizing:border-box;
+    background:none; border:0; border-radius:5px; font:inherit; font-size:14px; line-height:1.25; color:var(--ink); text-align:left; cursor:pointer;
+  }
+  .nb-mi:hover{ background:var(--surface-2); }
+  .nb-mi:focus-visible{ background:var(--surface-2); outline:2px solid var(--focus); outline-offset:-2px; }
+  .nb-mi[role="menuitemradio"][aria-checked="true"]::before{
+    content:''; position:absolute; left:11px; top:50%; width:5px; height:9px; margin-top:-7px;
+    border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(40deg);
+  }
+  .nb-mi-h1{ font-size:18px; font-weight:700; }     /* the notes' steps on the menu's 14px: 1.3, 1.17, 1.05, .86 */
+  .nb-mi-h2{ font-size:16.5px; font-weight:700; }
+  .nb-mi-h3{ font-size:14.75px; font-weight:700; }
+  .nb-mi-h4{ font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+  .nb-sw-dot{ flex:0 0 auto; width:14px; height:14px; border-radius:50%; background:var(--ink); }
+  .nb-sws{ display:grid; grid-template-columns:repeat(3, 32px); gap:6px; padding:6px 10px 6px 28px; }
+  .nb-mi.nb-sw{ width:32px; height:32px; min-height:0; padding:0; border-radius:50%; justify-content:center; }
+  .nb-mi.nb-sw::after{ content:''; width:22px; height:22px; border-radius:50%; background:var(--nb-sw); box-shadow:inset 0 0 0 1px rgba(0,0,0,.18); }
+  .nb-mi.nb-sw[aria-checked="true"]::before{ display:none; }
+  .nb-mi.nb-sw[aria-checked="true"]::after{ box-shadow:0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+  .nb-sw-G{ --nb-sw:var(--nb-c-G); } .nb-sw-R{ --nb-sw:var(--nb-c-R); } .nb-sw-B{ --nb-sw:var(--nb-c-B); } .nb-sw-Y{ --nb-sw:var(--nb-c-Y); } .nb-sw-O{ --nb-sw:var(--nb-c-O); }
+  .nb-sw-P{ --nb-sw:var(--nb-c-P); } .nb-sw-K{ --nb-sw:var(--nb-c-K); } .nb-sw-L{ --nb-sw:var(--nb-c-L); } .nb-sw-N{ --nb-sw:var(--nb-c-N); }
+  @media (pointer:coarse){
+    .nb-mi{ min-height:44px; }
+    .nb-sws{ grid-template-columns:repeat(3, 44px); gap:4px; }
+    .nb-mi.nb-sw{ width:44px; height:44px; }
+  }
+  .nb-doc{ position:relative; white-space:pre-wrap; overflow-wrap:anywhere; word-break:normal; cursor:text; overflow:auto; }
+  .nb-doc:focus{ outline:none; border-color:var(--brass-soft); }
+  .nb-doc.nb-empty::before{
+    content:attr(data-placeholder); position:absolute; top:9px; left:11px; right:11px;
+    color:var(--ink-soft); pointer-events:none; white-space:normal;
+  }
+  .nb-doc > div, .nb-ro > div{ min-height:1.5em; }
+  /* Headings 1-4 (data-lv 2-4) in the note's own text size (15px in the review and the pop-up,
+     15.5px in a group's note, 16px on a touch screen), so each level stays apart from the text and
+     from bold in every place: 1.3, 1.17, 1.05 times it, bold; Heading 4 a smaller bold capital
+     label (the one level under the text's size: its capitals and weight set it apart) */
+  .nb-doc > [data-b="h"], .nb-ro > [data-b="h"]{ font-size:1.3em; font-weight:700; line-height:1.3; padding:5px 0 2px; }
+  .nb-doc > [data-b="h"][data-lv="2"], .nb-ro > [data-b="h"][data-lv="2"]{ font-size:1.17em; line-height:1.35; padding:4px 0 1px; }
+  .nb-doc > [data-b="h"][data-lv="3"], .nb-ro > [data-b="h"][data-lv="3"]{ font-size:1.05em; line-height:1.4; padding:4px 0 1px; }
+  .nb-doc > [data-b="h"][data-lv="4"], .nb-ro > [data-b="h"][data-lv="4"]{ font-size:.86em; font-weight:800; line-height:1.6; letter-spacing:.06em; text-transform:uppercase; padding:5px 0 1px; }
+  /* a divider line: an island (nbHrEl), a thin line with a little room; the soft ink at 45% (--line,
+     the field's own border, all but vanished on the dark skins: 1.2:1 on Uptown's) */
+  .nb-doc > .nb-hr, .nb-ro > .nb-hr{ min-height:0; height:21px; display:flex; align-items:center; cursor:default; user-select:none; -webkit-user-select:none; }
+  .nb-hr > hr{ flex:1 1 auto; height:0; margin:0; border:0; border-top:2px solid var(--ink-soft); opacity:.45; }
+  /* text colors: the arrow colors (NB_CODES) made readable on the note's background (nbParseInline {R} ...):
+     each at least 4.5:1 on --surface-2 of every skin (measured; t_nbfmt checks it on all ten, light and
+     dark). Darker on the light skins, darker still on Hustler's and Game Boy's grey light ones, lighter on
+     the dark skins and Outer Space (dark in its light mode too). Picked to stay apart from each other
+     (brown from orange and yellow, light blue from blue). */
+  :root{ --nb-c-G:#176e3c; --nb-c-R:#c0182e; --nb-c-B:#1658c4; --nb-c-Y:#725c00; --nb-c-O:#a24a00; --nb-c-P:#7b33c9; --nb-c-K:#b5146f; --nb-c-L:#006a80; --nb-c-N:#634232; }
+  /* Felt's (and Custom's) links are brass, a dark gold the yellow above all but matches: an olive yellow
+     there, so a yellow move link stays told apart from an uncolored one */
+  :root:is(:not([data-skin]), [data-skin="custom"]){ --nb-c-Y:#666000; }
+  :root:is([data-skin="hustler"], [data-skin="gameboy"]){ --nb-c-G:#145831; --nb-c-R:#98131f; --nb-c-B:#0b46a0; --nb-c-Y:#574600; --nb-c-O:#7f3a00; --nb-c-P:#5a1fa0; --nb-c-K:#8c0c52; --nb-c-L:#00525f; --nb-c-N:#4e3428; }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){ --nb-c-G:#2ecc71; --nb-c-R:#f47c84; --nb-c-B:#5aaaff; --nb-c-Y:#f7f06e; --nb-c-O:#fb8b3a; --nb-c-P:#b892f8; --nb-c-K:#f472c8; --nb-c-L:#7dd3fc; --nb-c-N:#c8a589; }
+  }
+  :root[data-theme="dark"], :root[data-skin="outerspace"]{ --nb-c-G:#2ecc71; --nb-c-R:#f47c84; --nb-c-B:#5aaaff; --nb-c-Y:#f7f06e; --nb-c-O:#fb8b3a; --nb-c-P:#b892f8; --nb-c-K:#f472c8; --nb-c-L:#7dd3fc; --nb-c-N:#c8a589; }
+  .nb-c-G{ color:var(--nb-c-G); } .nb-c-R{ color:var(--nb-c-R); } .nb-c-B{ color:var(--nb-c-B); } .nb-c-Y{ color:var(--nb-c-Y); } .nb-c-O{ color:var(--nb-c-O); }
+  .nb-c-P{ color:var(--nb-c-P); } .nb-c-K{ color:var(--nb-c-K); } .nb-c-L{ color:var(--nb-c-L); } .nb-c-N{ color:var(--nb-c-N); }
+  .nb-doc > [data-b="li"], .nb-doc > [data-b="ol"], .nb-ro > [data-b="li"], .nb-ro > [data-b="ol"]{ position:relative; padding-left:1.75em; }
+  /* a drawn disc, not the font's bullet (some skins' fonts draw it as a faint dot) */
+  .nb-doc > [data-b="li"]::before, .nb-ro > [data-b="li"]::before{ content:""; position:absolute; left:.68em; top:.57em; width:.36em; height:.36em; border-radius:50%; background:currentColor; }
+  .nb-doc > [data-b="ol"]::before, .nb-ro > [data-b="ol"]::before{ content:attr(data-n) "."; position:absolute; left:0; width:1.4em; text-align:right; font-variant-numeric:tabular-nums; }
+  .nb-doc b, .nb-ro b{ font-weight:700; }
+  .nb-doc > [data-b="h"] b, .nb-ro > [data-b="h"] b{ font-weight:800; }
+  /* a board diagram: an island the caret moves around */
+  .nb-dg{
+    display:flex; flex-direction:column; gap:5px; width:min(240px, 70%); margin:6px 0 8px;
+    white-space:normal; cursor:default; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+  }
+  /* the board fills its square box from the box's corners: its height never hangs on a percentage of a height
+     that comes from aspect-ratio (Safari took that as no height and an empty Positions board shrank to its two
+     borders, 2026-10-30); the ::before keeps the box square in a browser without aspect-ratio */
+  .nb-board-wrap{ position:relative; width:100%; aspect-ratio:1 / 1; }
+  .nb-board-wrap::before{ content:''; display:block; padding-top:100%; }
+  .nb-board{
+    position:absolute; top:0; right:0; bottom:0; left:0;
+    display:grid; grid-template-columns:repeat(8, 1fr); grid-template-rows:repeat(8, 1fr);
+    width:auto; height:auto; box-sizing:border-box; border:2px solid var(--board-border); border-radius:2px; overflow:hidden;
+  }
+  .nb-board .sq{ min-width:0; min-height:0; }
+  .nb-board .piece-wrap{ width:88%; height:88%; }
+  .nb-board-svg{ position:absolute; left:2px; top:2px; width:calc(100% - 4px); height:calc(100% - 4px); pointer-events:none; }
+  .nb-dg-foot{ display:flex; align-items:center; flex-wrap:wrap; gap:2px 10px; font-size:12.5px; line-height:1.35; }
+  .nb-dg-cap{ font-weight:700; color:var(--ink); }
+  .nb-dg-go, .nb-dg-open{
+    padding:3px 0; margin:0; background:none; border:0; cursor:pointer;
+    font:inherit; font-size:12.5px; font-weight:700; color:var(--ink); text-decoration:underline; text-underline-offset:2px;
+  }
+  .nb-dg-go.is-miss{ text-decoration:none; cursor:default; }
+  .nb-dg-x{
+    margin-left:auto; width:26px; height:26px; padding:0; display:inline-flex; align-items:center; justify-content:center;
+    background:var(--surface); border:1px solid var(--line); border-radius:6px; color:var(--ink); font-size:16px; line-height:1; cursor:pointer;
+  }
+  .nb-dg-x:hover{ border-color:var(--ink-soft); }
+  :is(.nb-dg-go, .nb-dg-open, .nb-dg-x):focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  #hv-note .nb-board-wrap{ cursor:pointer; }
+  .nb-count{ font-size:12px; color:var(--ink-soft); text-align:right; padding-top:3px; }
+  .nb-count[hidden]{ display:none; }
+  .nb-toast{
+    position:fixed; left:50%; bottom:88px; z-index:70; transform:translate(-50%, 8px); opacity:0; pointer-events:none;
+    padding:8px 14px; border-radius:8px; background:var(--ink); color:var(--surface); box-shadow:var(--shadow);
+    font-size:13px; font-weight:700; white-space:nowrap; transition:opacity .16s, transform .16s;
+  }
+  .nb-toast.show{ opacity:1; transform:translate(-50%, 0); }
+  #hv-tabs{ position:relative; }
+  .nb-toast.nb-toast-in{ position:absolute; bottom:14px; z-index:8; }
+  @media (prefers-reduced-motion:reduce){ .nb-toast{ transition:none; } }
+  /* the review's Notes pane: the toolbar shares the label's row at its right end when it fits;
+     else it has its own row under the label, from the left (space-between puts a row's one item
+     at its start), its first icon in line with "Notes" */
+  #view-play-history .hv-notes-head{ display:flex; align-items:center; justify-content:space-between; gap:4px 8px; flex-wrap:wrap; }
+  #view-play-history .hv-notes-head .nb-bar{ margin-left:-6px; }
+  #view-play-history .hv-pane-notes .nb-wrap{ flex:1 1 auto; }
+  #view-play-history .hv-pane-notes .hv-note{ flex:1 1 0; min-height:160px; overflow:auto; resize:none; }
+  @media (max-width:899.98px){
+    #view-play-history .hv-pane-notes .hv-note{ flex:0 0 auto; min-height:160px; overflow:visible; }
+  }
+  /* the pop-up: the toolbar stays in view while a long note scrolls */
+  /* it grows with the note and the card scrolls (never shrunk under its text) */
+  #gn-overlay .nb-wrap{ flex:1 0 auto; }
+  #gn-overlay .gn-text{ flex:1 0 auto; overflow:visible; resize:none; }
+  #gn-overlay .nb-wrap > .nb-bar{ position:sticky; top:0; z-index:2; }
+  /* the conflict box (read-only): a rich version in full, in a short
+     scrolling box (the 3-line clamp only suits plain text), diagrams small */
+  .gn-conflict-text.nb-ro{ display:block; -webkit-line-clamp:unset; max-height:180px; overflow:auto; white-space:pre-wrap; }
+  .gn-conflict-text .nb-dg{ width:110px; margin:4px 0; }
+  :root[data-skin="bauhaus"] :is(.nb-btn, .nb-wrap > .nb-bar, .nb-dg-x, .nb-toast, .nb-menu, .nb-wlp, .nb-mi:not(.nb-sw)){ border-radius:0; }
+  /* ===== end of rich notes ===== */
+  .hotkey-grid{ display:flex; flex-direction:column; gap:10px; }
+  .hotkey-item{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; }
+  .kbd{
+    font-family:"JetBrains Mono",monospace;
+    font-size:12px;
+    font-weight:700;
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:3px 8px;
+    color:var(--ink);
+  }
+  .kbd-plus{ color:var(--ink-soft); font-size:12px; }
+  .hotkey-desc{ color:var(--ink-soft); }
+  .hotkey-desc b{ font-weight:700; }
+  .hotkey-strip{
+    font-family:"JetBrains Mono",monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    display:flex;
+    gap:20px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+  .hotkey-strip .kbd{ font-size:11px; padding:2px 6px; }
+  .anno-hint{
+    font-family:"JetBrains Mono",monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+  .anno-toggle{
+    background:none; border:none; padding:0; margin:0;
+    cursor:pointer; color:var(--ink-soft); font-size:9px;
+    line-height:1; display:inline-flex; align-items:center;
+  }
+  .anno-toggle:hover{ color:var(--ink); }
+  .anno-hint.collapsed .anno-hint-text{ display:none; }
+  .pen-dot{
+    display:inline-block; width:8px; height:8px; border-radius:50%;
+    vertical-align:middle; margin:0 1px;
+  }
+  /* Arrow color profile label (see ANNO_PROFILES). Its own item at the end
+     of each board's hint row, after the row's text (which wraps exactly as
+     before), and it cycles the profile when clicked. It holds all three
+     profiles' texts stacked in one grid cell, only the active one visible,
+     so its size never changes: a switch never re-wraps the row. With a
+     profile on it stays visible when the row is collapsed, so anyone
+     reading the board knows what the colors mean; in Default a collapsed
+     row looks exactly as it always did. */
+  .anno-profile{
+    font:inherit; color:inherit; background:none; border:none;
+    padding:0; margin:0; cursor:pointer; text-align:left;
+    display:inline-grid; white-space:nowrap; line-height:inherit;
+  }
+  .anno-profile > .anno-pv{ grid-area:1 / 1; visibility:hidden; }
+  .anno-profile > .anno-pv.on{ visibility:visible; }
+  .anno-profile:hover{ color:var(--ink); }
+  .anno-profile:not(.is-default) .anno-profile-name{ color:var(--ink); }
+  .pen-dot.pen-dot-ring{ box-shadow:0 0 0 1px var(--ink-soft); }
+  .pen-dot.pen-dot-white{ box-shadow:0 0 0 1px var(--ink-soft); }
+  .anno-dots{ white-space:nowrap; }
+  .anno-profile-off{ display:none; }
+  .anno-hint.collapsed > .anno-profile{ display:none; }
+  .anno-hint-prof{ display:none; }
+  :root[data-anno-prof="on"] .anno-profile-off{ display:inline; }
+  :root[data-anno-prof="on"] .anno-hint.anno-hint-prof{ display:flex; }
+  :root[data-anno-prof="on"] .anno-hint.collapsed > .anno-profile{ display:inline-grid; }
+

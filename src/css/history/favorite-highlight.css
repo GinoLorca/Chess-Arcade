@@ -1,0 +1,74 @@
+  /* ---- why a favorite (fn*, 2026-12-07): the Favorites tab's line on each favorite (fnCell) and its one-line box (fnBox).
+     From 1340px a column of its own after the opening's (up to three lines: no row any taller); 1024-1339px under the time
+     control and date (two lines; one when the site's name is under the date); 641-1023px the last line under the opponent (one
+     line); a phone (up to 640px) a line of the row's own under the opponent and the buttons, as wide as both (one line). All of it
+     in its tooltip. The words are cut to their lines in .gh-why-in, so the button clips nothing: its reach to a finger (::after,
+     44px tall where the row has room for it) is never cut off. ---- */
+  .gh-why{ min-width:0; }
+  .gh-why-b{
+    position:relative; display:block; max-width:100%; min-width:0; margin:0; padding:1px 0 1px 7px; cursor:pointer; text-align:left;
+    background:none; border:none; border-left:2px solid var(--brass-soft); border-radius:0;
+    font:inherit; font-size:12.5px; line-height:1.35; color:var(--ink);
+  }
+  .gh-why-k{ font-style:normal; font-size:11.5px; color:var(--ink-soft); }
+  .gh-why-t{ font-style:italic; }
+  .gh-why-b.is-add{ border-left-style:dashed; color:var(--ink-soft); }
+  .gh-why-b.is-add .gh-why-t{ font-style:normal; font-size:12px; }
+  .gh-why-b:hover .gh-why-t{ text-decoration:underline; text-underline-offset:2px; }
+  .gh-why-b:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  .gh-why-in{ display:block; min-width:0; }
+  .gh-why-main:empty, .gh-why-line:empty{ display:none; }
+  :is(.gh-why-main, .gh-why-line) .gh-why-in{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .gh-why-col{ align-self:center; contain:inline-size; }          /* (as wide as its column, or the two it spans: its text never widens them) */
+  .gh-why-col .gh-why-in{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; overflow-wrap:anywhere; }
+  @media (max-width:640px){          /* a phone: the why's own line, the opening and the time control a line lower (fnCell 'line') */
+    .history-row > .gh-why-line:not(:empty){ grid-column:2 / span 2; grid-row:2; }
+    .history-row:has(> .gh-why-line:not(:empty)) > .gh-open{ grid-row:3; }
+    .history-row:has(> .gh-why-line:not(:empty)) > .gh-when{ grid-row:4; }
+  }
+  .gh-why-ed{ display:flex; align-items:center; gap:6px; width:100%; min-width:0; }
+  .fn-in{
+    flex:1 1 auto; min-width:0; width:100%; box-sizing:border-box; margin:0; padding:2px 7px; font:inherit; font-size:13px; line-height:1.3;
+    color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:6px;
+  }
+  .fn-in::placeholder{ color:var(--ink-soft); opacity:1; }
+  .fn-in:focus{ outline:2px solid var(--focus); outline-offset:0; }
+  .fn-n{ flex:0 0 auto; font-family:"JetBrains Mono",monospace; font-size:11px; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+  .fn-n:empty{ display:none; }
+  .fn-n.is-full{ color:var(--ink); font-weight:700; }
+  :root[data-skin="bauhaus"] .fn-in{ border-radius:0; }
+  @media (pointer:coarse){
+    .fn-in{ font-size:16px; }          /* iOS zooms into anything smaller */
+    /* the why's reach to a finger (2026-12-07): 44px tall where its row has the room (centered in its column from 1024px; on a phone
+       12px over and under its line; 641-1023px more over it than under, the row's foot being near), never past its row, and under the
+       row's own controls where it meets them (the note's line, the row's buttons: lifted over it), so no row is taller and no other
+       control loses a tap */
+    .gh-why-b::after{ content:''; position:absolute; left:-6px; right:-4px; top:min(-2px, calc(50% - 22px)); bottom:min(-2px, calc(50% - 22px)); }
+    .gh-why-main .gh-why-b::after{ top:-16px; bottom:-10px; }
+    .gh-why-line .gh-why-b::after{ top:-13px; bottom:-13px; }
+    .history-row:has(.gh-why) :is(.gh-note-line, .gh-acts){ position:relative; z-index:1; }
+  }
+  @supports (grid-template-columns:subgrid){
+    @media (min-width:1340px){
+      #history-list.gh-fvl{ grid-template-columns:auto minmax(0,1fr) minmax(110px,180px) minmax(140px,210px) auto auto auto; }
+      @media (pointer:coarse){ #history-list.gh-fvl{ grid-template-columns:auto minmax(0,1fr) minmax(110px,196px) minmax(140px,200px) auto auto auto; } }
+    }
+  }
+  @supports not (grid-template-columns:subgrid){
+    @media (min-width:1340px){ #history-list.gh-fvl > .history-row{ grid-template-columns:auto minmax(0,1fr) minmax(110px,180px) minmax(140px,210px) auto auto auto; } }
+  }
+  @media (min-width:1024px) and (max-width:1339px){
+    #history-list.gh-fvl > .history-row{ row-gap:2px; }
+    #history-list.gh-fvl > .history-row > :is(.history-thumb, .history-main, .gh-open, .gh-acts),
+    #history-list.gh-fvl > .history-row > .gh-when > .gh-fav{ grid-row:1 / span 2; }
+    #history-list.gh-fvl > .history-row > .gh-when > :is(.history-tc, .history-date, .gh-dsite){ grid-row:1; align-self:end; }
+    #history-list.gh-fvl > .history-row > .gh-why{ grid-row:2; grid-column:4 / span 2; align-self:start; }
+    #history-list.gh-fvl > .history-row > .gh-why .gh-why-b{ padding-top:0; padding-bottom:0; font-size:12px; line-height:1.2; }
+    #history-list.gh-fvl > .history-row > .gh-why .gh-why-in{ -webkit-line-clamp:2; }      /* (two lines no taller than the mini board beside the time control: the row as tall as before) */
+    #history-list.gh-fvl > .history-row:has(.gh-dsite) > .gh-why .gh-why-in{ -webkit-line-clamp:1; }          /* (the site's name under the date, All with chess.com: one line, the row as tall as before) */
+  }
+  @media (pointer:coarse){
+    .gh-note-btn, .gh-grp-btn, .gh-fav{ width:44px; height:44px; }
+    .gh-combo-input, .gh-fpanel .select-input{ font-size:16px; }   /* iOS zooms into anything smaller */
+    .gh-combo-clear{ width:36px; height:36px; }
+  }

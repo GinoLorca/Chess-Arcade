@@ -1,0 +1,155 @@
+  <!-- ============ SETUP: STATIC BOARDS ============ -->
+  <section class="view" id="view-setup-sb">
+    <button class="back-link" data-nav="menu">&larr; All drills</button>
+    <div class="panel">
+      <div>
+        <div class="eyebrow">Drill 13</div>
+        <h1 class="title" style="font-size:26px;">Static Boards</h1>
+      </div>
+
+      <div class="field-hint" style="margin-top:-6px;">A memory workout. A position appears on the board: hold it in your head, press <b>Rebuild</b>, and the board empties. Put every piece back on its square, then <b>Check work</b>. It trains you to take in the whole board at once and keep it.</div>
+
+      <div class="field">
+        <div class="field-label">How a board runs</div>
+        <div class="hotkey-grid">
+          <div class="hotkey-item"><span class="kbd">1</span><span class="hotkey-desc"><b>Study</b> the position for as long as you like, or against a clock</span></div>
+          <div class="hotkey-item"><span class="kbd">2</span><span class="hotkey-desc"><b>Rebuild</b>: the board empties and the pieces wait beside it. Drag each one to its square, or tap a piece, then a square</span></div>
+          <div class="hotkey-item"><span class="kbd">3</span><span class="hotkey-desc"><b>Check work</b>: green is right, red is on the wrong square, and a faded piece shows where one belongs</span></div>
+        </div>
+        <div class="field-hint">Two pieces of the same kind are interchangeable: either white knight can go on either knight square. <b>Give up</b> shows the board you studied; <b>Try again</b> brings the same position back to study.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Pieces</div>
+        <div class="toggle-row" id="sb-pieces-row">
+          <button class="toggle active" data-val="3">3</button>
+          <button class="toggle" data-val="4">4</button>
+          <button class="toggle" data-val="5">5</button>
+          <button class="toggle" data-val="6">6</button>
+          <button class="toggle" data-val="8">8</button>
+          <button class="toggle" data-val="ladder">Ladder</button>
+        </div>
+        <div class="field-hint">Both kings are always on the board, plus pieces from both sides. <b>Ladder</b> starts at three and adds a piece after every perfect rebuild; three misses end the climb, and your best is saved.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Board area</div>
+        <div class="toggle-row" id="sb-area-row">
+          <button class="toggle active" data-val="whole">Whole board</button>
+          <button class="toggle" data-val="half">Half</button>
+          <button class="toggle" data-val="quarter">Quarter</button>
+        </div>
+        <div class="field-hint">Half keeps every piece inside four ranks or four files, Quarter inside one 4x4 corner, and the rest of the board is dimmed. A smaller area packs the pieces closer together.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Study time</div>
+        <div class="toggle-row" id="sb-study-row">
+          <button class="toggle active" data-val="0">Until I'm ready</button>
+          <button class="toggle" data-val="3">3 s</button>
+          <button class="toggle" data-val="5">5 s</button>
+          <button class="toggle" data-val="10">10 s</button>
+        </div>
+        <div class="field-hint">Until I'm ready waits for <b>Rebuild</b>. With a clock, the board empties by itself when it runs out.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Start the pieces</div>
+        <div class="toggle-row" id="sb-place-row">
+          <button class="toggle active" data-val="tray">In the tray</button>
+          <button class="toggle" data-val="scatter">Scattered on the board</button>
+        </div>
+        <div class="field-hint">Scattered drops every piece on a wrong square of the board, and you move each one home.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Keys</div>
+        <div class="hotkey-grid">
+          <div class="hotkey-item"><span class="kbd">Space</span><span class="hotkey-desc"><b>Rebuild</b> once you have the position</span></div>
+          <div class="hotkey-item"><span class="kbd">e7</span><span class="hotkey-desc">Type a square to put the picked piece there (Tab to a piece in the tray; Enter picks it). With nothing picked, it picks up the piece on that square</span></div>
+          <div class="hotkey-item"><span class="kbd">Enter</span><span class="hotkey-desc"><b>Check work</b>, then <b>Next board</b> &#183; <span class="kbd">Backspace</span> back to the tray &#183; <span class="kbd">Esc</span> let go &#183; <span class="kbd">T</span> try again</span></div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="start-sb-drill">Start drill</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PLAY: STATIC BOARDS ============ -->
+  <section class="view has-side" id="view-play-sb">
+    <button class="back-link" data-nav="setup-sb">&larr; Change settings</button>
+
+    <div class="hud">
+      <div class="hud-left">
+        <div class="hud-mode"><span id="sb-hud-mode">BOARD 1 &#183; 3 PIECES &#183; WHOLE BOARD</span></div>
+        <div class="sb-call" id="sb-call">
+          <span class="sb-call-main" id="sb-call-main" aria-live="polite">Study the board</span>
+          <span class="sb-call-note" id="sb-call-note">Press Rebuild when you have it.</span>
+        </div>
+      </div>
+      <div class="sb-hud-right">
+        <div class="lives" id="sb-lives" hidden></div>
+        <div class="clock" id="sb-clock">0:00</div>
+      </div>
+    </div>
+
+    <div class="board-frame" id="sb-frame" style="position:relative;">
+      <div class="board-col">
+        <div class="board-inner">
+          <div class="rank-labels" id="sb-rank-labels"></div>
+          <div class="board" id="sb-board"></div>
+        </div>
+        <div class="file-labels" id="sb-file-labels"></div>
+      </div>
+      <div class="announce" id="sb-announce"><span id="sb-announce-text"></span></div>
+    </div>
+
+    <div class="side-panel">
+      <div class="sb-card" id="sb-card">
+        <div class="sb-card-head"><span id="sb-head">Study</span><span class="sb-left" id="sb-left"><b>3</b> pieces</span></div>
+        <div class="sb-tray" id="sb-tray" role="group" aria-label="Pieces to place"></div>
+        <div class="sb-verdict" id="sb-verdict" aria-live="polite"></div>
+        <div class="sb-actions">
+          <button class="btn btn-ghost" id="sb-giveup" hidden>Give up</button>
+          <button class="btn btn-ghost" id="sb-clear" hidden>Clear</button>
+          <button class="btn btn-ghost" id="sb-retry" hidden>Try again</button>
+          <button class="btn btn-primary sb-primary" id="sb-primary">Rebuild</button>
+        </div>
+        <div class="legend" id="sb-legend" hidden>
+          <span><i class="swatch sb-sw-right"></i> right</span>
+          <span><i class="swatch sb-sw-wrong"></i> wrong square</span>
+          <span><i class="swatch missed"></i> belongs here</span>
+        </div>
+        <div class="sb-keys"><span><span class="kbd">Space</span> rebuild</span><span>type <span class="kbd">e7</span> to place</span><span><span class="kbd">Enter</span> check work</span></div>
+      </div>
+
+      <!-- Never drawn (see #sb-step-banner): the words and the button of the
+           centered Next box after a perfect rebuild. -->
+      <div class="result-banner" id="sb-step-banner" style="display:none;" data-box-only data-fresh-enter aria-hidden="true">
+        <div class="result-line" id="sb-step-line">Perfect</div>
+        <div class="result-sub" id="sb-step-sub"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="sb-step-next" tabindex="-1">Next board</button>
+        </div>
+      </div>
+
+      <div class="result-banner" id="sb-result-banner" style="display:none;">
+        <div class="result-line" id="sb-result-line">Ladder over</div>
+        <div class="result-sub" id="sb-result-sub"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="sb-new-ladder">New ladder</button>
+          <button class="btn btn-ghost" data-nav="setup-sb">Change settings</button>
+        </div>
+      </div>
+
+      <div class="scoreboard">
+        <div class="stat"><div class="stat-val" id="sb-stat-boards">0</div><div class="stat-label">Boards</div></div>
+        <button type="button" class="stat stat-toggle"><span class="stat-val" id="sb-stat-acc"><span class="stat-fit">&mdash;</span></span><span class="stat-label">First try</span></button>
+        <div class="stat"><div class="stat-val" id="sb-stat-3">0</div><div class="stat-label" id="sb-stat-3-label">Streak</div></div>
+        <div class="stat"><div class="stat-val" id="sb-stat-4">0</div><div class="stat-label" id="sb-stat-4-label">Best streak</div></div>
+      </div>
+    </div>
+  </section>
+

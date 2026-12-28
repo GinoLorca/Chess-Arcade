@@ -1,0 +1,543 @@
+  /* ---- Review prep (hp*): which of your Repertoire Lab lines the game
+     followed, in the header card, and your prep in the move list. Ink and
+     ink-soft on the card's surface (the brass texts are under 4.5:1 on some
+     skins); the brass-soft rule is the one the Games list puts on its
+     repertoire labels. The marks: a dotted underline (not a box-shadow:
+     .mv-viewed uses that) and a dashed outline on the move that left. ---- */
+  .hv-prep{ display:flex; flex-direction:column; gap:2px; min-width:0; margin-top:5px; padding:1px 0 1px 9px; border-left:2px solid var(--brass-soft); font-size:12.5px; line-height:1.42; overflow-wrap:anywhere; }
+  .hv-prep[hidden], .hv-prep [hidden]{ display:none !important; }
+  .hv-prep-name{ color:var(--ink); font-weight:700; }
+  .hv-prep-sub{ color:var(--ink-soft); font-weight:400; }
+  .hv-prep-text{ color:var(--ink-soft); }
+  .hv-prep-acts{ display:flex; flex-wrap:wrap; align-items:center; gap:2px 16px; margin-top:3px; }
+  .hv-prep-acts .btn-link{ color:var(--ink); text-transform:none; letter-spacing:0; font-size:12.5px; line-height:1.4; text-align:left; overflow-wrap:anywhere; }
+  .hv-prep-acts .btn-link:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; border-radius:3px; }
+  .hv-prep-key{ color:var(--ink-soft); font-size:11.5px; margin-top:2px; }
+  /* your usual in this line (2026-11-22): the move that left your better games, a button in the sentence */
+  .hv-prep-usual .btn-link{ color:var(--ink); text-transform:none; letter-spacing:0; font-size:12.5px; line-height:1.4; padding:0; font-weight:700; text-decoration:underline; text-underline-offset:2px; vertical-align:baseline; }
+  .hv-prep-usual .btn-link:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; border-radius:3px; }
+  @media (pointer:coarse){ .hv-prep-usual .btn-link{ padding:12px 0; margin:-12px 0; } }      /* a finger's room, the sentence unmoved */
+  /* your line, one tap into Repertoire Lab's Learn or Practice for it (2026-10-31) */
+  .hv-prep-rl{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 16px; margin-top:4px; font-size:12.5px; line-height:1.4; color:var(--ink-soft); }
+  .hv-prep-rl > span{ flex:1 0 100%; }                 /* the label on its own line: the review's column is narrow */
+  .hv-prep-rl[hidden]{ display:none; }
+  .hv-prep-rl .btn-link{ color:var(--ink); text-transform:none; letter-spacing:0; font-size:12.5px; }
+  .hv-prep-rl .btn-link:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; border-radius:3px; }
+  #view-play-history .hv-movelist .mv-san.is-prep{ text-decoration:underline dotted var(--ink-soft); text-decoration-thickness:1.5px; text-underline-offset:3px; }
+  #view-play-history .hv-movelist .mv-san.is-prep.mv-viewed{ text-decoration-color:currentColor; }
+  #view-play-history .hv-movelist .mv-san.is-dev{ outline:1.5px dashed var(--ink-soft); outline-offset:-1px; border-radius:4px; }
+  #view-play-history .hv-movelist .mv-san.is-dev.mv-viewed{ outline-color:currentColor; }
+  @media (pointer:coarse){
+    .hv-prep-acts{ gap:0 18px; }
+    .hv-prep-acts .btn-link{ min-height:34px; display:inline-flex; align-items:center; }
+  }
+
+  .hv-engine{ padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
+  .hv-eng-head{ display:flex; align-items:center; gap:10px; min-width:0; }
+  .hv-switch{
+    display:inline-flex; align-items:center; gap:7px; flex:0 0 auto; padding:3px 2px; margin:-3px -2px;
+    background:none; border:0; border-radius:6px; cursor:pointer; color:var(--ink); font:inherit; font-size:13px; font-weight:700;
+  }
+  .hv-switch-track{ position:relative; width:30px; height:17px; border-radius:9px; background:var(--surface-2); box-shadow:inset 0 0 0 1.5px var(--ink-soft); transition:background .15s, box-shadow .15s; }
+  .hv-switch-knob{ position:absolute; top:3px; left:3px; width:11px; height:11px; border-radius:50%; background:var(--ink-soft); transition:transform .15s, background .15s; }
+  .hv-switch[aria-checked="true"] .hv-switch-track{ background:var(--brass); box-shadow:inset 0 0 0 1.5px var(--brass); }
+  .hv-switch[aria-checked="true"] .hv-switch-knob{ transform:translateX(13px); background:var(--surface); }
+  .hv-switch:disabled{ cursor:not-allowed; opacity:.55; }
+  .hv-switch:focus-visible, .hv-icon-btn:focus-visible, .hv-eng-line:focus-visible, .hv-var-menu:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+  @media (prefers-reduced-motion:reduce){ .hv-switch-track, .hv-switch-knob{ transition:none; } }
+  .hv-eng-status{ flex:1 1 auto; min-width:0; font-size:12px; line-height:1.35; color:var(--ink-soft); font-family:"JetBrains Mono",monospace; }
+  .hv-engine.is-failed .hv-eng-status{ font-family:inherit; font-size:12.5px; color:var(--ink); }
+  .hv-icon-btn{
+    flex:0 0 auto; width:30px; height:30px; padding:0; display:inline-flex; align-items:center; justify-content:center;
+    border-radius:7px; border:1px solid var(--line); background:transparent; color:var(--ink-soft); cursor:pointer;
+  }
+  .hv-icon-btn svg{ width:16px; height:16px; display:block; }
+  .hv-icon-btn[aria-pressed="true"]{ color:var(--ink); border-color:var(--ink-soft); background:var(--surface-2); }
+  .hv-icon-btn:disabled{ opacity:.45; cursor:not-allowed; }
+  .hv-icon-btn[aria-expanded="true"]{ color:var(--ink); border-color:var(--ink-soft); background:var(--surface-2); }
+  /* The cog's pop-up: which of the engine's top three moves get an arrow.
+     Each color is the dot beside its line, as in Repertoire Lab. */
+  #hv-engine{ position:relative; }
+  /* Play it out (px*): the card over the engine's while a position is played out against it */
+  .hv-px{ padding:10px 12px; display:flex; flex-direction:column; gap:10px; }
+  .hv-px-status{ font-size:14px; font-weight:700; line-height:1.35; color:var(--ink); min-height:1.35em; }
+  /* Win it again's goal line (spec 12.1): one line of a fixed height, whatever it says. Its words get smaller in a narrow
+     card (13px down: the 300px card of the three columns, a 320px phone; gzGoalFit sets --gz-fs when a font is wider than
+     this guess) so the line stays whole; the move counter is never cut (the words would lose their end first) */
+  .hv-px-goal{ margin:0; display:flex; height:18px; line-height:18px; container-type:inline-size; color:var(--ink-soft); font-weight:600; white-space:nowrap; overflow:hidden; }
+  .hv-px-goal[hidden]{ display:none; }
+  .hv-px-goal > span{ font-size:12.5px; font-size:var(--gz-fs, clamp(11.5px, 4.2cqi, 13px)); }
+  .hv-px-goal-w{ min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .hv-px-goal-n{ flex:none; white-space:pre; }
+  .hv-px-status.is-wait{ color:var(--ink-soft); font-weight:600; font-size:13px; }
+  /* Win it again (2026-11-23): your move that let the win slip, a button in the Not won words (back to just before it) */
+  .hv-px-status .hv-px-slip{ color:inherit; font:inherit; text-transform:none; letter-spacing:0; padding:0; text-decoration:underline; text-underline-offset:2px; vertical-align:baseline; position:relative; z-index:1; }
+  .hv-px-status .hv-px-slip:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; border-radius:3px; }
+  /* a finger's room (44px tall) outside the button's box: the sentence unmoved, the focus ring around the move only, and the
+     button (z-index) over the line under it */
+  @media (pointer:coarse){ .hv-px-status .hv-px-slip::after{ content:''; position:absolute; inset:-13px -4px; } }
+  .hv-px-prac{ margin:-6px 0 0; font-size:12.5px; line-height:1.35; color:var(--ink-soft); font-weight:600; }
+  .hv-px-str{ display:flex; flex-direction:column; gap:2px; }
+  .hv-px-str .field-label{ margin:0; }
+  .hv-px-acts{ display:flex; flex-wrap:wrap; gap:8px; }
+    .hv-px-after[hidden]{ display:none; }
+  .hv-px-acts .btn{ padding:7px 12px; font-size:13px; }
+  .hv-px-acts .btn:disabled{ opacity:.5; cursor:default; }
+  @media (pointer:coarse){ .hv-px-acts .btn{ min-height:44px; } }
+  /* until the game's over and Analyze is pressed: no engine card, arrows or eval, no Explorer (they'd give moves away);
+     never the review, notes or prep (a position played out here isn't one of your games) */
+  #view-play-history.is-px :is(#hv-opx, #hv-prep, #hv-tab-notes, #hv-notes-card, #hv-com-card){ display:none !important; }
+  #view-play-history.is-px:not(.hv-tabbed) #hv-tab-review{ display:none !important; }      /* (tabbed: the Game review tab, the header alone) */
+  #view-play-history.is-px-play :is(#hv-engine, #hv-tab-explorer, #hv-tab-similar){ display:none !important; }
+  #view-play-history.is-px-play .hv-eval{ visibility:hidden; }          /* kept for its room: the board doesn't move when Analyze shows it */
+  /* the row wraps where it can't hold the button too (a phone): it takes a line of its own under the arrows */
+  #hv-controls{ flex-wrap:wrap; row-gap:8px; }
+  #hv-controls .hv-px-here{ margin-left:6px; }
+  /* the engine's arrows, under the board where the engine card's cog is out of sight (a phone, a tablet) */
+  #hv-controls .hv-arr-btn{ display:none; align-self:stretch; padding-left:12px; padding-right:12px; }
+  .hv-arr-btn svg{ width:18px; height:18px; margin:-3px 0; display:block; }
+  #hv-controls .hv-arr-btn{ position:relative; }
+  .hv-arr-btn::after{ content:''; position:absolute; inset:-4px 0; }      /* 44px to a finger */
+  @media (max-width:899.98px), (pointer:coarse) and (orientation:portrait){ #hv-controls .hv-arr-btn{ display:inline-flex; align-items:center; justify-content:center; } }
+  .hv-eng-pop.hv-arr-pop{ right:auto; z-index:30; }
+  @media (pointer:coarse){ .hv-eng-pop .hv-pop-check{ min-height:44px; box-sizing:border-box; } }
+  @media (max-width:599.98px){ #hv-controls .hv-px-here{ margin-left:0; } }
+  .hv-eng-pop{ right:8px; min-width:210px; }
+  .hv-pop-head{ padding:6px 10px 4px; font-size:11px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-soft); }
+  .hv-pop-check{ display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:5px; cursor:pointer; font-size:13px; color:var(--ink); }
+  .hv-pop-check:hover{ background:var(--surface-2); }
+  .hv-pop-check:has(input:focus-visible){ outline:2px solid var(--focus); outline-offset:-2px; }
+  .hv-pop-check input{ width:15px; height:15px; margin:0; flex:0 0 auto; accent-color:var(--ink); }
+  /* each row's key (1, 2, 3, E) at its right end; "Hide suggested moves" sits apart */
+  .hv-pop-check .kbd{ margin-left:auto; min-width:22px; box-sizing:border-box; text-align:center; font-size:10.5px; padding:1px 5px; }
+  .hv-pop-sep{ height:1px; margin:4px 6px; background:var(--line); }
+  /* under them, B's key named (it plays the best move: no box to tick) */
+  .hv-pop-key{ display:flex; align-items:center; gap:9px; padding:4px 10px 6px; font-size:12px; color:var(--ink-soft); }
+  .hv-pop-key .kbd{ margin-left:auto; min-width:22px; box-sizing:border-box; text-align:center; font-size:10.5px; padding:1px 5px; }
+  .hv-arrow-dot, .hv-eng-dot{ width:10px; height:10px; border-radius:50%; flex:0 0 auto; box-shadow:0 0 0 1px rgba(0,0,0,.3); }
+  .hv-eng-dot{ width:9px; height:9px; }
+  .hv-eng-dot.is-off{ visibility:hidden; }
+  .hv-eng-lines.no-dots .hv-eng-dot{ display:none; }
+  :root[data-skin="bauhaus"] .hv-pop-check{ border-radius:0; }
+  .hv-eng-lines{ display:flex; flex-direction:column; gap:2px; }
+  .hv-eng-line{
+    display:flex; align-items:center; gap:8px; min-width:0; width:calc(100% + 12px); margin:0 -6px; padding:4px 6px;
+    text-align:left; background:transparent; border:0; border-radius:6px; cursor:pointer;
+    color:var(--ink); font-family:"JetBrains Mono",monospace; font-size:12.5px; line-height:1.3;
+  }
+  .hv-eng-line:hover:not(:disabled):not(.is-wait){ background:var(--surface-2); }
+  .hv-eng-line:disabled, .hv-eng-line.is-wait{ cursor:default; }
+  .hv-eng-pill{ flex:0 0 auto; min-width:54px; box-sizing:border-box; text-align:center; padding:2px 6px; border-radius:4px; font-weight:800; font-size:12px; box-shadow:0 0 0 1px var(--line); }
+  .hv-eng-pill.is-w{ background:#f4f4f4; color:#10151d; }
+  .hv-eng-pill.is-b{ background:#2b2b2b; color:#f4f4f4; }
+  .hv-eng-pill-wait{ background:var(--surface-2); color:var(--ink-soft); }
+  .hv-eng-pv{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  /* Book moves (hvRenderBook): your repertoire's moves from here, tinted in its green, above the engine's */
+  .hv-eng-book{ display:flex; flex-direction:column; gap:2px; margin:0 0 6px; padding:0 0 6px; border-bottom:1px solid var(--line); }
+  .hv-eng-book[hidden]{ display:none; }
+  .hv-book-line{ background:color-mix(in srgb, var(--good) 9%, transparent); }
+  .hv-book-line:hover:not(:disabled){ background:color-mix(in srgb, var(--good) 17%, transparent) !important; }
+  .hv-book-pill{ background:transparent; color:var(--good); box-shadow:none; letter-spacing:.08em; font-size:11.5px; }
+  .hv-book-line .hv-eng-pv strong{ font-weight:800; }
+  .hv-book-line .hv-book-from{ color:var(--ink-soft); }
+  /* Similar openings (sm*): Repertoire Lab's panel, in this card's own type */
+  .hv-pane-similar.active{ display:flex; flex-direction:column; gap:10px; }
+  .sm-head{ display:flex; align-items:baseline; gap:8px; font-weight:800; font-size:14px; }
+  .sm-whose{ margin-left:auto; font-weight:600; font-size:12px; color:var(--ink-soft); }
+  .sm-empty{ color:var(--ink-soft); font-size:13.5px; line-height:1.45; margin:0; }
+  .sm-item{ border:1px solid var(--line); border-radius:8px; padding:9px 10px; display:flex; flex-direction:column; gap:5px; font-size:13.5px; line-height:1.4; }
+  .sm-item.tier-same, .sm-item.tier-move{ border-color:color-mix(in srgb, var(--good) 45%, var(--line)); }
+  .sm-top{ display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .sm-tier{ font-family:"JetBrains Mono",monospace; font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--good); }
+  .sm-item:not(.tier-same):not(.tier-move) .sm-tier{ color:var(--ink-soft); }
+  .sm-after{ font-size:12px; color:var(--ink-soft); }
+  .sm-where{ color:var(--ink-soft); font-size:12.5px; }
+  .sm-diffs{ margin:0; padding-left:18px; color:var(--ink); font-size:13px; }
+  .sm-diffs li{ margin:1px 0; }
+  .sm-move{ font:inherit; font-weight:800; color:var(--ink); background:var(--surface-2); border:1px solid var(--line); border-radius:4px; padding:0 6px; cursor:pointer; }
+  .sm-move:hover{ border-color:var(--ink-soft); }
+  .sm-move.off{ cursor:default; opacity:.55; font-weight:600; }
+  .sm-check{ display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--ink-soft); }
+  .sm-check strong{ color:var(--ink); }
+  .sm-grade{ flex:none; min-width:20px; height:20px; padding:0 4px; box-sizing:border-box; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:11px; }
+  .sm-acts{ display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; font-size:12.5px; }
+  .sm-acts .sm-rl{ color:var(--ink-soft); }
+  .sm-compare{ display:flex; gap:12px; flex-wrap:wrap; margin-top:4px; }
+  .sm-compare figure{ margin:0; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:11.5px; color:var(--ink-soft); }
+  .sm-compare .plaque-board{ --tsq:13px; box-shadow:none; }
+  .sm-compare .sq.sm-diff{ box-shadow:inset 0 0 0 2px var(--brass, #c9a227); }
+  :root[data-skin="bauhaus"] :is(.hv-eng-pill, .hv-icon-btn, .hv-eng-line, .hv-switch-track, .hv-switch-knob){ border-radius:0; }
+  /* E: one quiet line where the engine lines were */
+  .hv-eng-hidden{ display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; min-height:26px; font-size:12.5px; line-height:1.35; color:var(--ink-soft); }
+  .hv-eng-hidden .kbd{ font-size:10.5px; padding:1px 5px; }
+  .hv-eng-show{ color:var(--ink); text-transform:none; letter-spacing:0; }
+  .hv-eng-show:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; border-radius:3px; }
+
+  .hv-tabs{ display:flex; flex-direction:column; padding:0; overflow:hidden; }
+  .hv-tablist{ display:flex; gap:2px; padding:4px 8px 0; border-bottom:1px solid var(--line); flex:0 0 auto; }
+  .hv-tab{
+    flex:1 1 0; min-width:0; padding:9px 6px 8px; margin-bottom:-1px;
+    background:none; border:0; border-bottom:2px solid transparent; cursor:pointer; white-space:nowrap;
+    font:inherit; font-size:13px; font-weight:700; color:var(--ink-soft);
+  }
+  .hv-tab:hover{ color:var(--ink); }
+  .hv-tab[aria-selected="true"]{ color:var(--ink); border-bottom-color:var(--brass); }
+  .hv-tab:focus-visible{ outline:2px solid var(--focus); outline-offset:-3px; border-radius:6px; }
+  .hv-pane{ display:none; padding:10px 14px 12px; min-height:0; box-sizing:border-box; }
+  .hv-pane.active{ display:block; }
+  .hv-pane-moves{ position:relative; }
+  .hv-pane-notes.active{ display:flex; }
+  .hv-pane-notes{ flex-direction:column; gap:6px; }
+  .hv-pane-notes .hv-note{ flex:1 1 auto; min-height:96px; }
+  /* Under three columns (hvPlaceTabs, 2026-11-02) the side panels are two tabbed cards: Game review
+     (the header, then the review's results) | Moves | Notes, and Engine | Explorer, the comment card
+     between them. The header and the engine card move into their panes, flat (the card around them
+     is the tabs'); the Explorer's tab and pane move to the second card, unused in the three columns.
+     A tab whose card is off (Settings, a puzzle, Play it out) is .hv-tab-gone, a card with no tab
+     left .hv-tabs-none. */
+  #hv-card2{ display:none; }
+  #view-play-history.hv-tabbed #hv-card2:not(.hv-tabs-none){ display:flex; overflow:visible; }      /* (the cog's pop-up opens past its edges) */
+  #view-play-history .hv-tab.hv-tab-gone, #view-play-history .hv-tabs.hv-tabs-none{ display:none; }
+  #hv-pane-review > #hv-head{ padding:0; background:none; border:0; border-radius:0; box-shadow:none; }
+  #hv-head.is-game .eyebrow{ display:none; }      /* a game's would say the tab's name again (a puzzle's, Play it out's stay) */
+  #hv-pane-review > #hv-head:not(.hv-card-off) + .hr-wrap{ margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+  #hv-pane-review.hv-res-off > .hr-wrap{ display:none; }        /* the tabs' card off, or Play it out: the header alone */
+  #hv-pane-engine{ padding:0; }
+  #hv-pane-engine.active{ overflow:visible; }
+  #hv-pane-engine > #hv-engine{ background:none; border:0; border-radius:0; box-shadow:none; }
+  .hv-movelist.ol-movelist{ max-height:none; overflow:visible; gap:2px 8px; }
+  /* the shown move: ink on the raised surface with a brass ring (the list's
+     brass-soft fill under ink is near 1:1 on the dark skins) */
+  #view-play-history .hv-movelist .mv-san.mv-viewed{ background:var(--surface-2); color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--brass); font-weight:700; }
+  :root[data-skin="uptown"] #view-play-history .hv-movelist .mv-san.mv-viewed{ background:#fccc0a; color:#141517; box-shadow:none; }
+  .hv-movelist .mv-san{ overflow-wrap:anywhere; }
+  .hv-movelist .hv-var{ grid-column:1 / -1; display:flex; align-items:flex-start; gap:4px; padding:1px 0 3px 12px; font-size:12.5px; }
+  .hv-var-line{ flex:1 1 auto; min-width:0; line-height:1.6; color:var(--ink-soft); }
+  .hv-movelist .hv-var .mv-san{ display:inline; margin:0; padding:1px 3px; color:var(--ink); }
+  .hv-var-num{ color:var(--ink-soft); }
+  .hv-var-menu{
+    flex:0 0 auto; width:20px; height:20px; margin-top:1px; padding:0; border:0; border-radius:4px;
+    background:none; color:var(--ink-soft); cursor:pointer; font-size:15px; line-height:20px; text-align:center;
+  }
+  .hv-var-menu:hover{ background:var(--surface-2); color:var(--ink); }
+  /* a side line you highlighted (2026-11-04), its moves and comments. A real highlighter pen, the user's words: "straight
+     rectangles that are not aligned", more faded, soft at the edge. One stroke per line of text, drawn by hvHlDraw */
+  /* Rim Light's white pieces (the user, 2026-11-05): "a cream off-white". The theme's white, warmed to the Default set's cream, so a near-white
+     theme turns cream and a colored one (Drive-Thru's yellow, Game Boy's green) keeps its color */
+  :root{ --pw-rim-white:var(--pw-white-fill,#f4ecd6); }
+  @supports (color:rgb(from red r g b)){ :root{ --pw-rim-white:rgb(from var(--pw-white-fill,#fff) calc(r*.957) calc(g*.925) calc(b*.839)); } }
+  .hv-hl-y{ --hl:#fff44f; } .hv-hl-g{ --hl:#57ff3a; } .hv-hl-b{ --hl:#5cdcff; } .hv-hl-p{ --hl:#c06bff; } .hv-hl-w{ --hl:#ffffff; } .hv-hl-r{ --hl:#ff3b3b; }
+  /* 65% see-through. The text over it: the skin's own, pushed to pure black or pure white, so it clears 4.5:1 on every skin, dark ones too */
+  .hv-movelist{ --hl-a:.35; --hl-tx:var(--ink); }
+  @supports (color:hsl(from red h s l)){ .hv-movelist{ --hl-tx:hsl(from var(--ink) 0 0 clamp(0, (l - 50)*100 + 50, 100)); } }
+  .hv-movelist .hv-var-line{ position:relative; z-index:0; }
+  /* Notes | Larry Review (hvLr*): the two titles are the switch; the one not shown is quieter */
+  .hv-lr-tab{ border:0; background:none; padding:0; margin:0 auto 0 14px; cursor:pointer; color:var(--ink-soft); }
+  .hv-lr-tab[hidden]{ display:none; }
+  .hv-lr-tab.has-lr::after{ content:''; display:inline-block; width:6px; height:6px; margin-left:5px; border-radius:50%; background:var(--brass); vertical-align:2px; }
+  #hv-pane-notes.is-lr #hv-note-label{ color:var(--ink-soft); cursor:pointer; }
+  #hv-pane-notes.is-lr .hv-lr-tab{ color:var(--ink); }
+  #hv-pane-notes.is-lr .hv-lr-tab{ text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:5px; }
+  #hv-pane-notes.is-lr :is(#hv-note, #hv-note-status, .nb-bar, .nb-wrap){ display:none !important; }
+  #hv-pane-notes:not(.is-lr) .hv-lr{ display:none; }
+  .hv-lr{ display:flex; flex-direction:column; gap:8px; margin-top:6px; }
+  .hv-lr-in{ width:100%; box-sizing:border-box; min-height:140px; resize:vertical; font-size:13.5px; line-height:1.5; }
+  .hv-lr-in[hidden], .hv-lr-text[hidden], .hv-lr-acts [hidden]{ display:none; }
+  .hv-lr-text{ font-size:14.5px; line-height:1.55; color:var(--ink); overflow-wrap:anywhere; }
+  .hv-lr-text > *{ margin:0; }
+  .hv-lr-text > .hv-lr-gap{ margin-top:10px; }
+  .hv-lr-title{ font-weight:800; font-size:16px; }
+  .hv-lr-h{ font-size:15px; font-weight:800; }
+  .hv-lr-text > .hv-lr-h.hv-lr-gap{ margin-top:16px; }
+  .hv-lr-k{ font-family:"JetBrains Mono",monospace; font-size:11px; font-weight:700; letter-spacing:.06em; color:var(--ink-soft); }
+  .hv-lr-li{ padding-left:14px; text-indent:-14px; }
+  .hv-lr-li::before{ content:'\2022'; display:inline-block; width:14px; text-indent:0; color:var(--ink-soft); }
+  /* three columns: the notes card has a height of its own, so the review scrolls inside it and its buttons stay in view */
+  .hv-notes-card #hv-pane-notes.is-lr > .hv-lr{ flex:1 1 auto; min-height:0; }
+  .hv-notes-card #hv-pane-notes.is-lr .hv-lr-text{ flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-right:6px; }
+  .hv-notes-card #hv-pane-notes.is-lr .hv-lr-in{ flex:1 1 auto; }
+  .hv-lr-acts{ flex:none; }
+  .hv-lr-row{ display:grid; grid-template-columns:repeat(auto-fit, minmax(70px, 1fr)); gap:2px 12px; padding:3px 0; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; }
+  .hv-lr-acts{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; }
+  .hv-lr-del{ color:var(--bad); }
+  @media (pointer:coarse){ .hv-lr-acts .btn-link, .hv-lr-tab{ min-height:44px; } }
+  .hv-movelist .hv-hl-ink, .hv-movelist .hv-nest.hv-hl{ padding:2px 6px; color:var(--hl-tx); -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+  .hv-movelist .hv-nest.hv-hl{ padding:2px 4px; }
+  /* (2026-11-10, the user: "it still looks very boxy"): a chisel tip's slanted ends (clip-path, set per stroke), more ink where the
+     pen lands and lifts, a lighter streak down the middle, so the ground shows through like a real highlighter's */
+  .hv-hl-st{ position:absolute; z-index:-1; opacity:var(--hl-a); filter:blur(.45px); pointer-events:none; background:var(--hl);
+    background:linear-gradient(90deg, color-mix(in srgb, var(--hl) 60%, transparent), transparent 10px, transparent calc(100% - 10px), color-mix(in srgb, var(--hl) 60%, transparent)),
+      linear-gradient(180deg, color-mix(in srgb, var(--hl) 88%, transparent), color-mix(in srgb, var(--hl) 42%, transparent) 50%, color-mix(in srgb, var(--hl) 88%, transparent)); }
+  /* white (2026-11-11): on a pale page white ink alone barely shows, so its stroke keeps a faint edge in the page's own ink (on a dark
+     page that ink is light and the edge melts into the white) */
+  .hv-hl-st.hv-hl-w{ box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 55%, transparent); }
+  /* Golden rule (2026-11-24, the user: "a gold highlight... not to confuse it with the yellow, but gold... a very important
+     message, even if it's a blunder or if it's a good move"). The same pen stroke in metal: a deeper gold than the yellow,
+     a fine light edge along its top and a dark one along its foot, one streak of light across it (--gx, per stroke). The same
+     bright gold on a dark page, its words dark there too. */
+  :root{ --gr-hi:#fff1bf; --gr-1:#efc95c; --gr-2:#d29b1f; --gr-3:#a56f0c; --gr-lo:#6d4703; --gr-ink:#2b1c00; --gr-plate:linear-gradient(178deg, #fff1bf, #efc95c 22%, #d9a832 52%, #c08c1d 80%, #dcb047); }
+  .hv-hl-d{ --hl:#d29b1f; }
+  .hv-movelist{ --gr-veil:transparent; --gr-sun:rgba(255,244,200,.6); }
+  @supports (color:hsl(from red 0 0 0 / clamp(0, (l - 50)*.014, .5))){ .hv-movelist{ --gr-veil:hsl(from var(--ink) 43 82 62 / clamp(0, (l - 50)*.014, .5)); } }      /* a dark page: its own gold under the see-through one, so it is as bright as by day */
+  .hv-movelist .hv-hl-d, .hv-movelist .hv-gold-ink{ --hl-tx:#1c1300; }      /* dark words on it, day and night */
+  .hv-movelist :is(.hv-hl-d, .hv-gold-ink) .hv-com-mv{ text-underline-offset:1px; text-decoration-thickness:1px; }      /* a move's underline stays on the gold */
+  .hv-hl-st.hv-hl-d{ opacity:1; filter:blur(.3px);
+    background:
+      linear-gradient(180deg, rgba(140,92,8,.4) .7px, color-mix(in srgb, var(--gr-hi) 92%, transparent) 1px, color-mix(in srgb, var(--gr-hi) 70%, transparent) 1.8px, transparent 2.6px, transparent calc(100% - 1.4px), rgba(125,80,5,.5) calc(100% - .8px)),
+      linear-gradient(106deg, transparent calc(var(--gx, 30%) - 17px), var(--gr-sun) var(--gx, 30%), transparent calc(var(--gx, 30%) + 13px)),
+      linear-gradient(var(--gr-veil), var(--gr-veil)),
+      linear-gradient(180deg, rgba(224,160,24,.8), rgba(245,198,66,.78) 45%, rgba(202,138,16,.8)); }
+  /* a comment that is a golden rule: its own words on the gold */
+  .hv-movelist .hv-com-text.is-gold{ position:relative; z-index:0; }
+  .hv-movelist .hv-gold-ink{ padding:2px 5px; color:var(--hl-tx); -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+  .hv-movelist .hv-gold-ink .hv-com-mv{ color:var(--hl-tx); text-decoration-color:currentColor; }
+  .hv-movelist .hv-hl :is(.mv-san, .hv-var-num, .hv-com-inline, .hv-com-mv){ color:var(--hl-tx); }
+  .hv-movelist .hv-hl .hv-com-mv{ text-decoration-color:currentColor; }
+  .hv-movelist .hv-hl .mv-san:not(:empty):hover{ background:rgba(20,21,23,.16); }
+  :root #view-play-history .hv-movelist .hv-hl .mv-san.mv-viewed{ background:#141517; color:#fff; box-shadow:none; }
+  .hv-result-row{
+    grid-column:1 / -1; margin-top:8px; padding-top:8px; border-top:1px solid var(--line);
+    font-size:12.5px; color:var(--ink-soft); text-align:center;
+  }
+  /* (2026-12-24) a Train it game made from its record (trOwnGame): its moves stop at the position, said on a line of its own above the game's result */
+  .hv-trq-row{ grid-column:1 / -1; margin-top:8px; padding-top:8px; border-top:1px solid var(--line); font-size:12.5px; color:var(--ink-soft); text-align:center; }
+  .hv-trq-row + .hv-result-row{ margin-top:2px; padding-top:0; border-top:0; }
+  .hv-badge{
+    display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; margin-left:4px; vertical-align:-2px;
+    border-radius:50%; font:800 8.5px/1 "Helvetica Neue",Helvetica,Arial,sans-serif; color:#10151d;
+  }
+  /* your CLAMP letters on a move (hvAddClamp), after its badge: the row's discs, smaller */
+  .hv-clamp-m{
+    display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; margin-left:3px; vertical-align:-2px;
+    border-radius:50%; font:800 8px/1 "JetBrains Mono",monospace; color:#fff;
+  }
+  .hv-badge.hv-own + .hv-clamp-m{ margin-left:5px; }        /* clear of your badge's ring */
+  .hv-clamp-m.is-theirs{ background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--cw); color:color-mix(in srgb, var(--cw) 60%, var(--ink)); }
+  .hv-pop{
+    position:absolute; z-index:20; min-width:200px; display:flex; flex-direction:column; padding:4px;
+    background:var(--surface); border:1px solid var(--line); border-radius:8px; box-shadow:0 10px 28px rgba(0,0,0,.3);
+  }
+  .hv-pop-item{
+    text-align:left; background:none; border:0; border-radius:5px; padding:8px 10px; cursor:pointer;
+    font:inherit; font-size:13px; color:var(--ink);
+  }
+  .hv-pop-item:hover, .hv-pop-item:focus-visible{ background:var(--surface-2); outline:none; }
+  /* a tablet lying down: the move menu's dividers and edge closer, so all of it fits above a press near the foot of the moves */
+  @media (pointer:coarse) and (max-height:840px){ #hv-var-pop{ padding-top:2px; padding-bottom:2px; } #hv-var-pop .hv-pop-sep{ margin-top:0; margin-bottom:0; } }
+  /* a game's Groups menu (hvGroupsMenu): a check beside the groups it's in */
+  .hv-groups-pop{ z-index:60; max-width:min(320px, calc(100vw - 16px)); max-height:min(60vh, 420px); overflow:auto; }
+  .hv-pop-head{ padding:6px 10px 2px; font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-soft); }
+  .hv-pop-group{ position:relative; padding-left:30px; overflow-wrap:anywhere; }
+  .hv-pop-group::before{ content:''; position:absolute; left:10px; top:50%; width:12px; height:12px; margin-top:-7px; border:1.5px solid var(--ink-soft); border-radius:3px; box-sizing:border-box; }
+  .hv-pop-group[aria-checked="true"]::before{ background:var(--brass); border-color:var(--brass); box-shadow:inset 0 0 0 2px var(--surface); }
+  .hv-pop-sep{ height:1px; margin:4px 6px; background:var(--line); }
+  :root[data-skin="bauhaus"] :is(.hv-pop, .hv-pop-item){ border-radius:0; }
+  /* the review's Highlight (fn*, 2026-12-07; class hv-why): right after the star; its box over the page (fnRevOpen). On a card too narrow for all
+     four, first the buttons sit closer (fn-snug: less space between and inside them, the star as it was), then "Open on Lichess" says
+     "Lichess" too (fn-tight; its name stays the whole words): fnRevFit, so the four stay on one line */
+  .hv-why{ justify-content:center; padding-left:10px; padding-right:10px; }
+  .hv-actions.fn-snug{ column-gap:4px; }
+  .hv-actions.fn-snug > .hv-act:not(.hv-fav){ padding-left:7px; padding-right:7px; }
+  .hv-actions.fn-tight .hv-site-pre{ display:none; }
+  .fn-pop{ z-index:60; width:min(360px, calc(100vw - 16px)); box-sizing:border-box; padding:10px 12px; gap:7px; }
+  .fn-pop-l{ font-size:12.5px; font-weight:600; color:var(--ink); }
+  .fn-pop-row{ display:flex; align-items:center; gap:8px; }
+  .fn-pop .fn-in{ padding:5px 8px; }
+  .fn-pop-hint{ font-size:11.5px; color:var(--ink-soft); }
+  html.rl-embed :is(.gh-why, #hv-why, .fn-pop){ display:none !important; }
+
+  @media (min-width:900px){
+    .wrap.play-mode:has(#view-play-history.active){ max-width:1240px; }
+    #view-play-history{
+      --fab-gutter:max(0px, (100vw - 1240px) / 2);
+      /* 466 = 40 wrap padding + 62 frame chrome (8 pad + 20 eval + 6 gap +
+         16 ranks + 4 border + 8 pad) + 24 column gap + 340 side minimum; a
+         skin's thicker frame (--hv-frame-extra) comes off both budgets */
+      --sq:clamp(30px, min(calc((100vh - 220px - var(--hv-frame-extra)) / 8), calc((min(100vw, 1240px) - 466px - var(--hv-frame-extra)) / 8)), 85px);
+      --sq:clamp(30px, min(calc((100dvh - 220px - var(--hv-frame-extra)) / 8), calc((min(100vw, 1240px) - 466px - var(--hv-frame-extra)) / 8)), 85px);
+    }
+    /* an arrow profile adds the tips row under the controls */
+    :root[data-anno-prof="on"] #view-play-history{
+      --sq:clamp(30px, min(calc((100vh - 236px - var(--hv-frame-extra)) / 8), calc((min(100vw, 1240px) - 466px - var(--hv-frame-extra)) / 8)), 85px);
+      --sq:clamp(30px, min(calc((100dvh - 236px - var(--hv-frame-extra)) / 8), calc((min(100vw, 1240px) - 466px - var(--hv-frame-extra)) / 8)), 85px);
+    }
+    .wrap.play-mode #view-play-history.active{
+      display:grid; grid-template-columns:auto minmax(340px, 1fr); column-gap:24px; row-gap:0; align-items:stretch;
+    }
+    .hv-boardcol{ align-self:start; }
+    .hv-side{ position:sticky; top:6px; max-height:calc(100vh - 70px); max-height:calc(100dvh - 70px); }
+    .hv-tabs{ flex:1 1 auto; min-height:0; }
+    .hv-pane.active{ flex:1 1 auto; overflow:auto; }
+    #hv-pane-review > .hct{ position:sticky; top:0; z-index:3; }
+    /* The two tabbed cards (under three columns, 2026-11-02): the first takes the room the comment
+       card and the second leave (its pane scrolls inside); the second keeps its own height, the
+       Explorer at most about 45% of the column (scrolling inside). The column keeps its height, so
+       the board never moves; Notes is the first card's tab at every height. The column is always that
+       height: a short list of moves would leave the view shorter than the screen, and its auto margins
+       would centre it, the board lower. */
+    #view-play-history.hv-tabbed .hv-side{ height:calc(100vh - 70px); height:calc(100dvh - 70px); }
+    #view-play-history.hv-tabbed #hv-card2{ flex:0 0 auto; max-height:max(150px, calc((100vh - 70px) * .45)); max-height:max(150px, calc((100dvh - 70px) * .45)); }
+    /* A long comment leaves the first card its room: the card stops where the column would keep under
+       about 240px for it (520 = 70 the column's margin + 240 + about 190 for the Engine tab + 20
+       gaps; on the Explorer, 260 = 240 + 20 gaps from what its 45% leaves), never under its head and
+       two lines; its words scroll inside. */
+    #hv-com-card{ max-height:max(84px, calc(100vh - 520px)); max-height:max(84px, calc(100dvh - 520px)); }
+    #view-play-history.hv-tabbed .hv-side:has(#hv-card2 > :is(#hv-pane-explorer, #hv-pane-similar).active) #hv-com-card{ max-height:max(84px, calc((100vh - 70px) * .55 - 260px)); max-height:max(84px, calc((100dvh - 70px) * .55 - 260px)); }
+    /* clear of the home and settings buttons in the corners */
+    .wrap.play-mode .hv-boardcol > .back-link{ margin-left:max(0px, calc(44px - var(--fab-gutter))); }
+    #hv-row-top{ padding-left:max(12px, calc(56px - var(--fab-gutter))); }
+    #hv-head{ padding-right:max(14px, calc(60px - var(--fab-gutter))); }
+    #view-play-history.hv-tabbed #hv-tabs > .hv-tablist{ padding-right:max(8px, calc(60px - var(--fab-gutter))); }
+    /* no first card (every tab of it off): the card on top drops below the settings button while the gutter can't clear it
+       (54: the comment card's float lifts it 3px) */
+    .hv-side:has(#hv-tabs.hv-tabs-none){ padding-top:clamp(0px, calc((36px - var(--fab-gutter)) * 100), 54px); }
+  }
+  /* Wide screens: three columns. The game's header moves left of the board
+     with Notes as its own card under it; the engine takes the header's
+     place on the right, the Moves / Review / Explorer tabs under it. Both
+     side columns line up with the board itself: the board column's pieces
+     go in rows of the view's grid and the side columns take the board's
+     row (contain:size, so they never make it taller; the moves and the
+     note scroll inside). The wrap's side padding keeps the cards clear of the corner
+     buttons (16-56px in) until the gutter does; 710 = 62 frame chrome +
+     2 x 24 column gaps + 2 x 300 side minimum. Short windows keep two
+     columns. */
+  @media (min-width:1440px) and (min-height:561px){
+    .wrap.play-mode:has(#view-play-history.active){
+      max-width:1640px; --fab-gutter:max(0px, (100vw - 1640px) / 2);
+      padding-inline:max(20px, calc(64px - var(--fab-gutter)));
+    }
+    #view-play-history{
+      --fab-gutter:max(0px, (100vw - 1640px) / 2);
+      --hv-pad:max(20px, calc(64px - var(--fab-gutter)));
+      --sq:clamp(30px, min(calc((100vh - 220px - var(--hv-frame-extra)) / 8), calc((min(100vw, 1640px) - 2 * var(--hv-pad) - 710px - var(--hv-frame-extra)) / 8)), 85px);
+      --sq:clamp(30px, min(calc((100dvh - 220px - var(--hv-frame-extra)) / 8), calc((min(100vw, 1640px) - 2 * var(--hv-pad) - 710px - var(--hv-frame-extra)) / 8)), 85px);
+    }
+    :root[data-anno-prof="on"] #view-play-history{
+      --sq:clamp(30px, min(calc((100vh - 236px - var(--hv-frame-extra)) / 8), calc((min(100vw, 1640px) - 2 * var(--hv-pad) - 710px - var(--hv-frame-extra)) / 8)), 85px);
+      --sq:clamp(30px, min(calc((100dvh - 236px - var(--hv-frame-extra)) / 8), calc((min(100vw, 1640px) - 2 * var(--hv-pad) - 710px - var(--hv-frame-extra)) / 8)), 85px);
+    }
+    .wrap.play-mode #view-play-history.active{ grid-template-columns:minmax(300px, 1fr) auto minmax(300px, 1fr); row-gap:6px; align-items:start; }
+    .hv-boardcol{ display:contents; }
+    .hv-boardcol > *{ grid-column:2; }
+    .wrap.play-mode .hv-boardcol > .back-link{ grid-row:1; justify-self:start; }
+    #hv-row-top{ grid-row:2; }
+    .hv-boardcol > .hv-frame{ grid-row:3; }
+    #hv-row-bottom, #hv-sq-ask{ grid-row:4; }
+    #hv-controls{ grid-row:5; }
+    #hv-anno-hint{ grid-row:6; }
+    #hv-cd{ grid-row:7; }
+    /* the padding already clears the corner buttons */
+    .wrap.play-mode .hv-boardcol > .back-link{ margin-left:0; }
+    #hv-row-top{ padding-left:12px; }
+    #hv-head{ padding-right:14px; }
+    .hv-side{ display:contents; }
+    .hv-sidecol{ display:flex; flex-direction:column; gap:10px; min-width:0; grid-row:3; align-self:stretch; contain:size; }
+    .hv-sidecol-review{ grid-column:1; }
+    .hv-sidecol-analysis{ grid-column:3; }
+    /* the header takes the room (the opening section, prep), scrolling inside when it's
+       longer; Notes keeps a bit under half the column */
+    #hv-head{ flex:1 1 auto; min-height:0; overflow:auto; }
+    .hv-notes-card{ display:flex; flex-direction:column; flex:0 1 45%; min-height:150px; padding:0; overflow:hidden; }
+    /* a game's: the card's tabs on its first line, the tab shown scrolls under them. The Game review tab keeps its
+       place when another is shown (unseen, the other laid over it), so the card's height, and Notes under it, never
+       change with the tab */
+    #hv-head.is-game{ overflow:hidden; gap:0; padding-bottom:0; }
+    #hv-head.is-game .hv-head-top{ flex:0 0 auto; margin:-12px -14px 0; border-bottom:1px solid var(--line); }
+    #hv-head.is-game > .hct-panes{ position:relative; display:flex; flex-direction:column; flex:1 1 auto; min-height:0; margin:0 -14px; }
+    #hv-head.is-game .hct-pane{ flex:1 1 auto; min-height:0; box-sizing:border-box; overflow:auto; padding:10px 14px 12px; }
+    #hv-head.is-game #hcp-review.is-off{ display:flex; visibility:hidden; }
+    #hv-head.is-game :is(#hcp-phase, #hcp-pawns){ position:absolute; inset:0; }
+    #hv-head.is-game .hct-pane > *{ flex-shrink:0; }       /* (the tab scrolls; what's in it keeps its shape) */
+    .hv-head-top > .hct{ display:flex; gap:2px; flex:1 1 auto; min-width:0; padding:4px 0 0 8px; }
+    .hv-head-top > .hct[hidden]{ display:none; }
+    .hv-head-top > .hct > .hct-tab{ padding:9px 4px 8px; margin-bottom:-1px; border:0; border-bottom:2px solid transparent; border-radius:0; font-size:13px; line-height:normal; }
+    .hv-head-top > .hct > .hct-tab[aria-selected="true"]{ background:none; border-bottom-color:var(--brass); }
+    .hv-head-top > .hct > .hct-tab:focus-visible{ outline-offset:-3px; border-radius:6px; }
+    #view-play-history.is-px #hv-head{ flex:0 0 auto; }      /* played out: nothing under the header, so it keeps its own height */
+    #hv-com-card{ max-height:max(84px, calc(100% - 340px)); }       /* the column is the board's height: about 150 Engine, 170 tabs, 20 gaps stay */
+    /* with the header turned off, Notes takes the room */
+    .hv-sidecol-review:has(> #hv-head.hv-card-off) > .hv-notes-card{ flex:1 1 auto; }
+    .hv-opx-toggle{ display:none; }
+    .hv-opx .hv-opx-body{ display:flex; }
+    #hv-tab-notes{ display:none; }
+    #hv-pane-notes{ display:flex; }      /* in the tabs too, until hvPlaceNotes moves it */
+    .hv-notes-card #hv-pane-notes{ flex:1 1 auto; min-height:0; }
+    #view-play-history #hv-notes-card .hv-note{ min-height:0; }     /* the smaller card: the note scrolls, its status line stays in view (beats the 160px later on) */
+    /* and, as in the short pinned Notes, a diagram sits beside its caption, small enough to
+       see whole (the card is about 45% of a column that follows the screen's height) */
+    #hv-notes-card #hv-note .nb-dg{ flex-direction:row; align-items:flex-end; gap:12px; width:auto; max-width:100%; }
+    #hv-notes-card #hv-note .nb-board-wrap{ flex:0 0 auto; width:clamp(104px, calc(45vh - 251px), 200px); width:clamp(104px, calc(45dvh - 251px), 200px); }     /* 251: the toolbar's second row (2026-11-02) */
+    #hv-notes-card #hv-note .nb-dg-foot{ flex-direction:column; align-items:flex-start; gap:6px; }
+    #hv-notes-card #hv-note .nb-dg-x{ margin-left:0; }
+    /* Folding (hvApplyFold): an arrow on each of this column's cards folds it to its first lines
+       (the review: the players, the result, the game and its opening; Notes: its title) and the
+       other card takes the room at once. Both open is the layout above. */
+    .hv-head-top{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .hv-sidecol-review .hv-fold{ display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; width:28px; height:28px;
+      margin:-4px -6px -4px auto; padding:0; border:0; border-radius:6px; background:none; color:var(--ink-soft); cursor:pointer; }
+    .hv-sidecol-review .hv-fold:hover{ background:var(--surface-2); color:var(--ink); }
+    .hv-sidecol-review .hv-fold:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+    .hv-fold-chev{ width:8px; height:8px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:translateY(2px) rotate(-135deg); }
+    .hv-fold[aria-expanded="false"] .hv-fold-chev{ transform:translateY(-2px) rotate(45deg); }     /* folded: points down, to open */
+    /* Notes' arrow at the right end of its title line. The formatting bar has a line of its own under
+       it, from the left (2026-11-02: with Text style, Text color and Divider line it's about 340px,
+       more than this card ever has beside "Notes" and the arrow; at 360px and up it takes one row). */
+    .hv-sidecol-review .hv-notes-head{ position:relative; }
+    #view-play-history .hv-sidecol-review .hv-notes-head > .nb-bar{ flex:1 1 100%; margin-left:-6px; }
+    /* (25px tall: it ends where the bar's own line starts, when the bar wraps under the title) */
+    .hv-sidecol-review .hv-notes-head > .hv-fold{ position:absolute; top:-7px; right:-6px; height:25px; margin:0; }
+    #hv-fold-head{ margin:-9px -6px -9px auto; }       /* a 10px margin box: the eyebrow still sets its row's height */
+    #hv-head.is-game #hv-fold-head{ margin:0 6px 0 0; }
+    /* A card folds only while the other one is there to take the room: not in a puzzle's analysis or
+       a played-out position (no Notes card), nor with either card turned off in Settings. */
+    .hv-sidecol-review:has(> #hv-notes-card[hidden]) #hv-fold-head, .hv-sidecol-review:has(> #hv-head.hv-card-off) #hv-fold-notes{ display:none; }
+    #view-play-history .hv-sidecol-review:has(> #hv-notes-card:not([hidden])) > #hv-head.hv-folded{ flex:0 0 auto; min-height:0; overflow:hidden; }
+    .hv-sidecol-review:has(> #hv-notes-card:not([hidden])) > #hv-head.hv-folded :is(.hv-opx, .hv-prep, .hv-actions, .hpf-more, .hcs-bd, .hcs-b){ display:none !important; }
+    .hv-sidecol-review:has(> #hv-notes-card:not([hidden])) > #hv-head.hv-folded :is(.hct-panes, .hct-pane){ flex:0 0 auto; }
+    #view-play-history .hv-sidecol-review:has(> #hv-notes-card:not([hidden])) > #hv-head.hv-folded .hct-pane.is-off{ display:none; }      /* folded, as tall as the tab shown's own lines */
+    #view-play-history .hv-sidecol-review:has(> #hv-notes-card:not([hidden])) > #hv-head.hv-folded .hct-pane:not(.is-off){ position:static; }
+    .hv-sidecol-review:has(> #hv-notes-card:not([hidden])) > #hv-head.hv-folded .hpf-mini{ display:block; }
+    .hv-sidecol-review:has(> #hv-notes-card:not([hidden])) > #hv-head.hv-folded .hcs-it{ display:block; padding:0; border:0; background:none; }
+    .hv-sidecol-review:has(> #hv-notes-card:not([hidden])) > #hv-head.hv-folded .hcs{ gap:4px; }
+    .hv-sidecol-review:has(> #hv-notes-card:not([hidden])) > #hv-head.hv-folded .hcs-tx{ display:block; }
+    .hv-sidecol-review:has(> #hv-notes-card:not([hidden])) > #hv-head.hv-folded :is(.hcs-n, .hcs-w){ display:inline; font-size:13px; }
+    .hv-sidecol-review:has(> #hv-notes-card:not([hidden])) > #hv-head.hv-folded .hcs-r{ display:none; }
+    .hv-sidecol-review:has(> #hv-head.hv-folded) > .hv-notes-card{ flex:1 1 auto; }
+    #view-play-history .hv-sidecol-review:not(:has(> #hv-head.hv-card-off)) > .hv-notes-card.hv-folded{ flex:0 0 auto; min-height:0; }
+    .hv-sidecol-review:not(:has(> #hv-head.hv-card-off)) > .hv-notes-card.hv-folded #hv-pane-notes > :not(.hv-notes-head),
+    .hv-sidecol-review:not(:has(> #hv-head.hv-card-off)) > .hv-notes-card.hv-folded .hv-notes-head .nb-bar{ display:none !important; }
+  }
+  @media (max-width:899.98px){
+    .wrap.play-mode:has(#view-play-history.active){ padding-inline:12px; }
+    #view-play-history{
+      --hv-eval-w:14px;
+      --sq:clamp(30px, min(calc((100vw - 72px - var(--hv-frame-extra)) / 8), calc((100vh - 230px - var(--hv-frame-extra)) / 8)), 85px);
+      --sq:clamp(30px, min(calc((100vw - 72px - var(--hv-frame-extra)) / 8), calc((100dvh - 230px - var(--hv-frame-extra)) / 8)), 85px);
+    }
+    /* one column: board first, then the Play it out card (as before), the comment card (right under the buttons, above
+       the tabs, so it is seen while stepping: 2026-11-24, the user's iPhone; it was under the first tabbed card), the
+       first tabbed card and the second (2026-11-02; the header and the engine card are in their tabs) */
+    .hv-boardcol, .hv-side{ display:contents; }
+    .wrap.play-mode .hv-boardcol > .back-link{ order:1; align-self:center; margin:8px auto 2px; min-height:32px; box-sizing:border-box; max-width:calc(100% - 112px); }
+    #hv-row-top{ order:2; }
+    .wrap.play-mode .hv-frame.board-frame{ order:3; padding:4px; }
+    #hv-row-bottom, #hv-sq-ask{ order:4; }
+    #hv-controls{ order:5; }
+    #hv-anno-hint, #hv-cd{ order:5; }
+    #hv-px{ order:6; }
+    #hv-tabs{ order:7; overflow:visible; }
+    #hv-com-card{ order:6; }
+    #hv-engine{ order:8; }
+    #hv-card2{ order:9; }
+    #hv-head{ order:11; }
+    /* the page ends clear of the Friends pill in the bottom corner */
+    .wrap.play-mode #view-play-history.active{ padding-bottom:56px; }
+    /* In one column the review scrolls under the floating Friends pill and
+       activity tab, which would sit on its moves and tabs: here they step
+       aside (they're back on every other screen). */
+    body:has(#view-play-history.active) :is(#friends-widget, #lichess-activity-widget){ display:none; }
+    .hv-eval-label{ font-size:8px; letter-spacing:-.4px; }
+    .hv-pane-notes .hv-note{ min-height:140px; }
+  }
+

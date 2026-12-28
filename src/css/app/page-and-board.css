@@ -1,0 +1,182 @@
+  /* Optional hairline on every square, independent of the skin. Outline is
+     used rather than a border so it costs no layout, and rather than a
+     pseudo-element because ::before/::after are already spoken for by the
+     drills' own square markers. */
+  /* the outline only while Square stroke is on: off, a transparent one was still painted on every square (64 a mini board);
+     :where() keeps this at .sq's own weight, so every other square outline still beats it */
+  .sq{ outline-offset:-1px; }
+  :where(:root[data-sq-stroke]) .sq{ outline:1px solid var(--sq-stroke, transparent); }
+  :root[data-sq-stroke="white"]{ --sq-stroke:rgba(255,255,255,.8); }
+  :root[data-sq-stroke="black"]{ --sq-stroke:rgba(0,0,0,.7); }
+
+  :root[data-theme="dark"]{
+    --bg:#142a1b;
+    --surface:#1b2117;
+    --surface-2:#232a1d;
+    --ink:#ede6d3;
+    --ink-soft:#a89f88;
+    --brass:#e0b13c;
+    --brass-soft:#f0c869;
+    --brass-ink:#1c1608;
+    --line:#343a28;
+    --board-light:#e9dfc3;
+    --board-dark:#3a4a3a;
+    --board-border:#171f15;
+    --good:#4fb374;
+    --good-soft:#1e3324;
+    --bad:#e2665a;
+    --bad-soft:#3a1f1c;
+    --partial:#b79bde;
+    --partial-soft:#332a45;
+    --loose:#6fb0e0;
+    --hanging:#e0a63e;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 28px -14px rgba(0,0,0,.7);
+    --focus:#7cc0f0;
+    --glass-rgb:255 255 255;
+    --glass-mult:.32;
+    --glass-border:rgba(255,255,255,.22);
+    --glass-spec:rgba(255,255,255,.45);
+    --glass-shade:rgba(0,0,0,.55);
+    --bg-scrim:rgba(6,14,9,.66);
+    --felt-weave:rgba(0,0,0,.22);
+    --felt-fleck:rgba(255,255,255,.03);
+    --felt-nap:rgba(0,0,0,.22);
+  }
+
+  *{box-sizing:border-box;}
+html,body{margin:0;padding:0;overscroll-behavior:none;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Libre Franklin",system-ui,-apple-system,sans-serif;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    /* Room for the fixed now-playing widget, set by JS to its actual
+       rendered height whenever a track is playing -- 0 the rest of the
+       time, so the widget (position:fixed -- stays put on screen through
+       scrolling rather than living in the page itself, same mechanism as
+       the friends/activity widgets) never sits on top of a view's own
+       bottom content, like a drill's Start button. */
+    padding-bottom:var(--spotify-offset, 0px);
+    transition:padding-bottom .2s ease;
+  }
+  /* Every skin's texture or wallpaper is drawn on this layer, pinned to the
+     screen, instead of as background-attachment:fixed on body. iPad Safari
+     (desktop-class) honours a fixed body background by repainting it on
+     every frame that anything on the page changes, and these textures are
+     thousands of tiny gradient dots -- in an iPad Pro simulator a tap took
+     up to 75ms to reach the screen and idle frames spiked to 82ms, against
+     16-27ms with the same texture not fixed. iPhone Safari ignores `fixed`,
+     which is why only the iPad crawled. A fixed layer of its own is painted
+     once and then just composited, so it looks the same (it still stays
+     put while the page scrolls) without any of the repainting. 100vh is
+     the large viewport on iOS, so it still covers the screen when Safari's
+     toolbars collapse. The skins fill in background-image and friends. */
+  body::before{
+    content:"";
+    position:fixed;
+    left:0; top:0;
+    width:100%;
+    height:100vh;
+    height:100lvh;
+    z-index:-1;
+    pointer-events:none;
+    will-change:transform;
+  }
+  .wrap{
+    width:100%;
+    max-width:880px;
+    padding:28px 20px 64px;
+    display:flex;
+    flex-direction:column;
+    gap:20px;
+  }
+  /* Play views compete with the board for vertical space, so trim every
+     margin above it rather than shrinking the board to make it fit. */
+  .wrap.play-mode{ padding-top:6px; }
+  /* Centre the board vertically when the window has room to spare, but
+     never at the cost of cutting it off. #wrap comes out exactly the
+     viewport's height (measured in play mode: 768px tall in a 1024x768
+     window, with an 1105px view inside it), so a taller play view
+     overflows it -- and justify-content:center splits that overflow half
+     ABOVE the top edge, where no amount of scrolling can reach it (the HUD
+     and the board's top ranks were simply gone on a shorter laptop screen
+     or a phone). Auto
+     margins only ever share out POSITIVE free space: with room to spare
+     they centre, and once the content is taller they collapse to zero and
+     it starts at the top like any page, scrolling down as normal. */
+  .wrap.play-mode > .view.active{ margin-top:auto; margin-bottom:auto; }
+  .wrap.play-mode .view.active{ gap:6px; }
+  .wrap.play-mode .back-link{ padding:0; }
+  /* The home button is fixed in the top-left corner, 16-56px from the
+     left edge, and sat on top of the HUD's side dot and the start of its
+     round line whenever the page's own gutter was too narrow to clear it
+     -- every phone, and 1180-1330px windows once the wrap widens to
+     1240px for the side panel. --fab-clear pads the left by just what the
+     gutter (--fab-gutter) doesn't already cover; the arcade drills' stat
+     bar uses it too, on both ends. From about 1330px the gutter clears
+     the button on its own and --fab-clear bottoms out at the 12px the
+     boxes have anyway; Puzzles and Rush widen again there, but move their
+     HUD and back link into the middle of three columns. */
+  .wrap.play-mode{
+    --fab-gutter:max(0px, (100vw - 880px) / 2);
+    --fab-clear:max(12px, calc(50px - var(--fab-gutter)));
+    /* The view's back link sits right above the HUD or stat bar and was
+       just as covered (a phone showed "ange settings"), but it is bare
+       text, with no 12px padding or 1px border of its own. So it moves
+       one pixel further than --fab-clear, which lines its arrow up with
+       the bar's text while the button is in the way, and bottoms out at
+       0 instead of 12px, which leaves it where it always was once the
+       gutter is wide enough. */
+    --fab-clear-link:max(0px, calc(51px - var(--fab-gutter)));
+  }
+  @media (min-width:1180px){
+    .wrap.play-mode{ --fab-gutter:max(0px, (100vw - 1240px) / 2); }
+  }
+  .wrap.play-mode .view > .back-link{ padding-left:var(--fab-clear-link); }
+  /* Both floating buttons are fixed to the viewport's right edge, together
+     occupying its last 104px. The HUD is in flow and its clock sits flush
+     right, so it must yield that strip -- until the centred 880px wrap has
+     a wide enough gutter to clear the buttons on its own. */
+  .wrap.play-mode .hud{ padding:6px 108px 6px var(--fab-clear); }
+  @media (min-width:1048px){ .wrap.play-mode .hud{ padding-right:18px; } }
+  .wrap.play-mode .clock{ font-size:20px; padding:1px 8px; min-width:72px; }
+  .wrap.play-mode .hud-mode{ font-size:10px; }
+  .wrap.play-mode .hud-round{ font-size:11px; }
+  .wrap.play-mode .anno-hint, .wrap.play-mode .hotkey-strip{ font-size:10px; gap:6px 14px; }
+  .wrap.play-mode .board-frame{ padding:8px; }
+
+  /* Controls, legend, result and scoreboard travel together. Stacked under
+     the board on narrow screens; beside it once there is width to spare, so
+     a finished round no longer pushes the scoreboard off the bottom. */
+  /* Two-phase progress: seeing the checks, then walking the king. Showing
+     where you are keeps the goal concrete while the clock runs. */
+  .phase-strip{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    font-family:"JetBrains Mono",monospace; font-size:11px;
+    letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft);
+  }
+  .phase-step{ display:flex; align-items:center; gap:6px; opacity:.45; }
+  .phase-step i{
+    font-style:normal; width:17px; height:17px; border-radius:50%;
+    background:var(--surface-2); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:10px;
+  }
+  .phase-step.is-live{ opacity:1; color:var(--brass-text); }
+  .phase-step.is-live i{ background:var(--brass); border-color:var(--brass); color:var(--brass-ink); }
+  .phase-step.is-done{ opacity:1; color:var(--good); }
+  .phase-step.is-done i{ background:var(--good); border-color:var(--good); color:#fff; }
+  .phase-arrow{ opacity:.4; }
+
+  .sq.checker-found{ box-shadow:inset 0 0 0 3px #e8b339; }
+  .sq.checker-missed::before{
+    content:""; position:absolute; inset:2px;
+    border:3px dashed var(--bad); border-radius:3px; pointer-events:none;
+  }
+  .sq.flight-safe{ box-shadow:inset 0 0 0 3px var(--good), inset 0 0 0 999px var(--good-soft); }
+  .sq.flight-unsafe{ box-shadow:inset 0 0 0 3px var(--bad), inset 0 0 0 999px var(--bad-soft); }
+  .sq.king-chose{ box-shadow:inset 0 0 0 4px var(--focus); }
+
+  .side-panel{ display:flex; flex-direction:column; gap:6px; }
+

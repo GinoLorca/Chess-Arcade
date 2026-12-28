@@ -1,0 +1,368 @@
+  /* ---- Online play: the losing king's square, at game end ---- */
+  @keyframes kingDeathFlash{
+    0%{ box-shadow:inset 0 0 0 0 var(--bad); }
+    15%{ box-shadow:inset 0 0 0 999px var(--bad); }
+    35%{ box-shadow:inset 0 0 0 0 var(--bad); }
+    50%{ box-shadow:inset 0 0 0 999px var(--bad); }
+    70%{ box-shadow:inset 0 0 0 0 var(--bad); }
+    100%{ box-shadow:inset 0 0 0 0 rgba(0,0,0,0); }
+  }
+  .sq.king-death{ animation:kingDeathFlash 1.4s ease-in-out; z-index:1; }
+  @keyframes kingTopple{
+    0%{ transform:rotate(0deg) translateY(0); }
+    100%{ transform:rotate(92deg) translateY(6%); }
+  }
+  .piece-wrap.king-toppled{
+    animation:kingTopple .55s cubic-bezier(.4,0,.2,1) .1s forwards;
+    transform-origin:50% 85%;
+  }
+  @keyframes skullPop{
+    0%{ transform:translate(-50%,-50%) scale(.2); opacity:0; }
+    45%{ transform:translate(-50%,-50%) scale(1.35); opacity:1; }
+    65%{ transform:translate(-50%,-50%) scale(.85) scaleY(.7); opacity:1; }
+    100%{ transform:translate(-50%,-50%) scale(1) scaleY(.82); opacity:1; }
+  }
+  .king-death-skull{
+    position:absolute; left:50%; top:50%;
+    width:calc(var(--sq,68px) * 0.58); height:calc(var(--sq,68px) * 0.58);
+    color:var(--bad); pointer-events:none; z-index:6;
+    animation:skullPop .6s cubic-bezier(.34,1.56,.64,1) .5s both;
+    filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));
+  }
+  .king-death-skull svg{ width:100%; height:100%; display:block; }
+  @media (prefers-reduced-motion:reduce){
+    .sq.king-death{ animation:none; box-shadow:inset 0 0 0 999px rgba(180,50,40,.35); }
+    .piece-wrap.king-toppled{ animation:none; transform:rotate(92deg); }
+    .king-death-skull{ animation:none; opacity:1; transform:translate(-50%,-50%) scale(1) scaleY(.82); }
+  }
+
+  .combo-pop{
+    position:absolute; left:50%; top:38%; transform:translate(-50%,-50%);
+    font-family:"Big Shoulders Display",sans-serif; font-weight:800;
+    font-size:52px; letter-spacing:.03em; pointer-events:none; z-index:8;
+    color:var(--good); text-shadow:0 2px 14px rgba(0,0,0,.45);
+    opacity:0;
+  }
+  .combo-pop.show{ animation:comboPop .6s ease-out; }
+  .combo-pop.bad{ color:var(--bad); }
+  @keyframes comboPop{
+    0%{ opacity:0; transform:translate(-50%,-50%) scale(.7); }
+    25%{ opacity:1; transform:translate(-50%,-50%) scale(1.1); }
+    70%{ opacity:1; }
+    100%{ opacity:0; transform:translate(-50%,-62%) scale(1); }
+  }
+
+  /* Reveal marks for the post-answer explanation */
+  .sq.flight-open::before{
+    content:""; position:absolute; inset:5px;
+    border:3px solid var(--bad); border-radius:50%; pointer-events:none;
+  }
+  .sq.flight-sealed::before{
+    content:""; position:absolute; inset:5px;
+    border:3px dashed var(--good); border-radius:50%; pointer-events:none;
+  }
+  /* The reveal for Endgame Reflexes literally paints the square of the pawn,
+     so a miss teaches the geometry instead of just marking you wrong. */
+  .sq.in-square{ box-shadow:inset 0 0 0 999px var(--partial-soft); }
+  .sq.square-edge{ box-shadow:inset 0 0 0 2px var(--partial), inset 0 0 0 999px var(--partial-soft); }
+  .sq.race-pawn{ box-shadow:inset 0 0 0 3px var(--bad), inset 0 0 0 999px var(--bad-soft); }
+  .sq.race-king{ box-shadow:inset 0 0 0 3px var(--good), inset 0 0 0 999px var(--good-soft); }
+  .sq.promo-sq::before{
+    content:""; position:absolute; inset:2px;
+    border:3px dashed var(--brass); border-radius:3px; pointer-events:none;
+  }
+  .sq.kiss-queen{ box-shadow:inset 0 0 0 999px var(--partial-soft); }
+  .sq.ghost-king .piece-wrap{ opacity:.42; }
+
+  /* This drill has to keep HUD, board and both verdict buttons on one screen:
+     the buttons are the primary control, and scrolling to reach them would
+     wreck a reaction drill. The board gives up a little size for that — it is
+     read at a glance here, and only ever clicked on one square. */
+  .custom-time{ display:flex; align-items:center; gap:9px; }
+  .custom-time input{
+    width:92px;
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    color:var(--ink);
+    font-family:"JetBrains Mono",monospace;
+    font-size:14px; font-weight:600;
+    padding:8px 10px; border-radius:8px;
+  }
+  .custom-time input:disabled{ opacity:.4; cursor:not-allowed; }
+  .custom-time input:not(:disabled){ border-color:var(--brass-soft); }
+  .custom-time .unit{ font-size:12.5px; color:var(--ink-soft); }
+
+  /* Text/password inputs and the theme <select>, styled to match .toggle-row
+     and .custom-time input rather than the browser default. */
+  .text-input, .select-input{
+    width:100%; background:var(--surface-2); border:1px solid var(--line);
+    color:var(--ink); font-family:"JetBrains Mono",monospace;
+    font-size:13.5px; font-weight:600; padding:9px 11px; border-radius:8px;
+    box-sizing:border-box;
+  }
+  .text-input:focus, .select-input:focus{ outline:none; border-color:var(--brass-soft); }
+  .token-row{ display:flex; gap:8px; align-items:center; }
+  .token-row .text-input{ flex:1; }
+  .token-status{ font-size:12.5px; color:var(--ink-soft); font-family:"JetBrains Mono",monospace; }
+  .token-status.connected{ color:var(--good); }
+  .token-status.error{ color:var(--bad); }
+  /* Settings > Repertoire Lab (rl*): sign in once, what was read, an on/off box per opening */
+  #rl-field [hidden]{ display:none !important; }
+  .rl-form{ display:flex; flex-direction:column; gap:8px; margin:0; }
+  .rl-form .btn{ align-self:flex-start; }
+  .rl-form .btn:disabled{ opacity:.65; cursor:progress; }
+  .rl-signed{ display:flex; flex-direction:column; gap:8px; }
+  .rl-who{ font-size:13.5px; font-weight:700; color:var(--ink); overflow-wrap:anywhere; }
+  .rl-sum{ font-size:12.5px; line-height:1.45; color:var(--ink-soft); }
+  .rl-list{ display:flex; flex-direction:column; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .rl-op{ display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:10px; row-gap:1px; align-items:center; padding:8px 11px; cursor:pointer; }
+  .rl-op + .rl-op{ border-top:1px solid var(--line); }
+  .rl-op input{ grid-column:1; grid-row:1 / span 2; width:16px; height:16px; margin:0; accent-color:var(--brass); cursor:pointer; }
+  .rl-op-name{ grid-column:2; font-size:13.5px; font-weight:600; color:var(--ink); overflow-wrap:anywhere; }
+  .rl-op-sub{ grid-column:2; font-size:12px; color:var(--ink-soft); font-family:"JetBrains Mono",monospace; }
+  .rl-op.is-off .rl-op-name{ color:var(--ink-soft); font-weight:500; }
+  .rl-msg{ font-size:12.5px; line-height:1.45; color:var(--ink); overflow-wrap:anywhere; }
+  .rl-msg:empty{ display:none; }
+  .rl-msg.is-error{ border-left:3px solid var(--bad); padding-left:9px; }
+  /* the status in --ink on every skin (--good / --bad text is under 4.5:1 on some); an error carries the --bad rule */
+  #rl-status.connected{ color:var(--ink); font-weight:700; }
+  #rl-status.error{ color:var(--ink); border-left:3px solid var(--bad); padding-left:8px; }
+  :root[data-skin="bauhaus"] .rl-list{ border-radius:0; border-width:2px; }
+  @media (pointer:coarse){ .rl-op{ min-height:44px; } .rl-form .btn, .rl-signed .btn, .rl-form .text-input{ min-height:44px; } .rl-form .text-input{ font-size:16px; } }
+  /* Settings > Chess.com (cc*): your public chess.com games, no sign-in */
+  #cc-field [hidden]{ display:none !important; }
+  .cc-form{ margin:0; }
+  .cc-form .btn:disabled, #cc-acts .btn:disabled{ opacity:.65; cursor:progress; }
+  .cc-sum{ font-size:12.5px; line-height:1.45; color:var(--ink-soft); overflow-wrap:anywhere; }
+  #cc-status{ overflow-wrap:anywhere; }
+  #cc-status.connected{ color:var(--ink); font-weight:700; }
+  #cc-status.error{ color:var(--ink); border-left:3px solid var(--bad); padding-left:8px; }
+  @media (pointer:coarse){ #cc-field .btn, #cc-field .text-input{ min-height:44px; } #cc-field .text-input{ font-size:16px; } }
+
+  /* Puzzle theme picker: a scrollable panel of icon+name+description cards,
+     replacing what used to be a plain <select> where every option was just
+     a bare label -- with 74 real Lichess themes, a name alone told you
+     nothing about what you were actually choosing. Bounded height keeps it
+     feeling like one contained field rather than a page-length list, the
+     same way a native select's own open panel would. */
+  .puzzle-theme-grid{
+    display:grid; grid-template-columns:1fr; gap:8px;
+    max-height:420px; overflow-y:auto; overscroll-behavior:contain;
+    padding:10px; border:1px solid var(--line); border-radius:10px;
+    background:var(--surface-2);
+  }
+  @media (min-width:640px){
+    .puzzle-theme-grid{ grid-template-columns:1fr 1fr; }
+  }
+  .puzzle-theme-card{
+    display:flex; align-items:flex-start; gap:10px; text-align:left;
+    width:100%; background:var(--surface); border:1px solid var(--line);
+    border-radius:8px; padding:9px 11px; cursor:pointer;
+    font-family:inherit; box-sizing:border-box;
+  }
+  .puzzle-theme-card:hover{ border-color:var(--brass-soft); }
+  .puzzle-theme-card.active{
+    border-color:var(--brass); background:var(--brass-soft);
+  }
+  .puzzle-theme-card.active .puzzle-theme-name,
+  .puzzle-theme-card.active .puzzle-theme-desc,
+  .puzzle-theme-card.active .puzzle-theme-icon{ color:var(--brass-ink); }
+  /* Lichess's own "recommended" pick -- a permanent highlight, on or off,
+     so it stays easy to find even when it isn't the current selection. */
+  .puzzle-theme-card.featured{ border-color:var(--good); background:var(--good-soft); }
+  .puzzle-theme-card.featured.active{ border-color:var(--brass); background:var(--brass-soft); }
+  .puzzle-theme-icon{
+    flex:none; width:22px; text-align:center; font-size:16px; line-height:1.5;
+    color:var(--ink-soft);
+  }
+  .puzzle-theme-text{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .puzzle-theme-name{ font-weight:700; font-size:13.5px; color:var(--ink); }
+  .puzzle-theme-desc{ font-size:11.5px; line-height:1.35; color:var(--ink-soft); }
+
+  /* Promotion picker: a small floating row of piece choices over the back
+     rank, shown only while a promoting drag is waiting on a choice. */
+  .promo-picker{
+    position:absolute; z-index:10; display:flex; flex-direction:column;
+    background:var(--surface-2); border:1px solid var(--brass-soft);
+    border-radius:10px; box-shadow:0 10px 28px rgba(0,0,0,.4); overflow:hidden;
+  }
+  .promo-picker button{
+    width:56px; height:56px; border:none; background:transparent; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; padding:6px;
+  }
+  .promo-picker button:hover{ background:var(--brass-soft); }
+  .promo-picker button svg{ width:100%; height:100%; }
+
+  /* Fight-game style call-out: the board is held blurred until the announce
+     lands, so the clock and the position start at the same instant instead of
+     handing away a free look. */
+  .announce{
+    position:absolute; inset:0; z-index:9;
+    display:none; align-items:center; justify-content:center;
+    pointer-events:none;
+  }
+  .announce.show{ display:flex; }
+  .announce span{
+    font-family:"Big Shoulders Display",sans-serif;
+    font-weight:800; font-size:clamp(34px,8vw,68px);
+    letter-spacing:.04em; text-transform:uppercase; white-space:nowrap;
+    color:var(--brass);
+    -webkit-text-stroke:2px rgba(0,0,0,.55);
+    text-shadow:0 4px 0 rgba(0,0,0,.35), 0 0 26px rgba(0,0,0,.5);
+    transform:skewX(-8deg);
+    animation:announcePunch .85s cubic-bezier(.16,1,.3,1);
+  }
+  @keyframes announcePunch{
+    0%{ opacity:0; transform:skewX(-8deg) scale(2.4); }
+    22%{ opacity:1; transform:skewX(-8deg) scale(1); }
+    75%{ opacity:1; transform:skewX(-8deg) scale(1); }
+    100%{ opacity:0; transform:skewX(-8deg) scale(1.06); }
+  }
+  .board.pre-round{ filter:blur(7px) brightness(.6); }
+  @media (prefers-reduced-motion:reduce){
+    .announce span{ animation:none; }
+    .board.pre-round{ filter:brightness(.6); }
+  }
+
+  /* --sq is the shared square size the rank/file labels are built from, so
+     setting it here keeps the labels matched to the smaller board instead of
+     leaving a 68px-per-rank column stretching the frame. */
+  /* Scale to whatever room the window actually has instead of a fixed small
+     square: grow to the same 68px the other drills use when there is height
+     for it, shrink only when the verdict buttons would otherwise be pushed
+     off screen. ~230px covers the HUD, timer, prompt, buttons and gaps. */
+  .arcade-view{
+    /* Same width budget as the shared --sq, plus a height budget for the HUD,
+       timer, prompt and verdict buttons this view stacks around the board. */
+    --sq: clamp(30px, min(calc((100vh - 230px) / 8), calc((100vw - 100px) / 8)), 85px);
+  }
+  .arcade-view .board{
+    height:fit-content;
+    align-content:start;
+  }
+  .arcade-view .board-frame{ align-items:flex-start; }
+  /* The settings button is the home button's mirror image, 16-56px from
+     the right, and it sat on the bar's Lives on a phone. An arcade drill
+     is one column at every width, so the bar's right end is always as
+     close to the page edge as its left end and takes the same clearance.
+     That leaves a 360-375px phone 218-233px for five stats that take up
+     to 200px with a five-digit score, and with the usual 12px between
+     them Lives wrapped onto a second row, pushing the board down by
+     40px. A 4px minimum keeps them on one row; space-between still
+     spreads them out wherever there's room, so wider screens see no
+     difference. */
+  .wrap.play-mode .arcade-view .arcade-bar{ padding:6px var(--fab-clear); column-gap:4px; }
+  .wrap.play-mode .arcade-view .arcade-stat .val{ font-size:19px; }
+  .wrap.play-mode .arcade-view .verdict-btn{ padding:10px 8px; font-size:21px; }
+  a{color:inherit;}
+  button{font-family:inherit;}
+  :focus-visible{outline:2px solid var(--focus); outline-offset:2px;}
+
+  .plaque{
+    display:flex;
+    flex-direction:row;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:16px;
+    padding:22px 24px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:10px;
+    box-shadow:var(--shadow);
+    position:relative;
+  }
+  .plaque::before{
+    content:"";
+    position:absolute;
+    left:24px; right:24px; bottom:0;
+    height:3px;
+    background:linear-gradient(90deg, transparent, var(--brass-soft) 15%, var(--brass) 50%, var(--brass-soft) 85%, transparent);
+    border-radius:2px;
+  }
+  .plaque-text{ display:flex; flex-direction:column; gap:4px; min-width:0; flex:1 1 260px; }
+  /* A live swatch of the current skin's board, sat right in the header so a
+     theme change reads at a glance without opening a drill. Same .sq classes
+     as a real board, so it needs no re-render on theme change -- the colors
+     are already custom properties and just follow the cascade. */
+  .plaque-board{
+    --tsq:16px;
+    flex:0 0 auto;
+    display:grid;
+    grid-template-columns:repeat(8, var(--tsq));
+    grid-template-rows:repeat(8, var(--tsq));
+    border:2px solid var(--board-border);
+    border-radius:4px;
+    overflow:hidden;
+    box-shadow:var(--shadow);
+  }
+  .plaque-board .piece-wrap{ filter:none; }
+  /* the Chess Arcade logo (the user's, 2026-10-31) sits where the theme swatch was; the swatch stays built, unseen */
+  #page-header .plaque-board{ display:none; }
+  /* ... and it glows like a TV screen in a dark room (the user, 2026-10-31: "like a glowing tv screen in a dark room glow",
+     not a shine): its light spills well past the badge onto the card, in the logo's two colours for the theme, and wavers
+     the way a screen's light does as the picture changes: two soft pools of light, each on its own uneven beat (slow drifts,
+     now and then a quick change like a cut), never in step, so the light's colour shifts; the badge brightens and dims a
+     touch with it. Only opacity, transform and the badge's filter move; still for reduced motion. --lg-a/--lg-b/--lg-o come
+     from paintThemeLogo. */
+  /* the glow spills past the screen's edge on phones and tablets: cut it there, so the page never scrolls sideways
+     (clip, not hidden: no scroll box, so the sticky panels still stick) */
+  html, body{ overflow-x:clip; }
+  .plaque-logo-wrap{ position:relative; flex:0 0 auto; display:block; width:76px; height:76px; margin:0; isolation:isolate;   /* 25% smaller (the user, 2026-10-31) */
+    --lg-sh:drop-shadow(0 0 7px color-mix(in srgb, var(--lg-a, #29d3ff) 45%, transparent)) drop-shadow(0 6px 14px rgba(0,0,0,.35)); }
+  .plaque-logo{ display:block; width:100%; height:100%; filter:var(--lg-sh); animation:plaqueTvScreen 6.7s linear infinite; }
+  .plaque-logo-wrap::before, .plaque-logo-wrap::after{
+    content:""; position:absolute; inset:-95%; border-radius:50%; z-index:-1; pointer-events:none; filter:blur(16px); will-change:opacity, transform;
+  }
+  .plaque-logo-wrap::before{
+    /* full strength out to the badge's edge (the light comes off the screen), then fading over the card */
+    background:radial-gradient(closest-side, var(--lg-a, #29d3ff) 26%, color-mix(in srgb, var(--lg-a, #29d3ff) 62%, transparent) 40%,
+      color-mix(in srgb, var(--lg-a, #29d3ff) 26%, transparent) 64%, color-mix(in srgb, var(--lg-a, #29d3ff) 8%, transparent) 84%, transparent 100%);
+    opacity:calc(var(--lg-o, 1) * .55); animation:plaqueTvA 6.7s linear infinite;
+  }
+  .plaque-logo-wrap::after{
+    background:radial-gradient(closest-side, var(--lg-b, #ff3fd2) 24%, color-mix(in srgb, var(--lg-b, #ff3fd2) 50%, transparent) 40%,
+      color-mix(in srgb, var(--lg-b, #ff3fd2) 18%, transparent) 66%, transparent 92%);
+    opacity:calc(var(--lg-o, 1) * .32); transform:translate(7%, 5%); animation:plaqueTvB 9.3s linear infinite;
+  }
+  @keyframes plaqueTvA{
+    0%, 100%{ opacity:calc(var(--lg-o, 1) * 0.65); transform:scale(1); }
+    9%{ opacity:calc(var(--lg-o, 1) * 0.81); }
+    14%{ opacity:calc(var(--lg-o, 1) * 0.60); transform:scale(.97); }
+    27%{ opacity:calc(var(--lg-o, 1) * 0.96); transform:scale(1.04); }
+    31%{ opacity:calc(var(--lg-o, 1) * 0.74); }
+    46%{ opacity:calc(var(--lg-o, 1) * 0.86); transform:scale(1.01); }
+    51%{ opacity:calc(var(--lg-o, 1) * 0.52); }
+    54%{ opacity:calc(var(--lg-o, 1) * 0.92); transform:scale(1.03); }
+    71%{ opacity:calc(var(--lg-o, 1) * 0.72); transform:scale(.99); }
+    83%{ opacity:calc(var(--lg-o, 1) * 1.00); transform:scale(1.05); }
+    90%{ opacity:calc(var(--lg-o, 1) * 0.68); }
+  }
+  @keyframes plaqueTvB{
+    0%, 100%{ opacity:calc(var(--lg-o, 1) * 0.39); transform:translate(7%, 5%) scale(1); }
+    18%{ opacity:calc(var(--lg-o, 1) * 0.60); transform:translate(-4%, 6%) scale(1.06); }
+    24%{ opacity:calc(var(--lg-o, 1) * 0.34); }
+    41%{ opacity:calc(var(--lg-o, 1) * 0.52); transform:translate(-6%, -3%) scale(.98); }
+    63%{ opacity:calc(var(--lg-o, 1) * 0.29); transform:translate(3%, -6%) scale(1.02); }
+    66%{ opacity:calc(var(--lg-o, 1) * 0.57); }
+    84%{ opacity:calc(var(--lg-o, 1) * 0.44); transform:translate(8%, 2%) scale(1.04); }
+  }
+  /* the screen itself, with its light (plaqueTvA's beat) */
+  @keyframes plaqueTvScreen{
+    0%, 100%{ filter:brightness(1) var(--lg-sh); }
+    9%{ filter:brightness(1.03) var(--lg-sh); }
+    14%{ filter:brightness(.97) var(--lg-sh); }
+    27%{ filter:brightness(1.06) var(--lg-sh); }
+    31%{ filter:brightness(1.01) var(--lg-sh); }
+    51%{ filter:brightness(.95) var(--lg-sh); }
+    54%{ filter:brightness(1.04) var(--lg-sh); }
+    71%{ filter:brightness(.99) var(--lg-sh); }
+    83%{ filter:brightness(1.07) var(--lg-sh); }
+    90%{ filter:brightness(1) var(--lg-sh); }
+  }
+  @media (prefers-reduced-motion:reduce){
+    .plaque-logo, .plaque-logo-wrap::before, .plaque-logo-wrap::after{ animation:none; }
+  }
+  @media (max-width:480px){ .plaque-logo-wrap{ width:55px; height:55px; } .plaque-logo-wrap::before, .plaque-logo-wrap::after{ inset:-80%; filter:blur(12px); } }
+  @media (max-width:480px){ .plaque-board{ --tsq:11px; } }
+

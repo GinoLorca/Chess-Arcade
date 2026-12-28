@@ -1,0 +1,158 @@
+  /* ---- Game History ---- */
+  .history-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .history-list{ display:flex; flex-direction:column; margin-top:14px; }
+  .history-row{
+    display:grid; grid-template-columns:auto minmax(0,1fr) minmax(110px,180px) auto auto auto; align-items:center;
+    gap:14px; padding:10px 6px; border-bottom:1px solid var(--line);
+  }
+  .history-row:last-child{ border-bottom:none; }
+  .history-thumb{ --tsq:7px; flex:0 0 auto; }
+  .history-thumb.gh-thumb-wait{ background:var(--board-light); }   /* filled as it comes near the screen (ghThumbsFill) */
+
+  /* ---- Saved Puzzles: the Save control on a puzzle, the library, the save
+     dialog. Built from the app's own tokens and classes (.toggle, .chip,
+     .btn, .panel, .plaque-board) so every skin dresses it. ---- */
+  .pz-meta-row .pz-save-btn{ margin-left:auto; align-self:flex-start; }
+  .pz-save-btn{
+    flex:0 0 auto; display:inline-flex; align-items:center; gap:5px; cursor:pointer;
+    font-family:"JetBrains Mono",monospace; font-size:11.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--brass-text); background:transparent; border:1px solid var(--brass-soft); border-radius:999px; padding:4px 10px;
+  }
+  .pz-save-btn:hover{ border-color:var(--brass); }
+  .pz-save-btn.is-saved{ background:var(--brass); border-color:var(--brass); color:var(--brass-ink); }
+  .pz-save-btn:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  .saved-head-actions{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .saved-sync{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12.5px; color:var(--ink-soft); }
+  .saved-sync-dot{ width:8px; height:8px; border-radius:50%; background:var(--line); flex:0 0 auto; }
+  .saved-sync[data-state="ok"] .saved-sync-dot{ background:var(--good); }
+  .saved-sync[data-state="busy"] .saved-sync-dot{ background:var(--brass); }
+  .saved-sync[data-state="error"] .saved-sync-dot, .saved-sync[data-state="scope"] .saved-sync-dot{ background:var(--bad); }
+  .saved-sync[data-state="paused"] .saved-sync-dot{ background:var(--dz-amber, #a66a10); }          /* (Larry-Duet's line while the Mac is paused, 2026-11-30: a dark amber, 3.2:1 or more on the Settings card in every theme, day and night) */
+  /* (off for a while: the switch's 30 s, Sync now while it reads. The words in the line's own color, not underlined; never faded with
+     opacity, which faded the keyboard's ring too (1.65:1 at the least): the ring stays whole. The review of ba37a37, 2026-11-30) */
+  #dz-pause[aria-disabled="true"], #dz-sync-now[aria-disabled="true"]{ color:inherit; cursor:not-allowed; text-decoration:none; }
+  .saved-sync-text{ flex:1 1 240px; min-width:0; }
+  /* Settings: which line is which (Puzzles: saved puzzles, puzzle history) */
+  .set-sync-sub{ font-size:12.5px; font-weight:600; color:var(--ink); margin:10px 0 4px; }
+  .set-sync-sub:first-of-type{ margin-top:2px; }
+  .saved-cols .toggle .saved-count{ opacity:.7; margin-left:5px; font-variant-numeric:tabular-nums; }
+  .saved-col-tools{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .saved-col-tools .text-input{ flex:1 1 200px; min-width:0; }
+  .saved-col-tools .btn{ padding:7px 12px; font-size:13px; }
+  .saved-col-tools .field-hint{ flex:1 1 100%; margin-top:0; }
+  .saved-filters{ display:flex; gap:10px; flex-wrap:wrap; }
+  .saved-filters .select-input{ flex:1 1 180px; min-width:0; }
+  .saved-list{ display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:14px; }
+  .saved-card{
+    display:flex; gap:12px; align-items:flex-start; min-width:0;
+    background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px; box-shadow:var(--shadow);
+  }
+  .saved-thumb{ --tsq:12px; }
+  .saved-main{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:6px; }
+  .saved-line1{ display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .saved-id{ font-family:"Big Shoulders Display",sans-serif; font-weight:800; font-size:20px; line-height:1; color:var(--ink); }
+  .saved-rating{ font-family:"JetBrains Mono",monospace; font-size:12px; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+  .saved-side{ font-family:"JetBrains Mono",monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); }
+  .saved-themes{ display:flex; flex-wrap:wrap; gap:4px; }
+  .saved-cols-line{ font-size:12px; color:var(--brass-text); overflow-wrap:anywhere; }
+  .saved-note{
+    font-size:12.5px; color:var(--ink); font-style:italic; overflow-wrap:anywhere;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .saved-practice{ font-size:11.5px; color:var(--ink-soft); }
+  .saved-actions{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:2px; }
+  .saved-actions .btn{ padding:6px 12px; font-size:13px; }
+  .saved-actions .btn-link{ font-size:11px; }
+  .saved-actions .btn-link.danger{ color:var(--bad); }
+  @media (max-width:480px){ .saved-thumb{ --tsq:10px; } .saved-list{ grid-template-columns:1fr; } }
+  .save-card{ max-width:440px; }
+  .save-sum{ font-family:"JetBrains Mono",monospace; font-size:12.5px; color:var(--ink-soft); }
+  .save-note{ width:100%; box-sizing:border-box; resize:vertical; min-height:64px; font-family:inherit; }
+  .save-cols:empty::before{ content:"No collections yet \2014  add one below."; font-size:12.5px; color:var(--ink-soft); }
+  /* Above the Solved-it box (55), which waits for it to close. */
+  #save-overlay{ z-index:56; }
+  /* The Link and Save pills sit beside the title only, so "Rating \B7  Played N
+     times" keeps the card's full width. */
+  .pz-meta-card{ position:relative; }
+  .pz-meta-row .pz-save-btn{ position:absolute; top:10px; right:10px; margin:0; }
+  .pz-meta-card .pz-meta-title{ padding-right:160px; margin-bottom:3px; }   /* room for both pills at their widest ("Copied" + "Saved") */
+  /* Long names wrap instead of pushing the page sideways. */
+  .saved-cols .toggle, .save-cols .toggle{ max-width:100%; overflow-wrap:anywhere; text-align:left; }
+  #saved-empty, #ph-empty{ background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:16px; color:var(--ink-soft); box-shadow:var(--shadow); }
+  #view-saved.active{ padding-bottom:64px; }   /* clear of the fixed Friends tab */
+  #view-saved .btn:disabled{ opacity:.45; cursor:not-allowed; }
+  .saved-sync{ align-items:flex-start; }
+  .saved-sync-dot{ margin-top:5px; }
+  .saved-card{ content-visibility:auto; contain-intrinsic-size:auto 170px; }
+  /* Each skin's own card corners, as its panels have them (Puzzle History's
+     divider and "left unfinished" banner too). */
+  :root[data-skin="hustler"] .saved-card, :root[data-skin="hustler"] .ph-divider, :root[data-skin="hustler"] .ph-left{ border-radius:5px; }
+  :root[data-skin="bauhaus"] .saved-card, :root[data-skin="bauhaus"] .ph-divider, :root[data-skin="bauhaus"] .ph-left{ border-radius:0; border-width:2px; }
+  :root[data-skin="bauhaus"] .pz-save-btn{ border-radius:0; }
+  :root[data-skin="outerspace"] .saved-card, :root[data-skin="outerspace"] .ph-divider, :root[data-skin="outerspace"] .ph-left{ border-radius:6px; }
+  :root[data-skin="drivethru"] .saved-card, :root[data-skin="drivethru"] .ph-divider, :root[data-skin="drivethru"] .ph-left{ border-radius:18px; }
+  :root[data-skin="rose"] .saved-card, :root[data-skin="rose"] .ph-divider, :root[data-skin="rose"] .ph-left{ border-radius:14px; }
+  :root[data-skin="chessbook"] .saved-card, :root[data-skin="chessbook"] .ph-divider, :root[data-skin="chessbook"] .ph-left{ border-radius:3px; }
+  :root[data-skin="uptown"] .saved-card, :root[data-skin="uptown"] .ph-divider, :root[data-skin="uptown"] .ph-left{ border-radius:6px; }
+  /* Puzzle History: the Saved library's cards and status line, plus the
+     "Puzzle left unfinished" banner on the menu and the Puzzles setup. */
+  #view-puzzle-history.active{ padding-bottom:64px; }   /* clear of the fixed Friends tab, like #view-saved */
+  #view-puzzle-history .btn:disabled{ opacity:.45; cursor:not-allowed; }
+  /* Sits between cards on the page background, so it gets a card's surface
+     (as #saved-empty does): bare text there is unreadable on felt. */
+  .ph-divider{
+    grid-column:1/-1; display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:center;
+    background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 12px; box-shadow:var(--shadow);
+    font-size:12.5px; color:var(--ink-soft); text-align:center;
+  }
+  .resume-game-banner.ph-left{ border-color:var(--brass); }
+  .ph-left-dot{ width:10px; height:10px; border-radius:50%; background:var(--brass); flex-shrink:0; }   /* static: nothing is live */
+  /* Both lines wrap: the detail ("... 59 minutes ago") is wider than a 320-375px phone. */
+  .ph-left .ph-left-note, .ph-left .ph-left-detail{ white-space:normal; }
+  .ph-left-actions{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .ph-left-actions .btn{ padding:7px 14px; font-size:13px; }
+  .pz-meta-pills{ position:absolute; top:10px; right:10px; display:flex; gap:6px; }
+  .pz-meta-pills .pz-save-btn{ position:static; }   /* beats .pz-meta-row .pz-save-btn: same specificity, later */
+  .ph-sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap; }
+  .ph-url{ width:100%; box-sizing:border-box; margin-top:8px; font-family:"JetBrains Mono",monospace; font-size:12px; }
+  /* The result pills keep the shared tints, with the text pulled toward --ink
+     so every skin reaches AA (Game History's own pills are unchanged). Without
+     color-mix the first rule stands. */
+  #ph-list .history-result-pill{ color:var(--ink); }
+  #ph-list .history-result-win{ color:color-mix(in srgb, var(--good) 60%, var(--ink)); }
+  #ph-list .history-result-loss{ color:color-mix(in srgb, var(--bad) 60%, var(--ink)); }
+  #ph-more{ background:var(--surface); }   /* on the page background, like the divider: bare ghost text is unreadable on felt */
+  .history-main{ min-width:0; display:flex; flex-direction:column; gap:3px; }
+  .history-line1{ display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; }
+  .history-result-pill{
+    font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:800;
+    letter-spacing:.06em; padding:2px 7px; border-radius:4px; flex:0 0 auto;
+  }
+  .history-result-win{ background:var(--good-soft); color:var(--good); }
+  .history-result-loss{ background:var(--bad-soft); color:var(--bad); }
+  .history-result-draw{ background:var(--surface-2); color:var(--ink-soft); }
+  .history-opp-title{
+    font-size:10.5px; font-weight:800; color:#0a0a0a; background:var(--brass);
+    padding:1px 5px; border-radius:9px; flex:0 0 auto;
+  }
+  .history-opp{ font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .history-opp-rating{ font-size:12px; color:var(--ink-soft); flex:0 0 auto; }
+  /* your rating after the game, in the opponent's rating's style: a line of its own under the opponent's name on wide screens (one
+     place to look for it on every row); on phones it follows Rated in the time control */
+  .history-my-rating{ font-size:12px; color:var(--ink-soft); min-width:0; }
+  .history-my-rating > .gh-mr-d{ white-space:nowrap; }
+  .history-tc .history-my-rating{ display:block; font-size:11px; }       /* its phone copy, after Rated */
+  .history-row .gh-myr-narrow{ display:none; }                            /* wide screens: the line under the opponent's name */
+  .history-line2{
+    font-size:12px; color:var(--ink-soft); overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .history-tc{ text-align:right; flex:0 0 auto; }
+  .history-tc-label{ font-family:"JetBrains Mono",monospace; font-size:13px; color:var(--ink); }
+  .history-tc-tag{ font-size:10.5px; color:var(--ink-soft); }
+  .history-date{
+    font-family:"JetBrains Mono",monospace; font-size:11.5px; color:var(--ink-soft);
+    flex:0 0 auto; white-space:nowrap;
+  }
+  .history-footer{ display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:16px; }
+  .history-loading, .history-empty{ font-size:13px; color:var(--ink-soft); }

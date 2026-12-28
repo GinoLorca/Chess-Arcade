@@ -1,0 +1,160 @@
+  /* ---- Capture Calculator (hvCalc*, 2026-11-19): its button pressed while it's on (filled in the ink with the
+     surface's color for its words, an accent ring inside: 11:1 or more on every skin, where the primary button's own
+     pair is under 4.5:1 on Felt, Hustler and Game Boy light), a thin accent round the board frame (an outline:
+     nothing moves), and its card in the accent. The card sits under the board's controls in one column, at the top
+     of the analysis column beside it. ---- */
+  #hv-controls .btn.hv-calc-btn[aria-pressed="true"]{ background-color:var(--ink); border-color:var(--ink); color:var(--surface); box-shadow:inset 0 0 0 2px var(--brass); }
+  #hv-controls .btn.hv-calc-btn[aria-pressed="true"]:hover{ background-color:color-mix(in srgb, var(--ink) 86%, var(--surface)); }
+  /* the row keeps its button on one line where it held the others (desktop, iPad: a row 600px wide and up): there
+     it reads "Calculator" (its whole name and V in its tooltip), every button slims as under 660px, the arrows a bit
+     more (most under 640px: a 1024 x 768 window), the gaps by a pixel; a phone's row wraps anyway, with the whole name */
+  @container (min-width:600px){ #hv-controls .hv-calc-btn-w{ display:none; } }
+  /* Undo clear (hvUc*, 2026-11-28), after Calculator while a click's clear can be undone: "Undo" where the row is on one line
+     (its whole name in its label and tooltip), "Undo clear" on a phone's wrapped row (on the Calculator's line). Where the row
+     had no room left for it (a row under 720px: windows from 1024 to about 1440 wide, the iPad across) the row's buttons slim
+     while it shows, so the row stays on one line and in view under the board */
+  @container (min-width:600px){ #hv-controls .hv-uc-w{ display:none; } }
+  @container (min-width:600px) and (max-width:719px){
+    #hv-controls.has-uc > .btn{ padding-left:9px; padding-right:9px; }
+    #hv-controls.has-uc > :is(#hv-start, #hv-prev, #hv-next, #hv-end){ padding-left:6px; padding-right:6px; }
+    #hv-controls.has-uc > .hv-px-here{ margin-left:2px; }
+  }
+  @container (min-width:600px) and (max-width:829px){
+    #hv-controls > .btn{ padding-left:14px; padding-right:14px; }
+    #hv-controls > :is(#hv-start, #hv-prev, #hv-next, #hv-end){ padding-left:11px; padding-right:11px; }
+    #hv-controls > .btn + .btn{ margin-left:-1px; }      /* (Play it out's 6px too) */
+  }
+  @container (min-width:600px) and (max-width:639px){ #hv-controls > :is(#hv-start, #hv-prev, #hv-next, #hv-end){ padding-left:8px; padding-right:8px; } }
+  #view-play-history.is-calc .hv-frame{ outline:2px solid var(--brass); outline-offset:3px; }
+  .hv-calc{ display:flex; flex-direction:column; gap:6px; padding:10px 12px 12px; border-color:var(--brass); border-top:3px solid var(--brass); }
+  .hv-calc[hidden]{ display:none; }
+  :root[data-skin="bauhaus"] .hv-calc{ border-top-width:4px; }
+  .hv-calc > *{ flex-shrink:0; }
+  /* its title and Done on one line (Done slimmer with a mouse), its start under them the card's whole width: a line
+     less for its moves than the start on a line of its own under a full-size Done (2026-11-19) */
+  .hv-calc-head{ display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; column-gap:10px; row-gap:2px; }
+  .hv-calc-head > .hv-calc-start{ grid-column:1 / -1; }
+  .hv-calc .btn.hv-calc-done{ padding-top:2px; padding-bottom:2px; }
+  .hv-calc-title{ margin:0; white-space:nowrap; }
+  :root:not([data-skin="uptown"]) .hv-calc-title{ color:var(--ink-soft); }      /* as the review's own eyebrow: the brass text is under 4.5:1 on Hustler light and Game Boy dark */
+  .hv-calc .btn{ padding:6px 12px; font-size:13px; }
+  .hv-calc-start{ margin:0; font-size:13px; line-height:1.35; color:var(--ink-soft); text-wrap:balance; }
+  .hv-calc-live{ display:flex; flex-direction:column; gap:3px; }
+  .hv-calc-bal{ margin:0; font-size:26px; font-weight:800; line-height:1.1; color:var(--ink); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  .hv-calc-bal.is-hidden{ font-size:14px; font-weight:700; line-height:1.35; color:var(--ink-soft); text-wrap:balance; }
+  .hv-calc-status{ margin:0; font-size:14px; font-weight:700; line-height:1.35; color:var(--ink); text-wrap:balance; }
+  .hv-calc-verdict{ display:inline-block; }
+  /* the two sides' bar: White's light share grows left from the middle, Black's dark share right (the eval bar's fixed colors) */
+  .hv-calc-bar{ display:flex; align-items:center; gap:8px; font-size:12px; font-weight:600; color:var(--ink-soft); }
+  .hv-calc-bar[hidden]{ display:none; }
+  .hv-calc-side{ flex:0 0 auto; white-space:nowrap; }
+  .hv-calc-track{ position:relative; flex:1 1 auto; min-width:60px; height:12px; border-radius:6px; overflow:hidden;
+    background:color-mix(in srgb, var(--ink) 10%, var(--surface)); box-shadow:inset 0 0 0 1px var(--line); }
+  .hv-calc-track::after{ content:''; position:absolute; left:50%; top:0; bottom:0; width:2px; margin-left:-1px; background:var(--ink-soft); }
+  .hv-calc-fill{ position:absolute; top:0; bottom:0; width:0; transition:width .25s ease; }
+  .hv-calc-fill.is-w{ right:50%; background:#f4f4f4; box-shadow:inset 0 0 0 1px #8a8a8a; }
+  .hv-calc-fill.is-b{ left:50%; background:#2b2b2b; box-shadow:inset 0 0 0 1px #8a8a8a; }
+  @media (prefers-reduced-motion:reduce){ .hv-calc-fill{ transition:none; } }
+  .hv-calc > .hv-calc-moves{ flex-shrink:1; list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:1px; min-height:58px; overflow-y:auto; max-height:240px; scrollbar-width:thin; }
+  .hv-calc-hint{ font-size:13px; line-height:1.4; color:var(--ink-soft); padding:2px 0; }
+  .hv-calc-mv{ display:grid; grid-template-columns:minmax(84px, max-content) 1fr auto; gap:10px; align-items:baseline; width:100%; box-sizing:border-box;
+    padding:4px 6px; border:0; border-radius:5px; background:none; color:var(--ink); font:inherit; font-size:13.5px; line-height:1.35; text-align:left; cursor:pointer; }
+  .hv-calc-mv:hover{ background:var(--surface-2); }
+  .hv-calc-mv:focus-visible{ outline:2px solid var(--focus); outline-offset:-1px; }
+  .hv-calc-mv[aria-current]{ background:color-mix(in srgb, var(--brass) 16%, var(--surface)); }
+  :root[data-skin="bauhaus"] .hv-calc-mv{ border-radius:0; }
+  .hv-calc-l{ font-family:"JetBrains Mono",monospace; font-weight:700; white-space:nowrap; }
+  .hv-calc-t{ color:var(--ink); }
+  .hv-calc-p{ font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .hv-calc-row.is-later .hv-calc-mv{ color:var(--ink-soft); }
+  .hv-calc-row.is-later :is(.hv-calc-l, .hv-calc-t){ color:var(--ink-soft); font-weight:600; }
+  .hv-calc-took{ display:flex; flex-direction:column; gap:2px; padding-top:5px; border-top:1px solid var(--line); }
+  .hv-calc-took[hidden]{ display:none; }
+  .hv-calc-tk{ margin:0; font-size:13px; line-height:1.4; color:var(--ink); }
+  .hv-calc-acts{ display:flex; flex-wrap:wrap; gap:8px; }
+  @media (pointer:coarse){ .hv-calc .btn{ min-height:44px; } .hv-calc-mv{ padding-top:9px; padding-bottom:9px; } }
+  /* scratch moves in the move list: the calculator's, gone when it ends unless kept, and a letter card link's */
+  #hv-movelist .is-calc .hv-var-line, #hv-movelist .mv-san.is-calc{ font-style:italic; }
+  #hv-movelist .hv-var.is-calc{ box-shadow:inset 2px 0 0 var(--brass); }
+  /* three columns: the top of the analysis column at its own height, up to about 70% of it (the engine and the tabs
+     take what's left). The Moves / Review / Explorer card keeps its tab strip and a few rows (150px; review 2026-11-19:
+     22-56 px were left at 1440 x 900), taking only what's left (its basis 0); when that's not enough the calculator's
+     moves give way first, down to one row (scrolling inside), so its count and its buttons stay whole at 1440 x 900; the
+     card itself scrolls only as a last resort */
+  .hv-calc{ --calc-row:28px; }
+  @media (pointer:coarse){ .hv-calc{ --calc-row:37px; } }
+  @media (min-width:1440px) and (min-height:561px){
+    .hv-calc{ flex:0 1 auto; min-height:200px; max-height:70%; overflow-y:auto; }
+    .hv-calc > .hv-calc-moves{ max-height:none; min-height:var(--calc-row); }
+    .hv-sidecol-analysis:has(> .hv-calc:not([hidden])) > #hv-tabs{ flex:1 1 0; min-height:150px; }
+  }
+  /* a laptop's 900 px (review, 2026-11-19: 1.6 of its rows at 1440 x 900): three of its rows, the tabs card a few less (four) */
+  @media (min-width:1440px) and (min-height:860px) and (pointer:fine){ .hv-calc > .hv-calc-moves{ min-height:81px; } }
+  @media (min-width:1440px) and (min-height:860px) and (max-height:939.98px){
+    .hv-sidecol-analysis:has(> .hv-calc:not([hidden])) > #hv-tabs{ min-height:128px; }
+  }
+  /* two columns (tabbed): over the first tabbed card, at most about 60% of the column; on top of the column, its Done
+     clear of the settings button in the corner (as the header card's words are). The same way: the first tabbed card
+     keeps 150px and takes what's left; the second keeps the engine's own height but the Explorer only about 30% of the
+     column (45% otherwise), its pane scrolling inside (an iPad at 1194 x 834 cut the calculator's buttons off) */
+  @media (min-width:900px){
+    #view-play-history.hv-tabbed .hv-calc{ flex:0 1 auto; min-height:200px; max-height:60%; overflow-y:auto; }
+    #view-play-history.hv-tabbed .hv-sidecol-analysis:has(> .hv-calc:not([hidden])) > #hv-tabs{ flex:1 1 0; min-height:150px; }
+    #view-play-history.hv-tabbed .hv-sidecol-analysis:has(> .hv-calc:not([hidden])) > #hv-card2{ max-height:max(150px, calc((100vh - 70px) * .3)); max-height:max(150px, calc((100dvh - 70px) * .3)); }
+    #view-play-history.hv-tabbed .hv-calc-head{ padding-right:max(0px, calc(48px - var(--fab-gutter))); }
+    #view-play-history.hv-tabbed .hv-calc > .hv-calc-moves{ max-height:none; min-height:var(--calc-row); }
+  }
+  /* one column: right under the board's controls, so the board and the count are seen together */
+  @media (max-width:899.98px){
+    #hv-calc{ order:5; }
+    .hv-calc > .hv-calc-moves{ max-height:none; overflow-y:visible; }      /* (the page scrolls, never the list: review, 2026-11-19) */
+    #view-play-history.is-calc .hv-frame{ outline-offset:2px; }
+  }
+
+
+  /* Touch: the review's rows and small buttons are big enough for a
+     finger (the line menu is the only way to delete a line on an iPhone). */
+  @media (pointer:coarse){
+    #view-play-history.hv-tabbed .hv-tab{ min-height:44px; }
+    #view-play-history .hct > .hct-tab{ min-height:44px; }
+    #hv-pane-review > .hct > .hct-tab{ min-height:44px; }
+    #view-play-history .hv-movelist > .mv-san, #view-play-history .hv-movelist > .mv-num{ padding-top:6px; padding-bottom:6px; }
+    #view-play-history .hv-movelist .hv-var{ align-items:center; }
+    #view-play-history .hv-var-menu{ width:34px; height:34px; margin-top:0; line-height:34px; font-size:18px; }
+    #view-play-history .hv-var-line{ line-height:2.3; }
+    #view-play-history .hv-movelist .hv-var .mv-san{ padding:6px 4px; }
+    #view-play-history .hr-count{ padding-top:8px; padding-bottom:8px; min-width:44px; }
+    #view-play-history .hr-link{ padding:8px 2px; margin:-8px -2px; }
+    #view-play-history .hv-switch{ padding:9px 6px; margin:-9px -6px; }
+    #view-play-history .hv-icon-btn{ width:36px; height:36px; }
+    #view-play-history .hv-pop-check{ min-height:44px; box-sizing:border-box; padding:10px; }
+    #view-play-history .hv-eng-show{ display:inline-flex; align-items:center; min-height:44px; min-width:44px; padding:0 8px; margin:-9px -8px; }
+    #view-play-history .hv-act{ min-height:36px; }
+    #view-play-history .hpf-ph{ padding-top:8px; padding-bottom:8px; }
+    #view-play-history .hpf-mark{ height:24px; min-width:24px; padding:0 5px; border-radius:12px; line-height:21px; }
+    #view-play-history .hpf-mark[data-row="1"]{ top:calc(24% + 26px); }
+    :is(#view-play-history, #gn-overlay) :is(.nb-dg-go, .nb-dg-open){ padding:8px 0; }
+    :is(#view-play-history, #gn-overlay) .nb-dg-x{ width:34px; height:34px; }
+  }
+  /* A phone on its side (short and wide): the board takes the height and
+     the page scrolls to the controls and panels, instead of a small board
+     beside a sliver of panel. */
+  @media (min-width:900px) and (orientation:landscape) and (max-height:560px){
+    #view-play-history, :root[data-anno-prof="on"] #view-play-history{
+      --sq:clamp(30px, min(calc((100vh - 124px - var(--hv-frame-extra)) / 8), calc((min(100vw, 1240px) - 466px - var(--hv-frame-extra)) / 8)), 85px);
+      --sq:clamp(30px, min(calc((100dvh - 124px - var(--hv-frame-extra)) / 8), calc((min(100vw, 1240px) - 466px - var(--hv-frame-extra)) / 8)), 85px);
+    }
+    #view-play-history .hv-side{ position:static; max-height:none; }
+    #view-play-history #hv-com-card{ max-height:none; }       /* the page scrolls here: the comment's own 260px only */
+    #view-play-history .hv-pane.active{ overflow:visible; }
+    #hv-pane-review > .hct{ position:static; }
+    #view-play-history.hv-tabbed #hv-card2{ max-height:none; }
+    #view-play-history.hv-tabbed .hv-side{ height:auto; }
+  }
+  @media (max-width:899.98px) and (orientation:landscape) and (max-height:560px){
+    #view-play-history, :root[data-anno-prof="on"] #view-play-history{
+      --sq:clamp(30px, min(calc((100vw - 72px - var(--hv-frame-extra)) / 8), calc((100vh - 124px - var(--hv-frame-extra)) / 8)), 85px);
+      --sq:clamp(30px, min(calc((100vw - 72px - var(--hv-frame-extra)) / 8), calc((100dvh - 124px - var(--hv-frame-extra)) / 8)), 85px);
+    }
+  }
+

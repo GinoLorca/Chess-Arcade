@@ -1,0 +1,110 @@
+  /* Online play: opponent/self header rows flanking the board, and a move
+     list in the side panel -- the lichess.org game-view layout, again on
+     this app's own tokens. */
+  .ol-player-row{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--surface); border:1px solid var(--line); border-radius:8px;
+    padding:8px 12px; margin-bottom:8px;
+  }
+  .ol-player-info{ display:flex; align-items:baseline; gap:8px; min-width:0; }
+  .ol-player-name{ font-weight:700; font-size:14px; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ol-player-rating{ font-family:"JetBrains Mono",monospace; font-size:12.5px; color:var(--ink-soft); }
+  .ol-material{ display:flex; align-items:center; gap:1px; font-size:13px; line-height:1; overflow:hidden; text-overflow:ellipsis; }
+  .ol-material .ol-material-icon{ color:var(--ink-soft); }
+  .ol-material .ol-material-diff{
+    font-family:"JetBrains Mono",monospace; font-size:11px; color:var(--good);
+    margin-left:3px; font-weight:700;
+  }
+  .ol-player-clock{
+    font-family:"JetBrains Mono",monospace; font-weight:700; font-size:18px;
+    color:var(--ink); background:var(--surface-2); border-radius:6px; padding:4px 10px;
+    font-variant-numeric:tabular-nums;
+  }
+  .ol-player-clock.low{ color:var(--bad); }
+  .ol-player-clock.active{ color:var(--ink); box-shadow:inset 0 0 0 1px var(--brass-soft); }
+
+  .ol-movelist-wrap{
+    background:var(--surface); border:1px solid var(--line); border-radius:10px;
+    padding:10px 12px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:6px;
+  }
+  .ol-movelist-title{ font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft); }
+  .ol-opening{ display:flex; flex-direction:column; gap:3px; padding-bottom:8px; margin-bottom:2px; border-bottom:1px solid var(--line); }
+  .ol-opening[hidden]{ display:none; }
+  .ol-opening-name{ font-size:14px; font-weight:600; line-height:1.3; color:var(--ink); overflow-wrap:anywhere; }
+  .ol-movelist{
+    display:grid; grid-template-columns:28px 1fr 1fr; gap:2px 8px;
+    font-family:"JetBrains Mono",monospace; font-size:13px; color:var(--ink);
+    max-height:220px; overflow-y:auto;
+  }
+  .ol-movelist .mv-num{ color:var(--ink-soft); }
+  .ol-movelist .mv-san{ cursor:pointer; border-radius:4px; padding:0 4px; margin:0 -4px; }
+  .ol-movelist .mv-san:empty{ cursor:default; }
+  .ol-movelist .mv-san:not(:empty):hover{ background:var(--surface-2); }
+  /* its dark brass ink on the light brass (dark themes' light ink on it read 1.3-2:1; Drive-Thru, Rose, Chess Book and
+     Court Cards already had this) */
+  .ol-movelist .mv-san.mv-viewed{ background:var(--brass-soft); color:var(--brass-ink); }
+  /* Play Online: the opponent's row, the board and your row on one screen,
+     as Puzzles, Rush and the review do: the squares answer to the height as
+     well as the width. Each allowance is what stacks in the board's column
+     down to the bottom of your row: the page's 6px top, the back link (15-19)
+     and HUD (41-45) where they stay on top, both player rows (49, the top one
+     with its 8px margin), the view's 6px gaps, the frame's own 34px (8px
+     padding each way, 14px file labels, the board's 2px border each way) and
+     about 10px of air. --ol-frame-extra is what a skin's frame adds to those
+     34px (Uptown's tablet border, board-column padding and line signs: 67px
+     in all), as --hv-frame-extra is for the review. The tips row goes under
+     your row (as Puzzles moves its own under the board): during a game it
+     only repeats "Your move", so it shouldn't push the board down. */
+  #view-play-online{
+    --ol-frame-extra:0px;
+    --sq: clamp(30px, min(calc((100vh - 240px - var(--ol-frame-extra)) / 8), calc((100vw - 100px) / 8)), 85px);
+    --sq: clamp(30px, min(calc((100dvh - 240px - var(--ol-frame-extra)) / 8), calc((100vw - 100px) / 8)), 85px);
+  }
+  :root[data-skin="uptown"] #view-play-online{ --ol-frame-extra:33px; }
+  #view-play-online > .anno-hint{ order:1; }
+  /* One column: the side panel follows your row, and the Friends pill in the
+     bottom-right corner would sit on your clock, so your row ends 50px higher.
+     (Phones are narrow enough that the width rule decides anyway.) */
+  @media (max-width:1179.98px){
+    #view-play-online{
+      --sq: clamp(30px, min(calc((100vh - 290px - var(--ol-frame-extra)) / 8), calc((100vw - 100px) / 8)), 85px);
+      --sq: clamp(30px, min(calc((100dvh - 290px - var(--ol-frame-extra)) / 8), calc((100vw - 100px) / 8)), 85px);
+    }
+  }
+  /* A phone on its side (or any window under 1180 wide and at most 540 tall)
+     is too short for a row above the board and one below it, so during a
+     game the rows stand beside it, as Puzzles' glance card does: the
+     opponent's at the top (clear of the home button), yours at the bottom,
+     as the two sides sit on the board, and the board takes the screen's
+     height. While seeking there are no rows: the one-column layout above
+     keeps the HUD and Leave on top. */
+  @media (max-width:1179.98px) and (orientation:landscape) and (max-height:540px){
+    #view-play-online.active.ol-in-game{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); column-gap:16px; }
+    #view-play-online.ol-in-game > *{ grid-column:1 / -1; }
+    #view-play-online.ol-in-game > .board-frame{ grid-column:2; grid-row:1 / span 2; }
+    #view-play-online.ol-in-game > .ol-player-row{ grid-column:1; justify-self:end; width:min(100%, 240px); box-sizing:border-box;
+      flex-direction:column; align-items:flex-start; gap:4px; }
+    #view-play-online.ol-in-game > #ol-opp-row{ grid-row:1; align-self:start; margin-top:clamp(0px, calc((44px - var(--fab-gutter)) * 100), 50px); }
+    #view-play-online.ol-in-game > #ol-me-row{ grid-row:2; align-self:end; margin-bottom:0; }
+    #view-play-online.ol-in-game .ol-player-info{ flex-wrap:wrap; row-gap:2px; max-width:100%; }
+    #view-play-online.ol-in-game{
+      --sq: clamp(30px, min(calc((100vh - 46px - var(--ol-frame-extra)) / 8), calc((100vw - 330px) / 8)), 85px);
+      --sq: clamp(30px, min(calc((100dvh - 46px - var(--ol-frame-extra)) / 8), calc((100vw - 330px) / 8)), 85px);
+    }
+  }
+  /* From 1180px (the side panel beside the board) the HUD and the back link
+     go under your row too during a game (HUD, tips, then Leave), so the
+     opponent's row heads the column and the board gives up almost nothing;
+     that row's name clears the home button where the page's gutter doesn't
+     (1180-1330px), as the review's top strip does. Down there they don't need
+     the room the home button takes at the top. While seeking there are no
+     rows, so they stay on top, over the board. (.ol-in-game: olSetPhaseLive) */
+  @media (min-width:1180px){
+    #view-play-online.ol-in-game > .hud{ order:1; padding-left:12px; }
+    #view-play-online.ol-in-game > .back-link{ order:2; padding-left:0; }
+    #ol-opp-row{ padding-left:max(12px, calc(56px - var(--fab-gutter))); }
+    #view-play-online{
+      --sq: clamp(30px, min(calc((100vh - 170px - var(--ol-frame-extra)) / 8), calc((100vw - 100px) / 8)), 85px);
+      --sq: clamp(30px, min(calc((100dvh - 170px - var(--ol-frame-extra)) / 8), calc((100vw - 100px) / 8)), 85px);
+    }
+  }

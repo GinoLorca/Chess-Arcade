@@ -1,0 +1,173 @@
+  /* ---- Uptown Express: subway doors open on the board ----
+     Modelled on a real subway car's doors, seen from inside the car: two
+     brushed stainless leaves, each with a tall rounded window (the board
+     shows through the glass, like the platform outside), a polished rim with
+     screws and a black rubber gasket, the two safety stickers, and rubber
+     seals where the leaves meet. A satin pole stands in front of the seam;
+     the doorway has dark side channels with a door-number plate and a kick
+     plate, a light header with the LED signs and red indicator lamps, and a
+     grooved sill. The car rumbles to a stop, the leaves
+     slide away into the posts, then the doorway fades. Only transform and
+     opacity animate, so it stays smooth on iPad. The leaves are SVG drawn by
+     layoutDoors() at the board's real size, so the windows keep their shape. */
+  /* Sized and placed over the board's frame (mosaic and all) by JS, in page
+     coordinates so it scrolls with the board; full screen only if there's
+     no board to cover. */
+  .doors-overlay{
+    display:none; position:absolute; z-index:210; cursor:pointer; overflow:hidden;
+    --dh-post:24px; --dh-head:30px; --dh-sill:14px; --dh-pole:10px;
+    --dh-lamp:clamp(5px,calc(var(--dh-head) * .2),9px);
+  }
+  .doors-overlay.full{ position:fixed; inset:0; }
+  .doors-overlay.active{ display:block; }
+  .doors-overlay.open{ pointer-events:none; }  /* taps reach the board as they part */
+  .doors-car{ position:absolute; inset:0; animation:doorsRumble .85s cubic-bezier(.25,.6,.3,1) both; }
+  @keyframes doorsRumble{
+    0%{ transform:translate(10px,1px); } 10%{ transform:translate(-8px,-1px); }
+    22%{ transform:translate(6px,1px); } 36%{ transform:translate(-4px,0); }
+    52%{ transform:translate(2.5px,0); } 70%{ transform:translate(-1px,0); } 100%{ transform:none; }
+  }
+  .door{
+    position:absolute; top:var(--dh-head); bottom:var(--dh-sill); width:calc(50% - var(--dh-post));
+    overflow:hidden; z-index:1;
+    transition:transform .8s cubic-bezier(.55,0,.2,1);
+    will-change:transform;
+  }
+  .door-l{ left:var(--dh-post); }
+  .door-r{ right:var(--dh-post); }
+  .door-art{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+  /* Into the pockets behind the posts, and clear of them, before the
+     doorway fades. */
+  .doors-overlay.open .door-l{ transform:translateX(calc(-100% - var(--dh-post) - 2px)); }
+  .doors-overlay.open .door-r{ transform:translateX(calc(100% + var(--dh-post) + 2px)); }
+  .door-frame{ position:absolute; inset:0; z-index:2; pointer-events:none; }
+  .doors-overlay.open .door-frame{ opacity:0; transition:opacity .3s ease .55s; }
+  .door-post{
+    position:absolute; top:0; bottom:0; width:var(--dh-post);
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px),
+      linear-gradient(90deg, #2c2b29 0%, #43413d 35%, #504d48 75%, #6a6761 92%, #8f8c85 100%);
+  }
+  .door-post::after{
+    content:""; position:absolute; left:0; right:0; bottom:var(--dh-sill); height:calc(var(--dh-sill) * 1.1);
+    background:linear-gradient(90deg, #6f706d, #b9bab6 45%, #8a8b88); box-shadow:0 -1px 0 #121212;
+  }
+  /* Past the overlay's edge, so the rumble never shows the board beside it. */
+  .door-post::before{ content:""; position:absolute; top:-2px; bottom:-2px; right:100%; width:12px; background:#2c2b29; }
+  .door-post-l{ left:0; box-shadow:inset -2px 0 0 #0c0d0e, 4px 0 7px rgba(0,0,0,.42); }
+  .door-post-r{ right:0; transform:scaleX(-1); box-shadow:inset -2px 0 0 #0c0d0e, 4px 0 7px rgba(0,0,0,.42); }
+  .door-plate{
+    position:absolute; top:calc(var(--dh-head) + 6%); left:50%; transform:translateX(-50%);
+    padding:1px 2px 0; border-radius:1px; background:#0b0c0d; color:#ececea;
+    font:700 clamp(6px,calc(var(--dh-post) * .38),12px)/1 "Helvetica Neue",Arial,sans-serif; letter-spacing:.02em;
+    box-shadow:0 0 0 1px rgba(255,255,255,.12);
+  }
+  .door-post-r .door-plate{ transform:translateX(-50%) scaleX(-1); }
+  .door-head{
+    position:absolute; left:0; right:0; top:-2px; height:calc(var(--dh-head) + 2px); padding-top:2px; box-sizing:border-box;
+    display:flex; align-items:center; padding:0 var(--dh-post);
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 3px),
+      linear-gradient(180deg, #e2e0da 0%, #d7d5ce 55%, #bfbdb6 80%, #6d6c68 93%, #1a1a1a 100%);
+    box-shadow:inset 0 -2px 0 #0c0d0e, 0 3px 6px rgba(0,0,0,.35);
+  }
+  .door-head-half{ flex:1 1 0; min-width:0; display:flex; justify-content:center; align-items:center; position:relative; }
+  .door-sill{
+    position:absolute; left:0; right:0; bottom:-2px; height:calc(var(--dh-sill) + 2px);
+    background:
+      repeating-linear-gradient(180deg, #8d8f8d 0 1px, #c4c6c3 1px 2px, #a4a6a4 2px 3.5px),
+      #a4a6a4;
+    box-shadow:inset 0 2px 0 #0c0d0e, inset 0 3px 0 rgba(255,255,255,.35), 0 -3px 6px rgba(0,0,0,.35);
+  }
+  /* The pole in front of the seam, polished chrome, with its collars at the
+     ceiling and the floor. */
+  .door-pole{
+    position:absolute; top:0; bottom:0; left:50%; width:var(--dh-pole); margin-left:calc(var(--dh-pole) / -2);
+    background:linear-gradient(90deg, #2b2d2e 0%, #5f6466 18%, #b3b7b8 34%, #8e9394 50%, #5d6264 72%, #7f8486 86%, #2e3133 100%);
+    box-shadow:3px 0 6px rgba(0,0,0,.3), -1px 0 2px rgba(0,0,0,.2);
+  }
+  .door-pole::before, .door-pole::after{
+    content:""; position:absolute; left:-35%; right:-35%; height:calc(var(--dh-pole) * 1.3); border-radius:2px;
+    background:inherit; box-shadow:0 1px 2px rgba(0,0,0,.45);
+  }
+  .door-pole::before{ display:none; }
+  .door-pole::after{ bottom:0; height:var(--dh-sill); left:-30%; right:-30%; border-radius:2px 2px 0 0; }
+  /* The LED signs above each leaf: the players' names, for a game. */
+  .door-sign{
+    display:none; max-width:calc(100% - var(--dh-pole) - 6px); box-sizing:border-box; padding:3px 8px 2px; border-radius:2px; background:#050505;
+    font:700 clamp(10px,calc(var(--dh-head) * .46),17px)/1.15 "JetBrains Mono",monospace; color:#ffb020; letter-spacing:.04em;
+    text-shadow:0 0 6px rgba(255,176,32,.5); box-shadow:inset 0 0 0 1px #2a2e32, 0 1px 0 rgba(255,255,255,.18);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .doors-overlay.signed .door-sign:not(:empty){ display:block; }
+  /* The red door indicator lamps, one over each post, lit until the doors part. */
+  .door-lamp{
+    position:absolute; top:50%; width:var(--dh-lamp); aspect-ratio:1; margin-top:calc(var(--dh-lamp) / -2); border-radius:50%;
+    background:radial-gradient(circle at 40% 35%, #ff9a8c, #d3261c 55%, #7a0d08);
+    box-shadow:0 0 0 1px rgba(0,0,0,.35), 0 0 6px 1px rgba(230,40,30,.45);
+    transition:opacity .2s;
+  }
+  .door-head-l .door-lamp{ left:calc((var(--dh-post) + var(--dh-lamp)) / -2); }
+  .door-head-r .door-lamp{ right:calc((var(--dh-post) + var(--dh-lamp)) / -2); }
+  .doors-overlay.open .door-lamp{ opacity:0; }
+  @media (prefers-reduced-motion:reduce){
+    .doors-car{ animation:none; }
+    .door, .doors-overlay.open .door-l, .doors-overlay.open .door-r{ transform:none; transition:opacity .25s; }
+    .doors-overlay.open .door, .doors-overlay.open .door-frame{ opacity:0; transition:opacity .25s; }
+  }
+
+  .modal-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:12px;
+    box-shadow:var(--shadow); padding:22px 24px; width:100%; max-width:380px;
+    display:flex; flex-direction:column; gap:16px;
+    /* The panel grew past a short window once theme options were added. */
+    max-height:86vh; overflow-y:auto;
+  }
+  .history-viewer-controls{ display:flex; gap:6px; justify-content:center; margin-top:10px; }
+  .history-pgn-text{
+    width:100%; min-height:140px; resize:vertical; font-family:"JetBrains Mono",monospace;
+    font-size:11.5px; line-height:1.5; color:var(--ink); background:var(--surface-2);
+    border:1px solid var(--line); border-radius:8px; padding:8px; box-sizing:border-box;
+  }
+  .modal-sep{ height:1px; background:var(--line); opacity:.5; }
+  .slider-row{ display:flex; align-items:center; gap:11px; }
+  .slider-row input[type="range"]{
+    flex:1; accent-color:var(--brass); cursor:pointer;
+  }
+  .slider-row input[type="range"]:disabled{ opacity:.4; cursor:not-allowed; }
+  .slider-val{
+    font-family:"JetBrains Mono",monospace; font-size:12.5px; font-weight:600;
+    color:var(--ink); min-width:42px; text-align:right; font-variant-numeric:tabular-nums;
+  }
+  .bg-status{ font-size:12.5px; color:var(--ink-soft); font-family:"JetBrains Mono",monospace; }
+  .bg-status b{ color:var(--ink); font-weight:600; }
+  .swatch-row{ display:flex; gap:6px; align-items:center; }
+  .swatch-dot{
+    width:13px; height:13px; border-radius:50%;
+    border:1px solid rgba(0,0,0,.25); display:inline-block;
+  }
+  .modal-head{ display:flex; align-items:center; justify-content:space-between; }
+  .modal-title{ font-family:"Big Shoulders Display",sans-serif; font-size:20px; font-weight:700; color:var(--ink); text-transform:uppercase; letter-spacing:.03em; }
+  .modal-close{ background:none; border:none; color:var(--ink-soft); font-size:22px; cursor:pointer; line-height:1; padding:2px 4px; }
+  .modal-close:hover{ color:var(--brass-text); }
+  .sound-volume-row{ display:flex; align-items:center; gap:8px; margin-top:10px; }
+  .sound-vol-label{ font-size:11px; color:var(--ink-soft); flex:0 0 auto; }
+  .sound-volume-row input[type="range"]{ flex:1 1 auto; }
+  .sound-vol-value{ font-family:"JetBrains Mono",monospace; font-size:11.5px; color:var(--ink-soft); width:36px; text-align:right; flex:0 0 auto; }
+  .sound-even-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .sound-even-label{ font-size:12.5px; font-weight:600; color:var(--ink); }
+  .sound-even-row .toggle-row{ gap:6px; flex-wrap:nowrap; }
+  .sound-even-row .toggle{ padding:5px 11px; font-size:12px; }
+  .sound-events-list{ display:flex; flex-direction:column; gap:8px; }
+  .sound-event-row{ display:flex; align-items:center; gap:8px; }
+  .sound-event-label{ font-size:12.5px; font-weight:600; color:var(--ink); width:76px; flex:0 0 auto; }
+  .sound-event-status{ font-size:11px; color:var(--ink-soft); font-family:"JetBrains Mono",monospace; flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sound-event-status b{ color:var(--ink); font-weight:600; }
+  .sound-event-btns{ display:flex; gap:4px; flex:0 0 auto; }
+  .sound-event-btn{
+    background:var(--surface-2); border:1px solid var(--line); border-radius:6px;
+    width:24px; height:22px; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; color:var(--ink-soft); font-size:11px; padding:0; line-height:1;
+  }
+  .sound-event-btn:hover{ color:var(--ink); border-color:var(--brass); }
+

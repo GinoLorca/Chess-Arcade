@@ -1,0 +1,196 @@
+  <!-- ============ SETUP: PUZZLES ============ -->
+  <section class="view" id="view-setup-puzzle">
+    <button class="back-link" data-nav="menu">&larr; All drills</button>
+    <div class="resume-game-banner ph-left" id="ph-left-setup" style="display:none;">
+      <div class="resume-game-info">
+        <span class="ph-left-dot" aria-hidden="true"></span>
+        <div>
+          <div class="resume-game-title">Puzzle left unfinished</div>
+          <div class="resume-game-detail ph-left-detail">&#8212;</div>
+          <div class="resume-game-detail ph-left-note">Not counted on Lichess yet. Going back is practice, so your rating won&#8217;t change.</div>
+        </div>
+      </div>
+      <div class="ph-left-actions">
+        <button class="btn btn-primary ph-left-go" type="button">Back to puzzle</button>
+        <button class="btn btn-ghost ph-left-save" type="button">&#9734; Save</button>
+        <button class="btn-link ph-left-history" type="button">History</button>
+        <button class="btn-link ph-left-dismiss" type="button">Dismiss</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div>
+        <div class="eyebrow">Drill 10</div>
+        <h1 class="title" style="font-size:26px;">Puzzles</h1>
+      </div>
+
+      <div class="field-hint" style="margin-top:-6px;">Real puzzles pulled live from Lichess, filtered by theme. Drag the piece you think solves it &#8212; a wrong try just flashes red and resets, no strikes, no clock.</div>
+
+      <div class="field" id="puzzle-token-warning" style="display:none;">
+        <div class="field-hint" style="color:var(--bad);">No Lichess token connected yet. Open <b>Settings</b> (the gear, top right) and paste a personal API token with the <b>puzzle:read</b> and <b>puzzle:write</b> scopes to use this drill.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Theme</div>
+        <div class="puzzle-theme-grid" id="puzzle-theme-grid"></div>
+        <div class="field-hint">What kind of tactic to train.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Difficulty</div>
+        <div class="toggle-row" id="puzzle-diff-row">
+          <button class="toggle" data-val="easiest">Easiest</button>
+          <button class="toggle" data-val="easier">Easier</button>
+          <button class="toggle active" data-val="normal">Normal</button>
+          <button class="toggle" data-val="harder">Harder</button>
+          <button class="toggle" data-val="hardest">Hardest</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Play as</div>
+        <div class="toggle-row" id="puzzle-color-row">
+          <button class="toggle active" data-val="any">Either</button>
+          <button class="toggle" data-val="white">White</button>
+          <button class="toggle" data-val="black">Black</button>
+        </div>
+        <div class="field-hint">Which side's puzzles to solve. The board always faces whoever is on move.</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="start-puzzle-drill">Start drill</button>
+        <button class="btn btn-ghost" id="setup-saved-btn">Saved puzzles</button>
+        <button class="btn btn-ghost" id="setup-ph-btn">History</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PLAY: PUZZLES ============ -->
+  <section class="view has-side" id="view-play-puzzle">
+    <!-- Which side you're playing, and your rating, at a glance: two cards
+         stacked left of the board on wide windows; one card above the board
+         (with the puzzle's line under them) everywhere narrower. -->
+    <div class="pz-glance" id="pz-glance">
+      <div class="pz-side-badge" id="pz-side-badge">
+        <span class="rush-turn-king" id="pz-side-king" aria-hidden="true"></span>
+        <div class="pz-side-text">
+          <div class="rush-turn-side" id="pz-side-name">&#8212;</div>
+          <div class="rush-turn-label" id="pz-side-label">to move</div>
+        </div>
+      </div>
+      <div class="pz-rating-badge" id="pz-rating-badge">
+        <div class="pz-rating-label">Your Rating</div>
+        <div class="pz-rating-value" id="pz-my-rating">&#8212;</div>
+      </div>
+      <div class="pz-glance-round" id="pz-glance-round" aria-hidden="true"></div>
+    </div>
+
+    <div class="hud">
+      <div class="hud-left">
+        <div class="hud-mode" id="pz-hud-mode"><span class="side-dot w" id="pz-side-dot"></span><span id="pz-hud-mode-text">YOUR MOVE</span></div>
+        <div class="hud-round" id="pz-hud-round">Loading puzzle&#8230;</div>
+      </div>
+    </div>
+
+    <div class="anno-hint" data-dynamic="true">
+      <span id="pz-prompt-hint">Drag a piece to make your move.</span>
+      <span>&#183; Right-click-drag: arrow</span>
+      <span>&#183; plain right-click: highlight</span>
+      <span>&#183; hold <span class="kbd">Z</span><span class="pen-dot" style="background:#2ecc71;"></span><span class="kbd">R</span><span class="pen-dot" style="background:#e5534b;"></span><span class="kbd">F</span><span class="pen-dot" style="background:#3b9cff;"></span><span class="kbd">C</span><span class="pen-dot" style="background:#e8b339;"></span> for color</span>
+    </div>
+
+    <div class="board-frame" style="position:relative;">
+      <div class="board-col">
+        <div class="file-labels" id="pz-file-labels-top" style="display:none;"></div>
+        <div class="board-inner">
+          <div class="rank-labels" id="pz-rank-labels"></div>
+          <div class="board" id="pz-board"></div>
+        </div>
+        <div class="file-labels" id="pz-file-labels"></div>
+      </div>
+      <div class="announce" id="pz-announce"><span id="pz-announce-text"></span></div>
+    </div>
+
+    <button class="back-link" data-nav="setup-puzzle">&larr; Change settings</button>
+
+    <div class="side-panel">
+      <div class="pz-meta-card">
+        <div class="pz-meta-row">
+          <span class="pz-meta-icon">&#127919;</span>
+          <div class="pz-meta-text">
+            <div class="pz-meta-title gz-hide">Puzzle <span id="pz-meta-id">&#8212;</span></div>
+            <div class="pz-meta-sub gz-hide">Rating <span id="pz-meta-rating">&#8212;</span> &middot; Played <span id="pz-meta-plays">&#8212;</span> times</div>
+            <!-- a puzzle from your game (Game History's Puzzles): where it comes from, never a Lichess id or rating -->
+            <div class="pz-meta-title gz-only" id="pz-meta-gz"></div>
+            <div class="pz-meta-sub gz-only" id="pz-meta-gzsub"></div>
+          </div>
+          <div class="pz-meta-pills">
+            <button class="pz-save-btn pz-link-btn" id="pz-link" type="button" title="Copy a link to this puzzle">Link</button>
+            <button class="pz-save-btn" id="pz-save" type="button" title="Save this puzzle (S)">&#9734; Save</button>
+          </div>
+        </div>
+        <div class="pz-meta-row" id="pz-meta-game-row" style="display:none;">
+          <span class="pz-meta-icon">&#9889;</span>
+          <div class="pz-meta-text">
+            <div class="pz-meta-sub" id="pz-meta-game">From game</div>
+            <div class="pz-meta-players" id="pz-meta-players"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pz-turn-card">
+        <span class="pz-turn-icon" id="pz-turn-icon">&#9812;</span>
+        <div class="pz-turn-text">
+          <div class="pz-turn-title" id="pz-turn-title">Your turn</div>
+          <div class="pz-turn-sub" id="pz-turn-sub">Find the best move.</div>
+        </div>
+      </div>
+      <div class="btn-row pz-help-row">
+        <button class="btn-link" id="pz-hint">Get a hint</button>
+        <button class="btn-link" id="pz-view-solution">View the solution</button>
+        <!-- once the puzzle is done, in their place (the same one-line row) -->
+        <button class="btn-link" id="pz-analyze" type="button" title="Open this puzzle on the analysis board" hidden>Analyze</button>
+        <!-- a puzzle from your game, once done: the review just before your move -->
+        <button class="btn-link" id="pz-gzgame" type="button" hidden>Open the game</button>
+      </div>
+
+      <div class="arcade-prompt" id="pz-status">&nbsp;</div>
+
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="pz-skip">Skip puzzle</button>
+      </div>
+
+      <div class="result-banner" id="pz-result-banner" style="display:none;">
+        <div class="result-line" id="pz-result-line">Solved</div>
+        <div class="result-sub" id="pz-result-sub"></div>
+        <!-- Find the plan, once answered: the idea's chip, the rule's reason, the structure card's words and its page (a result-answer:
+             the "solved it" box shows it too) -->
+        <div class="result-answer wdp-rev" id="pz-wdp" hidden></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="pz-next">Next puzzle</button>
+          <button class="btn btn-ghost" data-nav="setup-puzzle">Change settings</button>
+        </div>
+      </div>
+
+      <div class="result-banner" id="pz-error-banner" style="display:none;">
+        <div class="result-line" id="pz-error-line">Couldn't load a puzzle</div>
+        <div class="result-sub" id="pz-error-sub"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="pz-retry">Retry</button>
+          <button class="btn btn-ghost" data-nav="setup-puzzle">Change settings</button>
+        </div>
+      </div>
+
+      <div class="scoreboard">
+        <div class="stat"><div class="stat-val" id="pz-stat-rounds">0</div><div class="stat-label">Puzzles</div></div>
+        <button type="button" class="stat stat-toggle"><span class="stat-val" id="pz-stat-acc"><span class="stat-fit">&mdash;</span></span><span class="stat-label">Solved</span></button>
+        <div class="stat"><div class="stat-val" id="pz-stat-streak">0</div><div class="stat-label">Streak</div></div>
+        <div class="stat"><div class="stat-val" id="pz-stat-best">0</div><div class="stat-label">Best streak</div></div>
+      </div>
+
+      <div class="ol-movelist-wrap">
+        <div class="ol-movelist-title">Moves</div>
+        <div class="ol-movelist" id="pz-movelist"></div>
+      </div>
+    </div>
+  </section>
+

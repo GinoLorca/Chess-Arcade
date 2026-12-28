@@ -1,0 +1,312 @@
+  <section class="view hv-view" id="view-play-history">
+    <!-- Game review: an analysis board. The board column (left from 900px
+         wide; first on a phone) and the side panels (right; under the board
+         on a phone) are one DOM at every size: CSS alone moves them. -->
+    <div class="hv-boardcol">
+      <button class="back-link" data-nav="history">&larr; Game History</button>
+      <div class="ol-player-row hv-strip" id="hv-row-top">
+        <div class="ol-player-info">
+          <span class="hv-chip" id="hv-top-chip" aria-hidden="true"></span>
+          <span class="history-opp-title" id="hv-top-title" hidden></span>
+          <span class="ol-player-name" id="hv-top-name"></span>
+          <span class="ol-player-rating" id="hv-top-rating"></span>
+          <span class="hv-rdiff" id="hv-top-rdiff"></span>
+          <span class="ol-material" id="hv-top-material"></span>
+        </div>
+        <div class="ol-player-clock" id="hv-top-clock">&#8212;</div>
+      </div>
+
+      <div class="board-frame hv-frame" data-info="Drawing on the board">
+        <!-- the board's drawing rules, in the Info box (I) when the board is pointed at; Undo clear: hvUc* -->
+        <p class="info-only" id="hv-draw-info">Right-click and drag draws an arrow and a plain right-click highlights a square (on touch: hold, then drag or lift), and a left-click or a tap clears the move&rsquo;s drawings: the Undo button that then shows beside Calculator (Undo clear) puts them back, until you draw again, go to another move or 30 seconds pass.</p>
+        <div class="board-col">
+          <div class="board-inner">
+            <div class="hv-eval is-empty" id="hv-eval" role="img" aria-label="Evaluation not available">
+              <div class="hv-eval-w" id="hv-eval-w"></div>
+              <span class="hv-eval-label" id="hv-eval-label"></span>
+            </div>
+            <div class="rank-labels" id="hv-rank-labels"></div>
+            <div class="board" id="hv-board"></div>
+          </div>
+          <div class="file-labels" id="hv-file-labels"></div>
+        </div>
+      </div>
+
+      <div class="ol-player-row hv-strip" id="hv-row-bottom">
+        <div class="ol-player-info">
+          <span class="hv-chip" id="hv-bottom-chip" aria-hidden="true"></span>
+          <span class="history-opp-title" id="hv-bottom-title" hidden></span>
+          <span class="ol-player-name" id="hv-bottom-name"></span>
+          <span class="ol-player-rating" id="hv-bottom-rating"></span>
+          <span class="hv-rdiff" id="hv-bottom-rdiff"></span>
+          <span class="ol-material" id="hv-bottom-material"></span>
+        </div>
+        <div class="ol-player-clock" id="hv-bottom-clock">&#8212;</div>
+      </div>
+      <!-- CLAMP: the move menu's "Mark a square" asks for a square here, in the bottom strip's place (hvSqAsk) -->
+      <div class="hv-sq-ask" id="hv-sq-ask" hidden>
+        <span class="hv-sq-ask-t" id="hv-sq-ask-t" role="status"></span>
+        <input class="hv-sq-ask-in" id="hv-sq-ask-in" type="text" maxlength="2" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="h2" aria-label="Or type a square, then Enter">
+        <button class="btn-link hv-sq-ask-x" id="hv-sq-ask-x" type="button">Cancel</button>
+      </div>
+      <div class="history-viewer-controls" id="hv-controls">
+        <button class="btn btn-ghost" id="hv-flip" type="button" title="Flip board (X)">&#8635; Flip</button>
+        <button class="btn btn-ghost" id="hv-start" type="button" title="Start (Home)" aria-label="Start">&#8676;</button>
+        <button class="btn btn-ghost" id="hv-prev" type="button" title="Previous move (&larr;)" aria-label="Previous move">&#8592;</button>
+        <button class="btn btn-ghost" id="hv-next" type="button" title="Next move (&rarr;) &#183; A: the alternate move" aria-label="Next move">&#8594;</button>
+        <button class="btn btn-ghost" id="hv-end" type="button" title="End of the line (End)" aria-label="End of the line">&#8677;</button>
+        <button class="btn btn-ghost hv-px-here" id="hv-px-here" type="button" title="Play this position out against Stockfish, on this device">Play it out</button>
+        <button class="btn btn-ghost hv-share" id="hv-share" type="button" aria-haspopup="menu" aria-expanded="false" title="Share the game at this move, or this position">Share</button>
+        <button class="btn btn-ghost hv-copy-pgn" id="hv-copy-pgn" type="button" title="Copy the game&rsquo;s PGN as text">Copy PGN</button>
+        <button class="btn btn-ghost hv-calc-btn" id="hv-calc-btn" type="button" aria-pressed="false" aria-keyshortcuts="V" aria-label="Capture Calculator (V)" title="Capture Calculator (V)"><span class="hv-calc-btn-w">Capture </span>Calculator</button>
+        <button class="btn btn-ghost hv-undo-clear" id="hv-undo-clear" type="button" aria-label="Undo clear" title="Undo clear: put back the drawings that click cleared" hidden>Undo<span class="hv-uc-w"> clear</span></button>
+        <button class="btn btn-ghost hv-arr-btn" id="hv-arr-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Engine arrows" title="Engine arrows: best, 2nd best, 3rd best"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5 15.2 8.8M8.6 6.6h8.8v8.8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg></button>
+      </div>
+      <!-- Settings > Click to draw (hvCd): there only while it is on -->
+      <div class="hv-cd" id="hv-cd" role="group" aria-label="Click to draw" hidden>
+        <div class="hv-cd-seg">
+          <button class="hv-cd-b" type="button" data-m="arrow" aria-pressed="true">Arrow</button>
+          <button class="hv-cd-b" type="button" data-m="square" aria-pressed="false">Square</button>
+        </div>
+        <div class="hv-cd-cs" id="hv-cd-cs">
+          <button class="hv-cd-c" type="button" data-c="#2ecc71" aria-pressed="true" aria-label="Green" title="Green" style="--c:#2ecc71"></button>
+          <button class="hv-cd-c" type="button" data-c="#e5534b" aria-pressed="false" aria-label="Red" title="Red" style="--c:#e5534b"></button>
+          <button class="hv-cd-c" type="button" data-c="#e8b339" aria-pressed="false" aria-label="Yellow" title="Yellow" style="--c:#e8b339"></button>
+          <button class="hv-cd-c" type="button" data-c="#3b9cff" aria-pressed="false" aria-label="Blue" title="Blue" style="--c:#3b9cff"></button>
+        </div>
+        <span class="hv-cd-t" id="hv-cd-t" role="status"></span>
+      </div>
+      <!-- Only shown while an arrow color profile is on, so the profile label
+           has a home under this board too; in Default the view is unchanged. -->
+      <div class="anno-hint anno-hint-prof" id="hv-anno-hint">
+        <span>Right-click-drag: arrow</span>
+        <span>&#183; plain right-click: highlight</span>
+        <span>&#183; left-click: clear</span>
+      </div>
+    </div>
+
+    <div class="hv-side">
+      <!-- From 1440px wide these are columns either side of the board: the
+           game's header and Notes on the left, the engine and the tabs on
+           the right. Narrower, the wrappers are display:contents and the
+           cards stack as before. -->
+      <div class="hv-sidecol hv-sidecol-review">
+      <div class="hv-head" id="hv-head">
+        <!-- the arrow folds this card to its first lines and Notes takes the room (three columns: hvApplyFold) -->
+        <div class="hv-head-top">
+          <div class="eyebrow">Game review</div>
+          <!-- the card's own tabs (hct*, 2026-11-24), for a game: its own line at the top of the card; under three columns
+               the top of the Game review tab (hvPlaceTabs moves it there) -->
+          <div class="hct" id="hct" role="tablist" aria-label="Game review card" hidden>
+            <button class="hct-tab" role="tab" type="button" id="hct-review" aria-controls="hcp-review" aria-selected="true" title="Game review (key 4 goes along these tabs)">Game review</button>
+            <button class="hct-tab" role="tab" type="button" id="hct-phase" aria-controls="hcp-phase" aria-selected="false" tabindex="-1" aria-label="Phase of the game" title="Phase of the game (key 4 goes along these tabs)"><span class="hct-l">Phase of the game</span><span class="hct-s">Phase</span></button>
+            <button class="hct-tab" role="tab" type="button" id="hct-pawns" aria-controls="hcp-pawns" aria-selected="false" tabindex="-1" aria-label="Pawn structures" title="Pawn structures (key 4 goes along these tabs)"><span class="hct-l">Pawn structures</span><span class="hct-s">Structures</span></button>
+          </div>
+          <button class="hv-fold" id="hv-fold-head" type="button" aria-expanded="true" aria-controls="hv-head"><span class="hv-fold-chev" aria-hidden="true"></span></button>
+        </div>
+        <div class="hct-panes">
+        <div class="hct-pane" role="tabpanel" id="hcp-review" aria-labelledby="hct-review">
+        <h1 class="title hv-title" id="hv-title">Game</h1>
+        <div class="hv-result" id="hv-result"></div>
+        <div class="subtitle hv-meta" id="hv-meta"></div>
+        <div class="hv-opening" id="hv-opening"></div>
+        <div class="hv-ps" id="hv-ps" hidden></div>
+        <!-- The opening (hvOpx*): what Wikibooks says about the line played, and your
+             notes on the opening (every game of it) and on this variation. Folded to one
+             line under 1440px wide; always open in the three columns. -->
+        <div class="hv-opx" id="hv-opx" hidden>
+          <button class="hv-opx-toggle" id="hv-opx-toggle" type="button" aria-expanded="false" aria-controls="hv-opx-body"><span id="hv-opx-toggle-text">About this opening</span><span class="hv-opx-chev" aria-hidden="true"></span></button>
+          <div class="hv-opx-body" id="hv-opx-body">
+            <div class="hv-opx-about" id="hv-opx-about" hidden>
+              <button class="btn-link hv-opx-title" id="hv-opx-title" type="button" title="Show this position on the board"></button>
+              <div class="hv-opx-text" id="hv-opx-text"></div>
+              <div class="hv-opx-foot">
+                <button class="btn-link" id="hv-opx-more" type="button" aria-expanded="false" aria-controls="hv-opx-text">More</button>
+                <span>From <a id="hv-opx-src" target="_blank" rel="noopener noreferrer">Wikibooks</a> &#183; CC BY-SA</span>
+              </div>
+            </div>
+            <div class="hv-opx-note" id="hv-opx-fam-wrap" hidden>
+              <div class="field-label hv-opx-label" id="hv-opx-fam-label">Your notes &#183; <span id="hv-opx-fam-name"></span></div>
+              <div class="text-input gn-ta hv-opx-ed" id="hv-opx-fam" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true" aria-labelledby="hv-opx-fam-label" data-placeholder="Plans and ideas for every game of this opening"></div>
+              <div class="gn-status hv-opx-status" id="hv-opx-fam-status" aria-live="polite"></div>
+            </div>
+            <div class="hv-opx-note" id="hv-opx-var-wrap" hidden>
+              <div class="field-label hv-opx-label" id="hv-opx-var-label">Your notes &#183; <span id="hv-opx-var-name"></span></div>
+              <div class="text-input gn-ta hv-opx-ed" id="hv-opx-var" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true" aria-labelledby="hv-opx-var-label" data-placeholder="Plans and ideas for this variation"></div>
+              <div class="gn-status hv-opx-status" id="hv-opx-var-status" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+        <div class="hv-prep" id="hv-prep" hidden>
+          <div class="hv-prep-name" id="hv-prep-name"></div>
+          <div class="hv-prep-text" id="hv-prep-line" hidden></div>
+          <div class="hv-prep-text" id="hv-prep-depth"></div>
+          <div class="hv-prep-text" id="hv-prep-left"></div>
+          <div class="hv-prep-text" id="hv-prep-also" hidden></div>
+          <div class="hv-prep-text hv-prep-usual" id="hv-prep-usual" hidden></div>
+          <div class="hv-prep-acts" id="hv-prep-acts"><button type="button" class="btn-link" id="hv-prep-go"></button><button type="button" class="btn-link" id="hv-prep-show">Show my line</button><button type="button" class="btn-link" id="hv-prep-games">Games in this chapter</button></div>
+          <div class="hv-prep-rl" id="hv-prep-rl" hidden><span>In Repertoire Lab:</span><a class="btn-link" id="hv-prep-learn" target="_blank" rel="noopener">Learn this line</a><a class="btn-link" id="hv-prep-practice" target="_blank" rel="noopener">Practice it</a></div>
+          <div class="hv-prep-key" id="hv-prep-key"></div>
+        </div>
+        <div class="hv-actions">
+          <a class="btn btn-ghost hv-act" id="hv-lichess" target="_blank" rel="noopener noreferrer" aria-label="Open on Lichess"><span class="hv-site-t"><span class="hv-site-pre">Open on </span>Lichess</span></a>
+          <button class="btn btn-ghost hv-act" id="hv-groups" type="button" aria-haspopup="menu" aria-expanded="false">Groups</button>
+          <!-- the game's star (fv*, 2026-12-06): the same as its row's; S presses it -->
+          <button class="btn btn-ghost hv-act hv-fav" id="hv-fav" type="button" aria-pressed="false" aria-label="Favorite" aria-keyshortcuts="S" title="Favorite (S)" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path class="fv-p" d="M12 3.2l2.66 5.39 5.95.87-4.31 4.2 1.02 5.92L12 16.78l-5.32 2.8 1.02-5.92-4.31-4.2 5.95-.87z"/></svg></button>
+          <!-- a favorite's highlight (fn*, 2026-12-07; "Why" until the user renamed it): a favorite's only; opens a one-line box (fnRevOpen) -->
+          <button class="btn btn-ghost hv-act hv-why" id="hv-why" type="button" aria-haspopup="dialog" aria-expanded="false" hidden>Highlight</button>
+        </div>
+        </div>
+        <!-- Phase of the game (hpf*): the game as a drive down a field, the opening green, the
+             middlegame yellow, the endgame the red zone; your accuracy in each phase. The small
+             strip is the folded card's (three columns) -->
+        <div class="hct-pane is-off" role="tabpanel" id="hcp-phase" aria-labelledby="hct-phase">
+          <p class="hct-none" id="hpf-none" hidden></p>
+          <div class="hpf" id="hpf" hidden>
+            <div class="hpf-now" id="hpf-now"></div>
+            <svg class="hpf-mini" id="hpf-mini" viewBox="0 0 120 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
+            <div class="hpf-more" id="hpf-more">
+              <div class="hpf-field" id="hpf-field">
+                <svg class="hpf-svg" id="hpf-svg" viewBox="0 0 120 30" aria-hidden="true" focusable="false"></svg>
+                <div class="hpf-marks" id="hpf-marks"></div>
+              </div>
+              <div class="hpf-queens" id="hpf-queens" hidden></div>
+              <div class="hpf-phases" id="hpf-phases"></div>
+              <button type="button" class="btn-link hpf-go" id="hpf-go" hidden>Analyze game to grade each phase</button>
+              <div class="hpf-src" id="hpf-src" hidden></div>
+              <div class="hpf-season" id="hpf-season" hidden></div>
+              <p class="hpf-how info-only" id="hpf-how">The phases follow the pieces, as on Lichess: the middlegame starts once the pieces are developed or traded, the endgame with 6 or fewer pieces left (not counting pawns and kings), or 8 or fewer once both queens are off. A move counts in the phase it was played in; the averages are your other reviewed games.</p>
+            </div>
+          </div>
+        </div>
+        <!-- Pawn structures (hctPawns): the structures this game reached, each with its way to practice -->
+        <div class="hct-pane is-off" role="tabpanel" id="hcp-pawns" aria-labelledby="hct-pawns"></div>
+        </div>
+        <textarea id="hv-pgn" hidden readonly tabindex="-1" aria-hidden="true"></textarea>
+      </div>
+      <div class="hv-card hv-notes-card" id="hv-notes-card"></div>
+      </div>
+
+      <div class="hv-sidecol hv-sidecol-analysis">
+      <!-- Play it out (px*): a position played out against Stockfish 16 on this device, at the strength you set -->
+      <div class="hv-card hv-px" id="hv-px" hidden>
+        <p class="hv-px-goal" id="hv-px-goal" hidden><span class="hv-px-goal-w" id="hv-px-goal-w"></span><span class="hv-px-goal-n" id="hv-px-goal-n"></span></p>
+        <div class="hv-px-status" id="hv-px-status" role="status" aria-live="polite"></div>
+        <p class="hv-px-prac" id="hv-px-prac" hidden>Practice from here: your try already counts.</p>
+        <div class="hv-px-str">
+          <label class="field-label" for="hv-px-elo">Engine strength</label>
+          <div class="slider-row">
+            <input type="range" id="hv-px-elo" min="0" max="38" step="1" value="4" aria-valuetext="1500">
+            <span class="slider-val" id="hv-px-elo-v">1500</span>
+          </div>
+        </div>
+        <div class="hv-px-acts">
+          <button type="button" class="btn btn-ghost" id="hv-px-undo">Take back</button>
+          <button type="button" class="btn btn-ghost" id="hv-px-again">Start again</button>
+          <button type="button" class="btn btn-primary" id="hv-px-stop">Stop and analyze</button>
+        </div>
+        <div class="hv-px-acts hv-px-after" id="hv-px-after" hidden>
+          <button type="button" class="btn btn-ghost" id="hv-px-game">Open the game</button>
+          <button type="button" class="btn btn-ghost" id="hv-px-home">Back to Puzzles</button>
+        </div>
+      </div>
+      <!-- Capture Calculator (hvCalc*): the count of a sequence of captures played from the move where it was turned on (V) -->
+      <section class="hv-card hv-calc" id="hv-calc" aria-labelledby="hv-calc-title" hidden>
+        <div class="hv-calc-head">
+          <h2 class="eyebrow hv-calc-title" id="hv-calc-title">Capture Calculator</h2>
+          <button type="button" class="btn btn-ghost hv-calc-done" id="hv-calc-done">Done</button>
+          <p class="hv-calc-start" id="hv-calc-start"></p>
+        </div>
+        <div class="hv-calc-live" aria-live="polite" aria-atomic="true">
+          <p class="hv-calc-bal" id="hv-calc-bal"></p>
+          <p class="hv-calc-status" id="hv-calc-status"></p>
+        </div>
+        <div class="hv-calc-bar" id="hv-calc-bar" aria-hidden="true">
+          <span class="hv-calc-side" id="hv-calc-bar-w">White</span>
+          <span class="hv-calc-track"><span class="hv-calc-fill" id="hv-calc-fill"></span></span>
+          <span class="hv-calc-side" id="hv-calc-bar-b">Black</span>
+        </div>
+        <ol class="hv-calc-moves" id="hv-calc-moves" aria-label="Moves of the sequence"></ol>
+        <div class="hv-calc-took" id="hv-calc-took"></div>
+        <div class="hv-calc-acts">
+          <button type="button" class="btn btn-ghost" id="hv-calc-hide">Hide the count</button>
+          <button type="button" class="btn btn-ghost" id="hv-calc-keep" hidden>Keep as a side line</button>
+        </div>
+        <p class="tx-err hv-calc-full" id="hv-calc-full" hidden></p>
+      </section>
+      <!-- The comment on the move on the board (hvComCard), over the engine card: only while that
+           move has one. A region named by its move, never a live one (the move is announced already). -->
+      <!-- The tactic on the move on the board (hvTacCard): above the comment card; in one column under the controls -->
+      <div class="hv-card hv-tac-card" id="hv-tac-card" role="region" hidden></div>
+      <div class="hv-card hv-com-card" id="hv-com-card" role="region" hidden></div>
+      <div class="hv-card hv-engine" id="hv-engine">
+        <div class="hv-eng-head">
+          <button class="hv-switch" id="hv-eng-toggle" type="button" role="switch" aria-checked="true" aria-keyshortcuts="L" title="Engine on or off (L) &#183; E hides the suggested moves &#183; B plays the best move">
+            <span class="hv-switch-track" aria-hidden="true"><span class="hv-switch-knob"></span></span>
+            <span class="hv-switch-text">Engine</span>
+          </button>
+          <div class="hv-eng-status" id="hv-eng-status" aria-live="polite"></div>
+          <button class="hv-icon-btn" id="hv-eng-arrow" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="hv-arrow-pop" aria-label="Engine arrows" title="Engine arrows: best (1), 2nd best (2), 3rd best (3) &#183; E hides the suggested moves &#183; B plays the best move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.19 5.24 L10.50 2.52 L13.50 2.52 L13.81 5.24 A7.0 7.0 0 0 1 15.50 5.94 L17.64 4.23 L19.77 6.36 L18.06 8.50 A7.0 7.0 0 0 1 18.76 10.19 L21.48 10.50 L21.48 13.50 L18.76 13.81 A7.0 7.0 0 0 1 18.06 15.50 L19.77 17.64 L17.64 19.77 L15.50 18.06 A7.0 7.0 0 0 1 13.81 18.76 L13.50 21.48 L10.50 21.48 L10.19 18.76 A7.0 7.0 0 0 1 8.50 18.06 L6.36 19.77 L4.23 17.64 L5.94 15.50 A7.0 7.0 0 0 1 5.24 13.81 L2.52 13.50 L2.52 10.50 L5.24 10.19 A7.0 7.0 0 0 1 5.94 8.50 L4.23 6.36 L6.36 4.23 L8.50 5.94 A7.0 7.0 0 0 1 10.19 5.24 Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.9"/></svg></button>
+        </div>
+        <!-- your repertoire's own moves from here, above Stockfish's (hvRenderBook) -->
+        <div class="hv-eng-book" id="hv-eng-book" hidden></div>
+        <div class="hv-eng-lines" id="hv-eng-lines"></div>
+        <!-- E hides the suggested moves (arrows and lines); the eval bar and
+             the depth keep going. Show is for touch. -->
+        <div class="hv-eng-hidden" id="hv-eng-hidden" hidden>
+          <span>Suggested moves hidden &#183; press <span class="kbd">E</span> to show</span>
+          <button class="btn-link hv-eng-show" id="hv-eng-show" type="button" aria-label="Show suggested moves" aria-keyshortcuts="E">Show</button>
+        </div>
+      </div>
+
+      <div class="hv-card hv-tabs" id="hv-tabs">
+        <!-- each tab's key (4-7) is in its title and aria-keyshortcuts (hvTabKey) -->
+        <div class="hv-tablist" role="tablist" aria-label="Analysis">
+          <button class="hv-tab" role="tab" type="button" id="hv-tab-moves" aria-controls="hv-pane-moves" aria-selected="true" aria-keyshortcuts="5" title="Moves (5)">Moves</button>
+          <button class="hv-tab" role="tab" type="button" id="hv-tab-review" aria-controls="hv-pane-review" aria-selected="false" tabindex="-1" aria-keyshortcuts="4" title="Review (4)"><span class="hv-tab-name" id="hv-tab-review-name">Review</span></button>
+          <button class="hv-tab" role="tab" type="button" id="hv-tab-explorer" aria-controls="hv-pane-explorer" aria-selected="false" tabindex="-1" aria-keyshortcuts="7" title="Explorer (7)">Explorer</button>
+          <button class="hv-tab hv-tab-gone" role="tab" type="button" id="hv-tab-similar" aria-controls="hv-pane-similar" aria-selected="false" tabindex="-1" aria-keyshortcuts="8" title="Similar openings (8)">Similar</button>
+          <button class="hv-tab" role="tab" type="button" id="hv-tab-notes" aria-controls="hv-pane-notes" aria-selected="false" tabindex="-1" aria-keyshortcuts="6" title="Arcade Review (6)">Arcade Review</button>
+        </div>
+        <div class="hv-pane hv-pane-moves active" role="tabpanel" id="hv-pane-moves" aria-labelledby="hv-tab-moves">
+          <div class="ol-movelist hv-movelist" id="hv-movelist"></div>
+        </div>
+        <div class="hv-pane hv-pane-review" role="tabpanel" id="hv-pane-review" aria-labelledby="hv-tab-review"></div>
+        <div class="hv-pane hv-pane-explorer" role="tabpanel" id="hv-pane-explorer" aria-labelledby="hv-tab-explorer"></div>
+        <!-- Similar openings (sm*): the lines in your repertoire this position resembles -->
+        <div class="hv-pane hv-pane-similar" role="tabpanel" id="hv-pane-similar" aria-labelledby="hv-tab-similar"></div>
+        <div class="hv-pane hv-pane-notes" role="tabpanel" id="hv-pane-notes" aria-labelledby="hv-tab-notes">
+          <div class="hv-notes-head"><label class="field-label" id="hv-note-label" for="hv-note">Arcade Review</label><button class="field-label hv-lr-tab" id="hv-lr-tab" type="button" aria-pressed="false" aria-controls="hv-lr-wrap" title="The Larry-Duet review of this game: paste it here, and every move in it takes the board there">Larry-Duet Review</button><button class="hv-fold" id="hv-fold-notes" type="button" aria-expanded="true" aria-controls="hv-note"><span class="hv-fold-chev" aria-hidden="true"></span></button></div>
+          <div class="text-input gn-ta hv-note" id="hv-note" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true" aria-labelledby="hv-note-label" data-placeholder="Your analysis: key moments, mistakes, plans, what to try next time."></div>
+          <div class="gn-status" id="hv-note-status" aria-live="polite"></div>
+          <!-- Larry's review (hvLr*): pasted once, then shown as text, every move in it a link (HV_MV_EDS) -->
+          <div class="hv-lr" id="hv-lr-wrap">
+            <div class="dz-state" id="dz-state" role="status" hidden></div>
+            <textarea class="text-input hv-lr-in" id="hv-lr-in" rows="7" spellcheck="false" aria-label="Larry-Duet review" placeholder="Paste the Larry-Duet review here. Every move in it becomes a link: click it and the board goes there."></textarea>
+            <div class="hv-lr-text" id="hv-lr" role="region" aria-label="Larry-Duet review" hidden></div>
+            <div class="hv-lr-acts">
+              <button type="button" class="btn-link" id="hv-lr-save" hidden>Save</button>
+              <button type="button" class="btn-link" id="hv-lr-cancel" hidden>Cancel</button>
+              <button type="button" class="btn-link" id="hv-lr-edit" hidden>Edit</button>
+              <button type="button" class="btn-link hv-lr-del" id="hv-lr-del" hidden>Remove</button>
+              <button type="button" class="btn-link" id="hv-lr-undo" title="Take Larry-Duet's review and marks off this game, on all your devices. What you added or changed stays." hidden>Undo</button>
+              <button type="button" class="btn-link" id="hv-lr-undo2" title="Take Larry-Duet's letters of theirs off this game, on all your devices. Its letters of yours stay, and what you added or changed stays." hidden>Undo theirs</button>
+              <button type="button" class="btn-link" id="hv-lr-undo3" title="Take Larry-Duet's tactics off this game, on all your devices. Its letters stay, and what you added or changed stays." hidden>Undo tactics</button>
+              <span class="gn-status hv-lr-msg" id="hv-lr-msg" aria-live="polite"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Under three columns (hvPlaceTabs, 2026-11-02) the side panels are two tabbed cards: the one
+           above is Game review (the header, then the review's results) | Moves | Notes, and this one
+           Engine | Explorer (the engine card and the Explorer's tab and pane move in). Unused in three columns. -->
+      <div class="hv-card hv-tabs hv-tabs2" id="hv-card2">
+        <div class="hv-tablist" role="tablist" aria-label="Engine and explorer" id="hv-tablist2">
+          <button class="hv-tab" role="tab" type="button" id="hv-tab-engine" aria-controls="hv-pane-engine" aria-selected="true" aria-keyshortcuts="E" title="Engine (E)">Engine</button>
+        </div>
+        <div class="hv-pane hv-pane-engine active" role="tabpanel" id="hv-pane-engine" aria-labelledby="hv-tab-engine"></div>
+      </div>
+      </div>
+    </div>
+  </section>
+

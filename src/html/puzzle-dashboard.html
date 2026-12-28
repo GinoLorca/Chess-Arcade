@@ -1,0 +1,101 @@
+  <!-- ============ GAME HISTORY: single-game review ============ -->
+  <!-- ============ PUZZLE DASHBOARD (2026-11-03) ============ -->
+  <!-- Overview | History | Saved: one head (the back pill, the title, the tabs) on this view and on Saved Puzzles' and
+       Puzzle History's (PUZZLE DASHBOARD in the script draws #pzd-body). The hidden doors are the #puzzle-dashboard and
+       #saved links' cards (DEEP_LINKS). -->
+  <section class="view" id="view-puzzle-dash">
+    <button class="back-link pzd-back" type="button" data-nav="hub">&larr; Play</button>
+    <div class="panel">
+      <div class="history-head pzd-head">
+        <div>
+          <div class="eyebrow">Puzzles</div>
+          <h1 class="title" style="font-size:26px;">Puzzle Dashboard</h1>
+          <div class="subtitle" id="pzd-subtitle">Your Lichess puzzle numbers, and the puzzles on this device.</div>
+        </div>
+        <div class="toggle-row pzd-tabs" role="group" aria-label="Puzzle Dashboard"><button type="button" class="toggle" data-tab="puzzle-dash" aria-pressed="false">Overview</button><button type="button" class="toggle" data-tab="puzzle-history" aria-pressed="false">History</button><button type="button" class="toggle" data-tab="saved" aria-pressed="false">Saved</button></div>
+      </div>
+      <div class="pzd-period">
+        <span class="pzd-days-l" id="pzd-days-l">Last</span>
+        <div class="gh-sub pzd-days" id="pzd-days" role="group" aria-labelledby="pzd-days-l"><button type="button" class="gh-sub-b" data-val="7" aria-pressed="false">7 days</button><button type="button" class="gh-sub-b" data-val="30" aria-pressed="false">30 days</button><button type="button" class="gh-sub-b" data-val="90" aria-pressed="false">90 days</button></div>
+        <span class="pzd-wait" id="pzd-wait" role="status"></span>
+      </div>
+    </div>
+    <div class="pzd-body" id="pzd-body"></div>
+    <button type="button" id="pzd-door-dash" hidden></button>
+    <button type="button" id="pzd-door-saved" hidden></button>
+  </section>
+
+  <!-- Saved Puzzles (the Puzzle Dashboard's Saved tab): the library of puzzles saved from the Puzzles drill,
+       in the user's own collections and filterable by Lichess's themes. -->
+  <section class="view" id="view-saved">
+    <button class="back-link pzd-back" type="button" data-nav="hub">&larr; Play</button>
+    <div class="panel">
+      <div class="history-head pzd-head">
+        <div>
+          <div class="eyebrow">Puzzles</div>
+          <h1 class="title" style="font-size:26px;">Puzzle Dashboard</h1>
+          <div class="subtitle" id="saved-subtitle">&#8212;</div>
+        </div>
+        <div class="toggle-row pzd-tabs" role="group" aria-label="Puzzle Dashboard"><button type="button" class="toggle" data-tab="puzzle-dash" aria-pressed="false">Overview</button><button type="button" class="toggle" data-tab="puzzle-history" aria-pressed="false">History</button><button type="button" class="toggle" data-tab="saved" aria-pressed="false">Saved</button></div>
+      </div>
+      <div class="btn-row pzd-saved-acts">
+        <button class="btn btn-primary" id="saved-play">Play these</button>
+        <button class="btn btn-ghost" id="saved-shuffle">Shuffle</button>
+      </div>
+      <div class="saved-sync" id="saved-warn" data-state="error" role="status" style="display:none;">
+        <span class="saved-sync-dot" aria-hidden="true"></span>
+        <span class="saved-sync-text" id="saved-warn-text"></span>
+      </div>
+      <div class="field">
+        <div class="field-label">Collections</div>
+        <div class="toggle-row saved-cols" id="saved-cols"></div>
+        <div class="saved-col-tools" id="saved-col-tools"></div>
+      </div>
+      <div class="saved-filters">
+        <select class="select-input" id="saved-theme-filter" aria-label="Filter by theme"><option value="">All themes</option></select>
+        <select class="select-input" id="saved-sort" aria-label="Sort">
+          <option value="new">Newest first</option>
+          <option value="old">Oldest first</option>
+          <option value="easy">Easiest first</option>
+          <option value="hard">Hardest first</option>
+          <option value="missed">Missed first</option>
+        </select>
+      </div>
+    </div>
+    <div class="saved-list" id="saved-list"></div>
+    <div class="history-empty" id="saved-empty" style="display:none;"></div>
+  </section>
+
+  <!-- ============ PUZZLE HISTORY (the Puzzle Dashboard's History tab) ============ -->
+  <!-- Every puzzle the Puzzles drill showed on this device (even ones left
+       before a move), plus the user's Lichess puzzle activity. -->
+  <section class="view" id="view-puzzle-history">
+    <button class="back-link pzd-back" id="ph-back" type="button" data-nav="setup-puzzle">&larr; Puzzles</button>
+    <div class="panel">
+      <div class="history-head pzd-head">
+        <div>
+          <div class="eyebrow">Puzzles</div>
+          <h1 class="title" style="font-size:26px;">Puzzle Dashboard</h1>
+          <div class="subtitle" id="ph-subtitle">&#8212;</div>
+        </div>
+        <div class="toggle-row pzd-tabs" role="group" aria-label="Puzzle Dashboard"><button type="button" class="toggle" data-tab="puzzle-dash" aria-pressed="false">Overview</button><button type="button" class="toggle" data-tab="puzzle-history" aria-pressed="false">History</button><button type="button" class="toggle" data-tab="saved" aria-pressed="false">Saved</button></div>
+      </div>
+      <div class="field-hint" id="ph-notice" role="status" hidden></div>
+      <div class="saved-sync" id="ph-warn" data-state="scope" role="status" style="display:none;">
+        <span class="saved-sync-dot" aria-hidden="true"></span>
+        <span class="saved-sync-text" id="ph-warn-text"></span>
+      </div>
+      <div class="toggle-row" id="ph-show-row" role="group" aria-label="Show">
+        <button class="toggle active" data-val="all">All</button>
+        <button class="toggle" data-val="open">Not finished</button>
+        <button class="toggle" data-val="missed">Missed</button>
+        <button class="toggle" data-val="solved">Solved</button>
+      </div>
+    </div>
+    <div class="saved-list" id="ph-list"></div>
+    <div class="history-footer">
+      <div class="history-empty" id="ph-empty" style="display:none;"></div>
+      <button class="btn btn-ghost" id="ph-more" style="display:none;">Show more</button>
+    </div>
+  </section>
+

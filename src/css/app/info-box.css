@@ -1,0 +1,220 @@
+  /* ---- Info box (ib*, 2026-11-25; the user: "all this fine print ... can we move this somewhere else?", "a box where you can
+     close it, and if you want some context onto something, you open up the box and hover over it"; their pick: one box) ----
+     What is said in the box instead of on the card: .ct-src and .ps-src lines (gaSrc), Openings' .gho-gap-sub (but the two lists', .gho-gap-col), .info-only (a whole element) and .info-part
+     (some of a paragraph's words: the box shows the paragraph); .info-stay keeps a .ct-src on its card (one with a button in it has
+     to have it). They keep their place for a screen reader, and on paper, where they print under the numbers as before. */
+  @media screen{
+    :is(#ga, #ct, #tt, #gz, #ghp, #gho, #view-play-history, #view-puzzle-dash) .ct-src:not(.info-stay), #gho :not(.gho-gap-col) > .gho-gap-sub:not(.info-stay), .ps-src, .info-only, .info-part{
+      position:absolute !important; width:1px !important; height:1px !important; min-height:0 !important; margin:-1px !important; padding:0 !important; border:0 !important;
+      contain:strict !important; clip-path:inset(50%) !important; white-space:nowrap !important;
+    }
+    @supports not (contain:strict){ :is(.ct-src, #gho :not(.gho-gap-col) > .gho-gap-sub, .ps-src, .info-only, .info-part):not(.info-stay){ overflow:hidden !important; } }
+  }
+  /* the icon: beside the gear. Its hit area is 44px, as the gear's */
+  .ib-fab{ position:fixed; top:16px; right:68px; z-index:40; width:40px; height:40px; padding:0; border-radius:50%; background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow); color:var(--ink-soft);
+    cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .ib-fab[hidden], .ib-rvw[hidden], .ib[hidden]{ display:none; }
+  .ib-fab::before{ content:""; position:absolute; inset:-3px; border-radius:inherit; }
+  .ib-fab svg{ width:20px; height:20px; display:block; pointer-events:none; }
+  .ib-fab:hover{ color:var(--brass-text); border-color:var(--brass-soft); }
+  .ib-fab:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  .ib-fab[aria-expanded="true"]{ background:var(--ink); color:var(--surface); border-color:var(--ink); }
+  :root[data-skin="bauhaus"] .ib-fab{ border-radius:0; border-width:2px; }
+  body.tx-marking-phone :is(.ib-fab, .ib-rvw, .ib, .ib-tab){ display:none !important; }
+  @media (min-width:768px) and (max-width:899.98px), (min-width:1260px) and (max-width:1363.98px){ .ib-fab:not(.in-rv){ top:66px; right:16px; } }      /* the logo's rook, or the page, is to the gear's left: under it */
+  @media (min-width:900px) and (max-width:1259.98px){ .ib-fab:not(.in-rv){ top:14px; width:36px; height:36px; } .ib-fab:not(.in-rv)::before{ inset:-5px; } }      /* (the rook is under it too: a little smaller, over it) */
+  @media (max-width:1259.98px){
+    /* the page runs under the corner buttons: gone while you scroll down, back when you scroll up */
+    .ib-fab{ transition:opacity .16s ease, visibility .16s; }
+    .ib-fab.is-away:not(:focus-visible){ opacity:0; visibility:hidden; pointer-events:none; }
+  }
+  html.rl-history .ib-fab{ transition:opacity .16s ease, visibility .16s; }
+  html.rl-history .ib-fab.is-away:not(:focus-visible){ opacity:0; visibility:hidden; pointer-events:none; }
+  html.rl-history .ib-fab{ top:6px; right:calc(max(0px, (100vw - 880px) / 2) + 6px); }      /* Repertoire Lab's player page: on the corner of its first card */
+  @media (min-width:960px){ html.rl-history .ib-fab.is-wide{ right:calc(max(0px, (100vw - 1180px) / 2) + 6px); } }
+  /* the review from 900px: on the line of the way back, at the board's right edge (a line of no height: the board stays where it was) */
+  .ib-rvw{ display:none; }
+  @media (min-width:900px){
+    #ib-fab.in-rv{ display:none; }          /* (a class, not :has: a rule on the root with :has made a press in a long list 2 to 3 times slower) */
+    .ib-rvw:not([hidden]){ display:block; position:relative; flex:0 0 auto; align-self:flex-end; width:30px; height:0; margin:-6px 0 0; }
+    .ib-rvw .ib-fab{ position:absolute; top:auto; right:0; bottom:-1px; width:28px; height:28px; z-index:auto; }
+    .ib-rvw .ib-fab::before{ inset:-9px; }
+    .ib-rvw .ib-fab svg{ width:15px; height:15px; }
+    html.rl-embed:not(.rl-chrome):not(.rl-history) .ib-rvw:not([hidden]){ height:28px; margin:0; }      /* Repertoire Lab's bars on show: no way back above the board, so the line takes its place */
+    html.rl-embed:not(.rl-chrome):not(.rl-history) .ib-rvw .ib-fab{ bottom:0; }
+  }
+  @media (max-width:899.98px){
+    html.rl-embed:not(.rl-chrome):not(.rl-history) #ib-fab.in-rv{ display:none; }
+    html.rl-embed:not(.rl-chrome):not(.rl-history) .ib-rvw:not([hidden]){ display:block; order:1; position:relative; flex:0 0 auto; align-self:flex-end; width:40px; height:40px; margin:4px 52px 0 0; }
+    html.rl-embed:not(.rl-chrome):not(.rl-history) .ib-rvw .ib-fab{ position:absolute; top:0; right:0; }
+  }
+  @media (min-width:1440px) and (min-height:561px){
+    .hv-boardcol > .ib-rvw:not([hidden]){ grid-row:1; justify-self:end; align-self:center; margin:0; }
+    .ib-rvw .ib-fab{ bottom:-14px; }
+  }
+  /* what is being explained: a ring on its card's own edge, never through its words */
+  .ib-on{ outline:2px solid color-mix(in srgb, var(--brass-text) 80%, var(--ink)) !important; outline-offset:-2px !important; }
+  .ib-on.ib-on-out{ outline-offset:6px !important; border-radius:4px; }
+#gho-lev.ib-on.ib-on-out{ outline-offset:2px !important; }      /* (6px under "Where your games end up": the ring clear of it) */
+  /* the box: as tall as its words (--ib-fit, measured when it opens and when the card it explains changes), up to --ib-cap: 70% of
+     the window, 85% on a phone (2026-11-26, the user: "I need to be able to see the entire text instead of a tiny area"); --ib-h
+     is its height before the first measure */
+  :root{ --ib-h:min(136px, 34vh); --ib-h:min(136px, 34dvh); --ib-cap:70vh; }
+  @media (max-width:1024px){ :root{ --ib-h:min(168px, 34vh); --ib-h:min(168px, 34dvh); } }
+  @media (max-width:700px){ :root{ --ib-h:min(206px, 34vh); --ib-h:min(206px, 34dvh); --ib-cap:85vh; } }
+  @supports (height:1dvh){ :root{ --ib-cap:70dvh; } @media (max-width:700px){ :root{ --ib-cap:85dvh; } } }
+  .ib{ box-sizing:border-box; z-index:28; display:grid; grid-template-columns:minmax(170px, 250px) minmax(0, 1fr) 44px; gap:0 22px; align-items:start; background:var(--surface); color:var(--ink);
+    border:1px solid color-mix(in srgb, var(--line), var(--ink) 25%); padding:12px 6px 10px 18px; overflow:hidden; text-align:left; }
+  .ib.is-strip{ position:fixed; left:50%; bottom:var(--ib-lift, 0px); transform:translateX(-50%); width:min(1140px, 100vw); height:min(var(--ib-cap), var(--ib-fit, calc(var(--ib-h) + env(safe-area-inset-bottom)))); padding-bottom:calc(10px + env(safe-area-inset-bottom));
+    border-radius:12px 12px 0 0; border-bottom:0; box-shadow:0 -6px 22px rgba(0,0,0,.16); transition:opacity .14s ease, visibility .14s; }
+  html.rl-history .ib.is-strip{ bottom:calc(var(--ib-lift, 0px) + 6px); width:min(1140px, 100vw - 8px); height:min(var(--ib-cap), var(--ib-fit, var(--ib-h))); padding-bottom:10px; border-radius:12px; border-bottom:1px solid color-mix(in srgb, var(--line), var(--ink) 25%); box-shadow:0 2px 22px rgba(0,0,0,.28); }
+  .ib.is-strip::before{ content:""; position:absolute; left:0; right:0; top:0; height:3px; background:var(--brass); }
+  .ib.is-off{ opacity:0; visibility:hidden; }
+  .ib.is-strip.is-slim{ height:calc(48px + env(safe-area-inset-bottom)); padding-top:3px; padding-bottom:env(safe-area-inset-bottom); }
+  .ib.is-strip.is-slim .ib-m, .ib.is-strip.is-slim .ib-k{ display:none; }
+  .ib.is-strip.is-slim .ib-t{ padding-top:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ib.is-strip.is-slim .ib-close{ margin:0; }
+  :root[data-skin="bauhaus"] .ib{ border-radius:0; border-width:2px; }
+  .ib-k{ margin:0 0 3px; font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; line-height:1.35; color:var(--ink-soft); }
+  .ib-t{ margin:0; font-family:inherit; font-size:15px; font-weight:800; line-height:1.3; letter-spacing:0; text-transform:none; color:var(--ink); overflow-wrap:anywhere; }
+  .ib-hd{ min-width:0; max-height:100%; overflow:hidden; }
+  .ib-m{ min-width:0; height:100%; max-height:100%; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; padding-right:6px; box-sizing:border-box; }
+  .ib:not(.is-over) .ib-m{ overscroll-behavior:auto; }      /* (words that fit: the wheel or a finger over them scrolls the page, as anywhere else) */
+  .ib-m:focus-visible, .ib-close:focus-visible{ outline:2px solid var(--focus); outline-offset:-2px; border-radius:6px; }
+  .ib-m p{ margin:0 0 3px; max-width:96ch; font-size:14px; line-height:1.42; color:var(--ink); }
+  .ib-m p.is-1:not(:first-child), .ib-m .ib-src:not(:first-child){ margin-top:8px; }          /* another paragraph */
+  .ib-m b{ font-weight:700; }
+  .ib-m p:last-child{ margin-bottom:0; }
+  .ib-m.is-more{ -webkit-mask-image:linear-gradient(#000 calc(100% - 20px), rgba(0,0,0,.12)); mask-image:linear-gradient(#000 calc(100% - 20px), rgba(0,0,0,.12)); }      /* there is more below */
+  .ib-m .ib-more, .ib-m .ib-src{ font-size:13px; line-height:1.4; color:color-mix(in srgb, var(--ink-soft) 70%, var(--ink)); }
+  .ib-close{ width:44px; height:44px; margin:-6px 0 0; padding:0; border:0; background:none; color:var(--ink-soft); font-size:22px; line-height:1; cursor:pointer; border-radius:8px; }
+  .ib-close:hover{ color:var(--ink); background:var(--surface-2); }
+  .ib.is-in .ib-m, .ib.is-in .ib-hd{ animation:ibIn .18s ease both; }
+  @keyframes ibIn{ from{ opacity:.25; } to{ opacity:1; } }
+  @media (max-width:700px){
+    .ib.is-strip{ grid-template-columns:minmax(0,1fr) 44px; grid-template-rows:auto minmax(0,1fr); padding:9px 4px calc(8px + env(safe-area-inset-bottom)) 16px; gap:0 8px; }
+    .ib.is-strip .ib-hd{ grid-column:1; grid-row:1; max-height:none; padding-bottom:3px; }
+    .ib.is-strip .ib-m{ grid-column:1 / -1; grid-row:2; padding-right:12px; }
+    .ib.is-strip .ib-close{ grid-column:2; grid-row:1; margin:-5px 0 -8px; }
+  }
+  /* the review beside the board: under the left column on a Mac, else at the foot of the side column */
+  .ib.is-col{ position:fixed; height:var(--ib-fit, 150px); box-shadow:var(--shadow); }          /* (its max-height: the room under the column, set where it is placed) */
+  .ib.is-flow{ position:relative; flex:0 0 auto; height:var(--ib-fit, 150px); box-shadow:var(--shadow); }          /* (its max-height: half its column) */
+  .ib.is-col, .ib.is-flow{ grid-template-columns:minmax(0,1fr) 40px; grid-template-rows:auto minmax(0,1fr); gap:0; padding:8px 4px 5px 14px; border-radius:10px; }
+  :root[data-skin="bauhaus"] :is(.ib.is-col, .ib.is-flow){ border-radius:0; }
+  .ib:is(.is-col, .is-flow) .ib-m{ grid-column:1 / -1; grid-row:2; padding-right:8px; margin-top:2px; }
+  .ib:is(.is-col, .is-flow) .ib-close{ grid-column:2; grid-row:1; width:40px; height:40px; margin:-8px 0 -10px; position:relative; }
+  .ib:is(.is-col, .is-flow) .ib-close::before{ content:""; position:absolute; inset:-2px; }
+  .ib:is(.is-col, .is-flow) .ib-k{ display:none; }
+  .ib:is(.is-col, .is-flow) .ib-t{ font-size:13.5px; }
+  .ib:is(.is-col, .is-flow) .ib-m p{ font-size:12px; line-height:1.38; margin-bottom:3px; }
+  .ib:is(.is-col, .is-flow) .ib-m :is(.ib-more, .ib-src){ font-size:12px; }
+  /* room to scroll the page's last numbers, and the corner pills, past the strip: as tall as the strip is (--ib-room, set while it is open) */
+  @property --ib-room{ syntax:'*'; inherits:false; }      /* (not inherited, and set on the views that read it, never on <html>: a new height restyles those few and not the page's thousands of elements) */
+  @property --ib-keep{ syntax:'*'; inherits:false; }
+  :is(#view-history, #view-puzzle-dash, #view-play-history).ib-kept::after{ content:""; display:block; flex:0 0 auto; --ib-keep:inherit; height:var(--ib-keep, 0px); }      /* (put away at the page's foot: its room stays while it is in sight, and goes as the page is scrolled up) */
+  html.ib-strip{ scroll-padding-bottom:calc(var(--ib-h) + 14px); }      /* (before its first measure; then the strip's height + 14px, written on <html> as this plain property: see room()) */
+  html.ib-strip :is(#view-history, #view-puzzle-dash, .wrap.play-mode #view-play-history).active{ padding-bottom:calc(var(--ib-room, calc(var(--ib-h) + env(safe-area-inset-bottom))) + 14px); }
+  html.ib-strip.rl-history #view-history.active{ padding-bottom:0; }
+  html.ib-strip.rl-history #view-history.active::after{ content:""; display:block; flex:0 0 auto; --ib-room:inherit; height:calc(var(--ib-room, var(--ib-h)) + 20px); }      /* (a box of its own, not padding: Repertoire Lab's frame follows the view's content height) */
+  html.ib-strip :is(.friends-widget, #rl-menu){ bottom:calc(var(--ib-now, 0px) + 16px); }
+  html.ib-strip .spotify-widget:not([style*="top"]){ bottom:calc(var(--ib-now, 0px) + 16px); }
+  /* where the page runs under them they step aside meanwhile (as they do for the review in one column) */
+  @media (max-width:1259.98px){ html.ib-strip #friends-widget{ visibility:hidden; } }
+  @media (max-width:767.98px){ html.ib-strip #lichess-activity-widget{ visibility:hidden; } }
+  :is(#lichess-activity-widget, #friends-widget, #spotify-widget).ib-aside{ visibility:hidden; }      /* a chip the open box would meet (the Lichess activity chip, one moved by hand): aside meanwhile */
+  /* ---- From the side (2026-11-26, the user: "can we have it sliding from the side? ... You click it, and then it opens up on the side ...
+     all the way from the top to the bottom of the page", the Sign Up drawer of 8wavesmusic.com; Settings, Info box: From the bottom | From
+     the side). A drawer from the left, top to bottom (in Repertoire Lab's frame: of what of it is on screen, --ib-top / --ib-bot), as wide
+     as --ib-sw (min(34rem, 44vw), less where the page needs its 780px; set where it is placed); the vertical tab on its edge opens and
+     closes it. No scrim: the box explains what you point at, so the page stays readable and pointable, moved right beside the drawer
+     (#wrap's margin, --ib-px). Never on a phone, nor in the review (its own box beside the board) ---- */
+  .ib-tab{ position:fixed; left:0; top:var(--ib-tt, 50%); z-index:42; box-sizing:border-box; width:32px; min-height:124px; margin:0; padding:12px 0 14px; display:flex; flex-direction:column; align-items:center; gap:10px;
+    background:var(--surface); color:var(--ink); border:1px solid color-mix(in srgb, var(--line), var(--ink) 25%); border-left:0; border-radius:0 10px 10px 0; box-shadow:var(--shadow); cursor:pointer;
+    font:800 11px/1 "JetBrains Mono", monospace; letter-spacing:.16em; text-transform:uppercase; transform:translate(0, -50%);
+    transition:transform .72s cubic-bezier(0.14, 0.9, 0.22, 1), background-color .2s ease, color .2s ease, border-color .2s ease, opacity .14s ease; }
+  .ib-tab[hidden]{ display:none; }
+  .ib-tab::before{ content:""; position:absolute; inset:-4px -12px -4px 0; }      /* (44px and more to a finger) */
+  .ib-tab-ic{ position:relative; display:block; width:18px; height:18px; flex:0 0 auto; }
+  .ib-tab-ic svg{ position:absolute; inset:0; width:18px; height:18px; display:block; pointer-events:none; transition:opacity .2s ease, transform .3s ease; }
+  .ib-tab-ic svg + svg{ opacity:0; transform:rotate(-90deg); }
+  .ib-tab[aria-expanded="true"] .ib-tab-ic svg:first-child{ opacity:0; transform:rotate(90deg); }
+  .ib-tab[aria-expanded="true"] .ib-tab-ic svg + svg{ opacity:1; transform:none; }
+  .ib-tab-w{ writing-mode:vertical-rl; pointer-events:none; }
+  @media (hover:hover){ .ib-tab:hover{ color:var(--brass-text); border-color:var(--brass-soft); transform:translate(.22rem, -50%); } }
+  .ib-tab[aria-expanded="true"]{ background:var(--ink); color:var(--surface); border-color:var(--ink); transform:translate(var(--ib-sw, 0px), -50%); }
+  @media (hover:hover){ .ib-tab[aria-expanded="true"]:hover{ transform:translate(calc(var(--ib-sw, 0px) + .22rem), -50%); } }
+  .ib-tab:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  :root[data-skin="bauhaus"] .ib-tab{ border-radius:0; border-width:2px; border-left:0; }
+  .ib.is-side{ position:fixed; left:0; top:0; bottom:0; width:var(--ib-sw, 34rem); max-width:calc(100vw - 32px); height:auto; z-index:41;
+    display:flex; flex-direction:column; gap:0; padding:calc(var(--ib-top, 0px) + 22px) 20px calc(var(--ib-bot, 0px) + 18px) 26px; border:0; border-right:1px solid color-mix(in srgb, var(--line), var(--ink) 25%); border-radius:0;
+    box-shadow:4px 0 26px rgba(0,0,0,.22); transform:translateX(calc(-100% - 48px)); visibility:hidden;
+    transition:transform .72s cubic-bezier(0.14, 0.9, 0.22, 1), visibility 0s linear .72s; }
+  .ib.is-side.is-open{ transform:none; visibility:visible; transition:transform .72s cubic-bezier(0.14, 0.9, 0.22, 1), visibility 0s; }
+  :is(.ib.is-side, .ib-tab).is-still{ transition:none !important; }
+  .ib.is-side :is(.ib-hd, .ib-m, .ib-key){ transition:opacity .14s ease; }
+  .ib.is-side.is-scr :is(.ib-hd, .ib-m, .ib-key){ opacity:0; animation:none; transition:none; }          /* (Repertoire Lab's page scrolling: gone at once (ibIn's fill held them), placed again once it rests, where ibIn brings them in again) */
+  .ib-tab.is-scr{ opacity:0; pointer-events:none; transition-property:transform, background-color, color, border-color; }
+  .ib.is-side:not(.is-over){ touch-action:none; }          /* (words that fit: a finger on the drawer moves nothing behind it) */
+  .ib.is-side::before{ content:""; position:absolute; top:0; bottom:0; right:0; width:3px; background:var(--brass); }
+  .ib.is-side .ib-close{ display:none; }          /* (the tab closes it: its icon is an X while it is open) */
+  .ib.is-side .ib-hd{ flex:0 0 auto; max-height:none; overflow:visible; padding-right:10px; }
+  .ib.is-side .ib-k{ font-size:11px; margin-bottom:7px; }
+  .ib.is-side .ib-t{ font-size:21px; line-height:1.25; }
+  .ib.is-side .ib-m{ flex:1 1 auto; height:auto; min-height:0; max-height:none; margin-top:16px; padding-right:14px; }
+  .ib.is-side .ib-m p{ font-size:15px; line-height:1.5; margin-bottom:5px; max-width:none; }
+  .ib.is-side .ib-m p.is-1:not(:first-child), .ib.is-side .ib-m .ib-src:not(:first-child){ margin-top:12px; }
+  .ib.is-side .ib-m :is(.ib-more, .ib-src){ font-size:14px; line-height:1.5; }
+  /* the foot: a structure page's color key (2026-12-06), pinned under the words whatever they explain; the words scroll above it */
+  .ib .ib-key[hidden]{ display:none !important; }          /* (gone means gone in every mode: the strip's rules below set a display of their own) */
+  .ib-key{ min-width:0; margin-top:8px; padding-top:7px; border-top:1px solid var(--line); }
+  .ib-key-k{ margin:0 0 3px; font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; line-height:1.35; color:var(--ink-soft); }
+  .ib-key-b p{ margin:0 0 2px; max-width:110ch; font-size:12.5px; line-height:1.4; color:color-mix(in srgb, var(--ink-soft) 70%, var(--ink)); }
+  .ib-key-b p:last-child{ margin-bottom:0; }
+  .ib-key-b b{ font-weight:700; color:var(--ink); }
+  .ib-key-row{ display:flex; flex-wrap:wrap; gap:2px 12px; }
+  .ib-key-b .ib-key-row{ margin:3px 0 4px; color:var(--ink); }
+  .ib-key-row span{ display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+  .ib-key-row i{ width:11px; height:11px; border-radius:2px; background:var(--rc); box-shadow:0 0 0 1px var(--line); }
+  .ib.is-strip.has-key{ grid-template-rows:minmax(0,1fr) auto; }
+  .ib.is-strip.has-key .ib-key{ grid-column:1 / -1; grid-row:2; display:grid; grid-template-columns:subgrid; max-height:calc(var(--ib-cap) * .5); overflow:auto; overscroll-behavior:contain; }          /* (the word "Color key" under the heading, the key under the words; on a short strip it scrolls in half the box, the words keep the rest) */
+  .ib.is-strip .ib-key-k{ grid-column:1; }
+  .ib.is-strip .ib-key-b{ grid-column:2; min-width:0; }
+  .ib.is-strip.is-slim .ib-key{ display:none; }
+  .ib:is(.is-col, .is-flow).has-key{ grid-template-rows:auto minmax(0,1fr) auto; }
+  .ib:is(.is-col, .is-flow) .ib-key{ grid-column:1 / -1; grid-row:3; margin-right:8px; }
+  .ib:is(.is-col, .is-flow) .ib-key-b p{ font-size:11.5px; }
+  .ib.is-side .ib-key{ flex:0 1 auto; min-height:0; max-height:50%; overflow:auto; overscroll-behavior:contain; touch-action:pan-y; margin-top:14px; padding-top:12px; padding-right:14px; }          /* (a short drawer: it scrolls in half, the words keep the rest) */
+  .ib-key:focus-visible{ outline:2px solid var(--focus); outline-offset:-2px; border-radius:6px; }
+  .ib.is-side .ib-key-k{ font-size:11px; margin-bottom:6px; }
+  .ib.is-side .ib-key-b p{ font-size:13.5px; line-height:1.5; max-width:none; }
+  .ib.is-in .ib-key{ animation:ibIn .18s ease both; }
+  @media (max-width:700px){
+    .ib.is-strip.has-key{ grid-template-rows:auto minmax(0,1fr) auto; }
+    .ib.is-strip.has-key .ib-key{ grid-row:3; display:block; margin-right:12px; }
+  }
+  /* the page beside it: #wrap moved right by --ib-px (registered, not inherited: a new width restyles #wrap alone), centered in what is
+     left and as narrow as that, never in a play view (the review keeps its own box); the rows that need more room take the narrower
+     windows' shapes there (ib-n1: of 960-1179px windows, ib-n2: a phone's) */
+  @property --ib-px{ syntax:'<length>'; inherits:false; initial-value:0px; }
+  #wrap.ib-push:not(.play-mode){ margin-left:var(--ib-px); min-width:0; }
+  #wrap.ib-push.ib-n1:not(.play-mode) .ga-r4{ grid-template-columns:104px minmax(40px,1fr) 76px 92px 36px; gap:4px 8px; }
+  #wrap.ib-push.ib-n2:not(.play-mode) .ga-r4{ grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"l s" "b b" "n x"; row-gap:2px; padding:4px 0; }
+  #wrap.ib-push.ib-n2:not(.play-mode) .ga-body{ grid-template-columns:minmax(0,1fr); }          /* (Analytics in one column, as in a window under 960px: two of 380px broke "5 s" across lines, 2026-11-26) */
+  #wrap.ib-push.ib-n2:not(.play-mode) .ga-r4l{ grid-area:l; }
+  #wrap.ib-push.ib-n2:not(.play-mode) .ga-r4s{ grid-area:s; }
+  #wrap.ib-push.ib-n2:not(.play-mode) .ga-r4b{ grid-area:b; }
+  #wrap.ib-push.ib-n2:not(.play-mode) .ga-r4n{ grid-area:n; text-align:left; }
+  #wrap.ib-push.ib-n2:not(.play-mode) .ga-r4x{ grid-area:x; }
+  @media (prefers-reduced-motion:reduce){ .ib, .ib-fab, .ib-tab, .home-fab{ transition:none !important; } .ib.is-in .ib-m, .ib.is-in .ib-hd, .ib.is-in .ib-key{ animation:none; } }
+  @media print{
+    .ib, .ib-fab, .ib-rvw, .ib-tab{ display:none !important; }
+    #wrap.ib-push:not(.play-mode){ margin-left:0; }
+    #wrap, .home-fab{ translate:none !important; }
+    html.ib-strip :is(#view-history, #view-puzzle-dash, .wrap.play-mode #view-play-history).active{ padding-bottom:0; }
+    html.ib-strip.rl-history #view-history.active::after{ display:none; }
+    :is(#view-history, #view-puzzle-dash, #view-play-history).ib-kept::after{ display:none; }
+    .ib-on{ outline:none !important; }
+  }
+
+

@@ -1,0 +1,175 @@
+  /* Puzzle metadata + "whose turn" cards -- lichess.org's own puzzle page
+     layout, rebuilt on this app's own tokens so it themes with every skin
+     instead of importing lichess's fixed blue palette. */
+  .pz-meta-card{
+    display:flex; flex-direction:column; gap:10px;
+    background:var(--surface); border:1px solid var(--line); border-radius:10px;
+    padding:12px 14px; box-shadow:var(--shadow);
+  }
+  .pz-meta-row{ display:flex; align-items:flex-start; gap:10px; }
+  .pz-meta-icon{ font-size:18px; line-height:1; margin-top:2px; }
+  .pz-meta-text{ min-width:0; }
+  .pz-meta-title{ font-family:"Big Shoulders Display",sans-serif; font-weight:700; font-size:16px; text-transform:uppercase; letter-spacing:.02em; color:var(--ink); }
+  .pz-meta-sub{ font-size:12.5px; color:var(--ink-soft); font-family:"JetBrains Mono",monospace; }
+  .pz-meta-players{ font-size:12.5px; color:var(--ink); margin-top:2px; line-height:1.5; }
+  /* Lichess-style rating badge -- a small label over one big bold number,
+     the same "the number IS the UI" treatment lichess.org's own puzzle
+     page uses, rather than folding it into the smaller icon+label rows
+     the rest of this file's meta cards use. Sized about 35-40% larger
+     than .pz-meta-card across the board (padding, radius, font) per the
+     user's own ask, not just the number -- so it reads as a genuinely
+     bigger, more prominent card, not just a bigger digit in a small box.
+     Lives outside .side-panel (see the has-side grid override below) so
+     it can sit on the LEFT of the board while the existing side panel
+     stays on the right, unlike .has-side-left which would have moved
+     everything over instead of just this one badge. */
+  .pz-rating-badge{
+    background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    padding:17px 19px; box-shadow:var(--shadow); text-align:center;
+  }
+  .pz-rating-label{
+    font-size:13.5px; text-transform:uppercase; letter-spacing:.05em;
+    color:var(--ink-soft); font-family:"JetBrains Mono",monospace; margin-bottom:8px;
+  }
+  .pz-rating-value{
+    font-family:"Big Shoulders Display",sans-serif; font-weight:700;
+    font-size:48px; line-height:1; color:var(--brass-text);
+  }
+  /* The glance card (narrow layouts): side to move and rating in one card
+     right above the board, with the puzzle's line under them, so both read
+     at eye level. The king sits on a board-light tile, as in Rush's card. */
+  .pz-glance{
+    display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); align-items:center; column-gap:10px;
+    background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    padding:10px 14px 8px; box-shadow:var(--shadow);
+  }
+  .pz-glance .pz-rating-badge{ background:none; border:0; box-shadow:none; padding:0; border-left:1px solid var(--line); border-radius:0; }
+  .pz-glance .pz-rating-label{ font-size:11px; margin-bottom:4px; }
+  .pz-glance .pz-rating-value{ font-size:36px; }
+  .pz-side-badge{ display:flex; align-items:center; justify-content:center; gap:10px; min-width:0; }
+  .pz-side-text{ display:flex; flex-direction:column; align-items:flex-start; min-width:0; }
+  #view-play-puzzle .pz-glance .rush-turn-king{ width:42px; height:42px; flex:0 0 auto; border-radius:8px; }
+  #view-play-puzzle .pz-glance .rush-turn-side{ font-size:30px; }
+  #view-play-puzzle .pz-glance .rush-turn-label{ font-size:11px; }
+  .pz-glance-round{
+    grid-column:1 / -1; margin-top:7px; padding-top:6px; border-top:1px solid var(--line);
+    font-size:11px; color:var(--ink-soft); text-align:center;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .pz-glance-round:empty{ display:none; }
+  #view-play-puzzle{ padding-top:var(--pz-centre, 0px); }   /* pzCentreBoard */
+  /* The board's size answers to the screen's height as well as its width
+     (as Rush and the arcade drills do), so it fits whole and can sit in the
+     middle instead of running off the bottom of a short screen. Each
+     allowance is what stacks above and below the board in that layout:
+     the glance card, hint line, frame and back link one column wide (and
+     from 1180px, see that band below); the HUD alone from 1330px, where the
+     cards move beside it (and the width budget gives up the card column
+     too, as Rush's does). */
+  #view-play-puzzle{
+    --sq: clamp(30px, min(calc((100vh - 300px) / 8), calc((100vw - 100px) / 8)), 85px);
+    --sq: clamp(30px, min(calc((100dvh - 300px) / 8), calc((100vw - 100px) / 8)), 85px);
+  }
+  @media (min-width:1330px){
+    #view-play-puzzle{
+      --sq: clamp(30px, min(calc((100vh - 180px) / 8), calc((100vw - 672px) / 8)), 85px);
+      --sq: clamp(30px, min(calc((100dvh - 180px) / 8), calc((100vw - 672px) / 8)), 85px);
+    }
+  }
+  .pz-side-badge.over{ opacity:.45; }
+  .pz-side-badge.flip{ animation:rushTurnPop .38s ease-out; }
+  @media (prefers-reduced-motion:reduce){ .pz-side-badge.flip{ animation:none; } }
+  /* Phones and narrow windows: the glance card is the one side indicator,
+     so the HUD bar above it (the same side and the same puzzle line) and
+     the turn card under the board step aside. The card clears the corner
+     buttons; --pz-centre (pzCentreBoard) adds what room it takes above it
+     to put the board in the middle of the screen. */
+  @media (max-width:1179.98px){
+    #view-play-puzzle > .hud{ display:none; }
+    #view-play-puzzle .pz-turn-card{ display:none; }
+    /* Clear the home button only where the page's gutter doesn't already
+       (every phone, iPad portrait): 50px or nothing. */
+    .wrap.play-mode #view-play-puzzle .pz-glance{ margin-top:clamp(0px, calc((44px - var(--fab-gutter)) * 100), 50px); }
+    /* The hint line moves under the board, so the card sits right on it. */
+    #view-play-puzzle > .anno-hint{ order:1; }
+    #view-play-puzzle > .back-link, #view-play-puzzle > .side-panel{ order:2; }
+  }
+  /* The smallest phones (320-374px): a little more room for the side's name. */
+  @media (max-width:374px){
+    #view-play-puzzle .pz-glance{ grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); column-gap:8px; }
+    #view-play-puzzle .pz-glance .pz-side-badge{ gap:8px; }
+    #view-play-puzzle .pz-glance .rush-turn-king{ width:34px; height:34px; }
+    #view-play-puzzle .pz-glance .rush-turn-side{ font-size:26px; }
+    #view-play-puzzle .pz-glance .pz-rating-value{ font-size:32px; }
+  }
+  /* Phones on their side: too short for card over board, so the card stands
+     beside the board, at the same eye level, and the board fits the height. */
+  @media (max-width:1179.98px) and (orientation:landscape) and (max-height:540px){
+    #view-play-puzzle.active{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); column-gap:16px; align-items:center; }
+    #view-play-puzzle > *{ grid-column:1 / -1; }
+    .wrap.play-mode #view-play-puzzle > .pz-glance{ grid-column:1; grid-row:1; margin-top:0; grid-template-columns:1fr; row-gap:8px; justify-self:end; width:min(100%, 180px); padding:10px; }
+    #view-play-puzzle .pz-glance .pz-side-badge{ flex-direction:column; gap:6px; }
+    #view-play-puzzle .pz-glance .pz-side-text{ align-items:center; }
+    #view-play-puzzle .pz-glance .rush-turn-king{ width:36px; height:36px; }
+    #view-play-puzzle .pz-glance .rush-turn-side{ font-size:24px; }
+    #view-play-puzzle .pz-glance .pz-rating-value{ font-size:30px; }
+    #view-play-puzzle .pz-glance-round{ display:none; }
+    #view-play-puzzle .pz-glance .pz-rating-badge{ border-left:0; border-top:1px solid var(--line); padding-top:8px; }
+    #view-play-puzzle > .board-frame{ grid-column:2; grid-row:1; }
+    #view-play-puzzle{
+      --sq: clamp(30px, min(calc((100vh - 90px) / 8), calc((100vw - 330px) / 8)), 85px);
+      --sq: clamp(30px, min(calc((100dvh - 90px) / 8), calc((100vw - 330px) / 8)), 85px);
+    }
+  }
+  /* 1180-1330px (iPad landscape, small laptops): the side panel sits beside
+     the board, so its turn card stays; the glance card heads the board's
+     column with the puzzle line, standing in for the HUD, and starts right of
+     the home button. The hint and back link go under the board. */
+  @media (min-width:1180px) and (max-width:1329.98px){
+    #view-play-puzzle > .hud{ display:none; }
+    #view-play-puzzle > .anno-hint{ order:1; }
+    #view-play-puzzle > .back-link{ order:2; }
+    #view-play-puzzle .pz-glance{ margin-inline:max(0px, calc(44px - var(--fab-gutter))); }
+    #view-play-puzzle{
+      --sq: clamp(30px, min(calc((100vh - 290px) / 8), calc((100vw - 100px) / 8)), 85px);
+      --sq: clamp(30px, min(calc((100dvh - 290px) / 8), calc((100vw - 100px) / 8)), 85px);
+    }
+  }
+  /* From 1330px the cards are beside the board; the hint and back link go
+     under it, so the HUD alone sits above and the board can centre. */
+  @media (min-width:1330px){
+    #view-play-puzzle > .anno-hint{ order:1; }
+    #view-play-puzzle > .back-link{ order:2; }
+    /* Rose's italic serif, Chess Book's and Uptown's faces run wider than
+       Big Shoulders: a little smaller, so the name stays inside its card
+       (Rush's card too, so the two drills match). */
+    :root:is([data-skin="rose"],[data-skin="chessbook"],[data-skin="uptown"]) :is(#view-play-puzzle .pz-glance, #view-play-rush .rush-turn-badge) .rush-turn-side{ font-size:48px; }
+  }
+  .pz-turn-card{
+    display:flex; align-items:center; gap:12px;
+    background:var(--surface); border:1px solid var(--brass-soft); border-radius:10px;
+    padding:12px 14px; box-shadow:var(--shadow);
+  }
+  /* An SVG king (the same PIECE_SVG this file already renders every board
+     piece from) instead of a bare unicode glyph -- the white/black king
+     characters (U+2654/U+265A) carry no actual color of their own, only an
+     outline-vs-filled shape that most fonts render too subtly to tell
+     apart at a glance, especially against this app's own accent-colored
+     text. This guarantees the icon is unmistakably the right color, and
+     matches the current piece style/skin automatically since it's the
+     exact same artwork used on the board. */
+  .pz-turn-icon{ width:30px; height:30px; flex:0 0 auto; }
+  .pz-turn-icon svg{ width:100%; height:100%; display:block; }
+  .pz-turn-title{ font-family:"Big Shoulders Display",sans-serif; font-weight:700; font-size:18px; text-transform:uppercase; color:var(--brass-text); }
+  .pz-turn-sub{ font-size:12.5px; color:var(--ink-soft); }
+  .pz-help-row{ justify-content:center; gap:18px; }
+  /* Analyze (a finished puzzle) is a 44px target on touch without making its row any taller: the board mustn't move */
+  @media (pointer:coarse){ #pz-analyze{ position:relative; } #pz-analyze::after{ content:''; position:absolute; inset:-14px -12px; } }
+  .btn-link{
+    background:none; border:none; padding:0; cursor:pointer;
+    font-size:12.5px; font-weight:700; letter-spacing:.03em; text-transform:uppercase;
+    color:var(--brass-text); text-decoration:underline; text-underline-offset:3px;
+  }
+  .btn-link:hover{ color:var(--ink); }
+  .btn-link:disabled{ opacity:.4; cursor:not-allowed; text-decoration:none; }
+

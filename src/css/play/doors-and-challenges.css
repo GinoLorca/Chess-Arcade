@@ -1,0 +1,218 @@
+  /* ---- Play's doors and Challenges (2026-11-03) ----
+     The header's Play sign is gone: the logo is the door to the Play page (#play), and home's 00 card heads the drill
+     grid with the five doors one tap from home. The option names wear the skin's own display face (pdFace copies it off
+     a drill name into --pd-*), at one size for all five (pdFit). Challenges (ch*): games with the friends you follow. */
+  #plaque-logo-wrap{ cursor:pointer; }
+  #plaque-logo-wrap .plaque-logo{ transition:transform .18s ease; }
+  #plaque-logo-wrap:hover .plaque-logo{ transform:scale(1.04); }
+  #plaque-logo-wrap:focus-visible{ outline:2px solid var(--focus, var(--brass)); outline-offset:4px; border-radius:20px; }
+  /* iPad widths: the header reaches the fixed gear, so the logo steps left of it */
+  @media (min-width:481px) and (max-width:991px){ #page-header{ padding-right:60px; } }
+  /* a phone: no row of its own any more; a 64px logo sits beside the subtitle, under the gear */
+  @media (max-width:480px){
+    #page-header{ display:grid; grid-template-columns:minmax(0, 1fr) auto; column-gap:12px; row-gap:4px; align-items:center; }
+    #page-header .plaque-text{ display:contents; }
+    #page-header .plaque-text > .eyebrow{ grid-column:1 / -1; justify-self:start; }
+    #page-header .plaque-text > .title{ grid-column:1 / -1; }
+    #page-header .plaque-text > .subtitle{ grid-column:1; }
+    #plaque-logo-wrap{ grid-column:2; grid-row:3; width:46px; height:46px; margin:0; }
+  }
+  /* the corner buttons and the friends pill: 44px to tap, drawn the same size (the play screens are laid out around
+     the 40px buttons: --fab-clear); measured from the padding box, so a 1px border + 3px = 44 */
+  .home-fab::before, .settings-fab::before{ content:""; position:absolute; inset:-3px; border-radius:inherit; }
+  :root[data-skin="bauhaus"] .home-fab::before{ inset:-4px; }
+  .friends-tab{ position:relative; }
+  .friends-tab::before{ content:""; position:absolute; inset:-7px -1px; }
+  /* home, Play and Challenges keep room for the friends pill at the end of the scroll (#wrap comes out exactly the
+     screen's height, so its own 64px of bottom padding is lost and the pill would sit on the last card) */
+  #view-menu.active, #view-hub.active, #view-challenges.active{ padding-bottom:56px; }
+  #card-play-home, #card-challenges, #view-challenges, #ch-banner{ --pd-soft:color-mix(in srgb, var(--ink-soft) 62%, var(--ink)); }
+
+  /* 00: the Play card, the full width at the top of the drill grid; the card itself isn't a button, its title is */
+  .drill-grid > .play-home{ grid-column:1 / -1; cursor:default; gap:12px; border-color:var(--brass-soft); box-shadow:inset 0 4px 0 var(--brass), var(--shadow); }
+  .drill-grid > .play-home:hover{ transform:none; border-color:var(--brass-soft); }
+  /* only the title and the options answer a hover (the drill cards' shine and Uptown's line edge stay off the card) */
+  :root[data-glass="on"] .drill-grid > .play-home:hover .pd-title:not(:hover) .drill-name::after{ transform:translateX(-130%); }
+  .play-home .pd-top{ display:flex; align-items:center; flex-wrap:wrap; gap:8px 18px; }
+  .play-home .pd-title{ appearance:none; background:none; border:0; margin:0; padding:4px 0; min-height:44px; display:flex; align-items:center;
+    text-align:left; cursor:pointer; color:inherit; font:inherit; }
+  .play-home .pd-title .drill-name{ display:block; font-size:calc(var(--pd-opt-fs-base, 17px) * 1.5); line-height:1.1; transition:transform .15s ease; }
+  .play-home .pd-title:hover .drill-name{ transform:translateY(-2px); }
+  :root[data-glass="on"] .play-home .pd-title:hover .drill-name::after{ transform:translateX(130%); }
+  .play-home .drill-desc{ flex:1 1 220px; }
+  .pd-opts{ display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px; margin-top:2px; }
+  .pd-opt{ position:relative; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:6px;
+    min-height:74px; padding:12px 14px; text-align:left; cursor:pointer; color:var(--ink);
+    background:var(--surface-2); border:var(--pd-bw, 1px) solid var(--line); border-radius:var(--pd-r, 7px);
+    transition:transform .15s ease, border-color .15s ease; }
+  .pd-opt:hover{ transform:translateY(-2px); border-color:var(--brass-soft); }
+  .pd-opt-name, .ch-box-title{ font-family:var(--pd-ff, inherit); text-transform:var(--pd-tt, none); letter-spacing:var(--pd-ls, 0); font-variant:var(--pd-fv, normal);
+    font-weight:700; color:var(--ink); line-height:1.08; }
+  /* one line, one size for all five (the largest that fits every tile); a face that can't fit at a readable size sets
+     every name on two lines instead, so the five still match */
+  .pd-opt-name{ font-size:var(--pd-opt-fs, 17px); max-width:100%; white-space:nowrap; }
+  .pd-opts.two-line .pd-opt-name{ white-space:normal; text-wrap:balance; min-height:calc(2em * 1.08); }
+  /* hints pinned to the tile's foot on a common 22px line, so they sit level */
+  .pd-opt-hint{ margin-top:auto; min-height:22px; display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:12.5px; line-height:1.3; color:var(--pd-soft); }
+  .pd-opt-hint.warn, .ch-err{ color:color-mix(in srgb, var(--bad) 60%, var(--ink)); font-weight:600; }
+  /* the one live number on home: the skin's ink as the chip, its surface as the number (body-text contrast in every skin) */
+  .pd-count{ display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; padding:0 7px; border-radius:99px;
+    background:var(--ink); color:var(--surface); font-family:"JetBrains Mono",monospace; font-weight:700; font-size:12.5px; font-variant-numeric:tabular-nums; }
+  /* under 900px: three across, then two wider ones; a phone: two across, Challenges the full width */
+  @media (min-width:621px) and (max-width:899px){
+    .pd-opts{ grid-template-columns:repeat(6, minmax(0, 1fr)); }
+    .pd-opt{ grid-column:span 2; }
+    .pd-opt:nth-child(n+4){ grid-column:span 3; }
+  }
+  @media (max-width:620px){
+    .pd-opts{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .pd-opt{ min-height:64px; }
+    .pd-opt:last-child{ grid-column:1 / -1; }
+  }
+  /* the Play page's fifth door, the full width at the foot */
+  .hub-grid > #card-challenges{ grid-column:1 / -1; }
+  .hub-tile .hub-head{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .hub-tile .hub-head .pd-opt-hint{ margin-top:0; font-size:13px; }
+  .hub-tile .hub-head .pd-opt-hint[hidden]{ display:none; }
+  .hub-tile .hub-head .pd-count{ height:24px; }
+
+  /* ---- Challenges ---- */
+  #view-challenges .ch-head h1{ margin:0; }
+  :root:not([data-skin="uptown"]) #view-challenges .ch-head .eyebrow{ color:var(--ink-soft); }   /* as #hv-head's: Uptown's is a sign */
+  /* the back link as the review's small surface pill (bare text can't be read on Felt or over Uptown's map) */
+  #view-challenges > .back-link, .view > .back-link.pzd-back{ position:relative; align-self:flex-start; min-height:36px; padding:6px 14px; font-size:13px; line-height:1.3; color:var(--ink-soft);
+    background:var(--surface); border:1px solid var(--line); border-radius:999px; box-shadow:var(--shadow); }
+  :is(#view-challenges > .back-link, .view > .back-link.pzd-back)::before{ content:""; position:absolute; inset:-5px -1px; }
+  :is(#view-challenges > .back-link, .view > .back-link.pzd-back):hover{ color:var(--ink); }
+  /* the focus ring on a band of the pill's surface: on Felt's green or Uptown's map the ring alone can't be seen */
+  :is(#view-challenges > .back-link, .view > .back-link.pzd-back):focus-visible{ outline:2px solid var(--focus); outline-offset:2px; box-shadow:0 0 0 5px var(--surface), var(--shadow); }
+  :root[data-skin="bauhaus"] :is(#view-challenges > .back-link, .view > .back-link.pzd-back){ border-radius:0; }
+  #view-challenges .ch-cols{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:14px; align-items:start; }
+  @media (max-width:999px){ #view-challenges .ch-cols{ grid-template-columns:minmax(0, 1fr); } }
+  #view-challenges .ch-col{ display:flex; flex-direction:column; gap:14px; min-width:0; }
+  #view-challenges .ch-box{ gap:12px; min-width:0; }
+  .ch-box-head{ display:flex; align-items:center; gap:10px; }
+  .ch-box-title{ font-size:var(--pd-box-fs, 19px); margin:0; }
+  .ch-row{ position:relative; display:flex; flex-direction:column; gap:7px; padding:12px 14px; min-width:0;
+    background:var(--surface-2); border:var(--pd-bw, 1px) solid var(--line); border-radius:var(--pd-r, 7px); }
+  .ch-row.gone > :not(.ch-acts):not(.ch-menu){ opacity:.62; }
+  .ch-row.ch-hi{ border-color:var(--brass); box-shadow:inset 0 0 0 1px var(--brass); }
+  .ch-who{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:0; }
+  .ch-dot{ width:9px; height:9px; border-radius:50%; background:var(--good); flex:0 0 auto; }
+  .ch-dot.off{ background:transparent; box-shadow:inset 0 0 0 1.5px var(--ink-soft); }
+  .ch-name{ font-weight:700; font-size:15px; color:var(--ink); overflow-wrap:anywhere; min-width:0; }
+  .ch-rating{ font-family:"JetBrains Mono",monospace; font-size:12.5px; color:var(--pd-soft); font-variant-numeric:tabular-nums; }
+  /* every item carries a leading dot, and the line is pulled 16px left inside a clipping box: a dot that would start a
+     wrapped line falls outside the box, so no line ever begins with a separator */
+  .ch-meta-clip{ overflow:hidden; }
+  .ch-meta{ display:flex; flex-wrap:wrap; gap:2px 0; margin-left:-16px; font-size:13.5px; color:var(--ink); }
+  .ch-meta > span{ white-space:nowrap; }
+  .ch-meta > span::before{ content:"\00b7"; display:inline-block; width:16px; text-align:center; color:var(--ink-soft); }
+  .ch-meta .ch-tc{ font-family:"JetBrains Mono",monospace; font-weight:700; }
+  .ch-note{ font-size:12.5px; line-height:1.45; color:var(--pd-soft); }
+  .ch-note b{ color:var(--ink); }
+  .ch-err{ font-size:13px; line-height:1.45; }
+  .ch-acts{ display:flex; flex-wrap:wrap; gap:8px; margin-top:3px; }
+  .ch-acts .btn{ min-height:44px; padding:10px 18px; }
+  .ch-caret{ font-size:10px; margin-left:6px; opacity:.8; }
+  .ch-menu{ position:absolute; z-index:6; left:14px; top:calc(100% - 8px); min-width:250px; max-width:calc(100% - 8px); padding:6px;
+    background:var(--surface); border:1px solid var(--ink-soft); border-radius:var(--pd-r, 7px);
+    box-shadow:0 16px 36px -8px rgba(0,0,0,.45), var(--shadow); }
+  .ch-menu-head{ padding:6px 10px 4px; font-family:"JetBrains Mono",monospace; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    color:color-mix(in srgb, var(--ink-soft) 40%, var(--ink)); }
+  .ch-menu button{ display:block; width:100%; min-height:44px; padding:9px 10px; text-align:left; background:none; border:0; border-radius:calc(var(--pd-r, 7px) * .8);
+    color:var(--ink); font-size:14px; cursor:pointer; }
+  .ch-menu button:hover, .ch-menu button:focus-visible{ background:var(--surface-2); }
+  /* dark: the menu is lifted off the rows it covers (lighter than any card, a bright edge, a deep shadow) */
+  :root[data-theme="dark"] .ch-menu{ background:color-mix(in srgb, var(--surface-2) 84%, var(--ink)); border-color:color-mix(in srgb, var(--ink) 55%, transparent);
+    box-shadow:0 22px 48px -6px rgba(0,0,0,.8), 0 0 0 4px rgba(0,0,0,.28); }
+  :root[data-theme="dark"] .ch-menu button:is(:hover, :focus-visible){ background:color-mix(in srgb, var(--surface-2) 66%, var(--ink)); }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]) .ch-menu{ background:color-mix(in srgb, var(--surface-2) 84%, var(--ink)); border-color:color-mix(in srgb, var(--ink) 55%, transparent);
+      box-shadow:0 22px 48px -6px rgba(0,0,0,.8), 0 0 0 4px rgba(0,0,0,.28); }
+    :root:not([data-theme="light"]) .ch-menu button:is(:hover, :focus-visible){ background:color-mix(in srgb, var(--surface-2) 66%, var(--ink)); }
+  }
+  .ch-empty{ font-size:13px; color:var(--pd-soft); }
+  .ch-friends{ display:flex; flex-direction:column; gap:6px; }
+  .ch-friend{ display:flex; align-items:center; gap:10px; min-height:46px; padding:8px 12px; text-align:left; cursor:pointer; color:var(--ink); font:inherit;
+    background:var(--surface-2); border:var(--pd-bw, 1px) solid var(--line); border-radius:var(--pd-r, 7px); }
+  .ch-friend:hover{ border-color:var(--brass-soft); }
+  .ch-friend.sel{ border-color:var(--brass); box-shadow:inset 0 0 0 1px var(--brass); }
+  .ch-friend[aria-disabled="true"]{ cursor:default; }
+  .ch-friend[aria-disabled="true"]:hover{ border-color:var(--line); }
+  .ch-radio{ width:16px; height:16px; border-radius:50%; flex:0 0 auto; box-shadow:inset 0 0 0 2px var(--ink-soft); }
+  .ch-radio.none{ box-shadow:none; }
+  .ch-friend.sel .ch-radio{ box-shadow:inset 0 0 0 2px var(--brass), inset 0 0 0 5px var(--surface-2), inset 0 0 0 9px var(--brass); }
+  .ch-fr-main{ display:flex; flex-direction:column; gap:1px; min-width:0; flex:1 1 auto; }
+  .ch-fr-sub{ font-size:12.5px; color:var(--pd-soft); }
+  .ch-fr-sub .ch-rating{ font-size:12px; }
+  .ch-fr-sub b{ color:var(--ink); font-weight:600; }
+  .ch-fr-go{ flex:0 0 auto; font-size:12.5px; font-weight:700; color:var(--ink); text-decoration:underline; text-underline-offset:3px; white-space:nowrap; }
+  .ch-offline{ font-size:12.5px; line-height:1.5; color:var(--pd-soft); }
+  .ch-send-row{ display:flex; flex-direction:column; align-items:flex-start; gap:8px; }
+  .ch-send-row .btn{ min-height:46px; }
+  .ch-send-row .btn:disabled{ opacity:.5; cursor:not-allowed; }
+  #view-challenges .toggle{ min-height:44px; min-width:52px; }
+  #view-challenges .btn{ min-height:44px; }
+  .ch-fix{ font-size:14px; line-height:1.55; color:var(--ink); }
+  .ch-scopes{ display:flex; flex-direction:column; gap:6px; margin:2px 0; padding:0; list-style:none; }
+  .ch-scopes li{ font-size:14px; line-height:1.45; color:var(--ink); }
+  .ch-scopes b{ font-family:"JetBrains Mono",monospace; font-size:13px; margin-right:2px; }
+
+  /* the banner: a friend's new challenge on any other screen (chBanner*); a spot clear of the board, the move controls,
+     the corner buttons and the friends pill is picked per layout (chBannerSpot), so left/top are set from there */
+  .ch-banner{ position:fixed; z-index:42; left:16px; top:16px; width:min(360px, calc(100vw - 32px)); box-sizing:border-box;
+    display:flex; flex-direction:column; gap:8px; padding:12px 14px; color:var(--ink);
+    background:var(--surface); border:1px solid var(--line); border-left:4px solid var(--brass); border-radius:10px;
+    box-shadow:0 14px 32px -10px rgba(0,0,0,.45), var(--shadow); }
+  .ch-banner[hidden]{ display:none; }
+  .ch-sr{ position:absolute; width:1px; height:1px; margin:-1px; padding:0; border:0; overflow:hidden; clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap; }
+  .ch-bn-who{ font-weight:700; font-size:14px; line-height:1.35; overflow-wrap:anywhere; }
+  .ch-bn-who .ch-rating{ font-weight:400; white-space:nowrap; }
+  .ch-bn-terms{ font-size:13px; line-height:1.4; color:var(--pd-soft); }
+  .ch-bn-acts{ display:flex; flex-wrap:wrap; gap:8px; }
+  .ch-bn-acts .btn{ min-height:44px; padding:8px 14px; }
+  .ch-bn-acts .btn[hidden]{ display:none; }
+  /* a phone: tighter, so it fits the band a drill leaves between its answer buttons and the friends pill */
+  @media (max-width:480px){ .ch-banner{ padding:9px 12px; gap:6px; } .ch-bn-who{ font-size:13.5px; line-height:1.3; } .ch-bn-terms{ font-size:12.5px; line-height:1.3; } }
+  .ch-banner.ch-bn-row{ flex-direction:row; align-items:center; gap:12px; }
+  .ch-banner.ch-bn-row .ch-bn-main{ flex:1 1 auto; min-width:0; }
+  .ch-banner.ch-bn-row .ch-bn-acts{ flex:0 0 auto; flex-wrap:nowrap; }
+  @media (prefers-reduced-motion:no-preference){
+    .ch-banner.ch-bn-in{ animation:chBnIn .22s ease-out; }
+    @keyframes chBnIn{ from{ transform:translateY(10px); opacity:0; } }
+  }
+  /* Play Online: the opponent asks to take back a move */
+  .ol-takeback{ display:flex; flex-direction:column; gap:8px; padding:10px 12px; border:1px solid var(--brass-soft); border-radius:8px; background:var(--surface); }
+  .ol-takeback[hidden]{ display:none; }
+  .ol-takeback-text{ font-size:13.5px; font-weight:600; color:var(--ink); }
+  .ol-takeback .btn{ min-height:44px; }
+  @media (prefers-reduced-motion:reduce){
+    .pd-opt, .play-home .pd-title .drill-name, #plaque-logo-wrap .plaque-logo{ transition:none; }
+    .pd-opt:hover, .play-home .pd-title:hover .drill-name, #plaque-logo-wrap:hover .plaque-logo{ transform:none; }
+  }
+
+  /* ---- Game Boy (light): dark text on the magenta reads 3.0:1; cream reads 5.5:1, across the skin ---- */
+  :root[data-skin="gameboy"]:not([data-theme="dark"]) :is(.btn-primary, .toggle.active, .chip.arcade-chip, .pz-save-btn.is-saved, .phase-step.is-live i, .wl-dot.is-live){ color:#f7f5e8; }
+  :root[data-skin="gameboy"]:not([data-theme="dark"]) .btn-primary:hover{ background:var(--brass); box-shadow:inset 0 0 0 2px var(--brass-ink); }
+  @media (prefers-color-scheme:dark){
+    :root[data-skin="gameboy"]:not([data-theme="light"]) :is(.btn-primary, .toggle.active, .chip.arcade-chip, .pz-save-btn.is-saved, .phase-step.is-live i, .wl-dot.is-live){ color:var(--brass-ink); }
+    :root[data-skin="gameboy"]:not([data-theme="light"]) .btn-primary:hover{ background:var(--brass-soft); box-shadow:none; }
+  }
+  :root[data-skin="gameboy"][data-theme="dark"] :is(.btn-primary, .toggle.active, .chip.arcade-chip, .pz-save-btn.is-saved, .phase-step.is-live i, .wl-dot.is-live){ color:var(--brass-ink); }
+  :root[data-skin="gameboy"][data-theme="dark"] .btn-primary:hover{ background:var(--brass-soft); box-shadow:none; }
+
+  /* ---- Uptown: each door rides its line (the same as on the Play page); the count is the amber LED board ---- */
+  :root[data-skin="uptown"] .drill-grid > .play-home{ box-shadow:var(--ux-band), var(--shadow); border-color:var(--ux-sign-edge); }
+  :root[data-skin="uptown"] .drill-grid > .play-home:hover{ border-color:var(--ux-sign-edge); }
+  :root[data-skin="uptown"] .pd-opt{ background:var(--surface); box-shadow:inset 0 5px 0 var(--ux-line, #a7a9ac); padding-top:17px; border-radius:4px; }
+  :root[data-skin="uptown"] .pd-opt:hover{ border-color:var(--ux-line, #a7a9ac); }
+  :root[data-skin="uptown"] :is(.pd-opt-name, .ch-box-title){ font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; text-transform:none; letter-spacing:-.01em; }
+  :root[data-skin="uptown"] .play-home .pd-title .drill-name{ font-size:19px; }
+  :root[data-skin="uptown"] .pd-count{ border-radius:3px; background:#050505; color:#ffb020; box-shadow:inset 0 0 0 1px #3a3e44; text-shadow:0 0 6px rgba(255,176,32,.45); }
+  :root[data-skin="uptown"] #home-play-online{--ux-line:#ee352e} :root[data-skin="uptown"] #home-play-bot{--ux-line:#00933c}
+  :root[data-skin="uptown"] #home-history{--ux-line:#0039a6} :root[data-skin="uptown"] #home-saved{--ux-line:#b933ad}
+  :root[data-skin="uptown"] :is(#home-challenges, #card-challenges){--ux-line:#ff6319}
+  :root[data-skin="uptown"] :is(.ch-row, .ch-friend, .ch-banner){ border-radius:4px; }
+  :root[data-skin="uptown"] :is(#view-challenges > .back-link, .view > .back-link.pzd-back){ border-radius:3px; }
+

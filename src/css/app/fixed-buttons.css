@@ -1,0 +1,133 @@
+  /* Puzzles' rating badge needs a genuinely wider viewport than the shared
+     1180px breakpoint above guarantees -- badge(210) + gap(22) + the
+     board's own natural 684px + gap(22) + the side panel's 300px minimum
+     comes to 1238px before even counting a wrap border/padding, so a
+     window between 1180 and roughly that width would have room for the
+     ORIGINAL 2-column board+side-panel layout but not also a third column
+     -- confirmed by measuring the real rendered board overflowing its
+     column at 1185px after first shipping this at the shared breakpoint.
+     Below this width, .pz-rating-badge simply isn't given its own column
+     (.has-side's own rule at 1180px puts every non-.side-panel child,
+     badge included, in column 1 -- so it stacks above the board instead),
+     and below 1180px entirely it's first in document order and shows
+     above the HUD -- both already-working fallbacks, not new code, so
+     nothing else has to change to accommodate this narrower range. */
+  @media (min-width:1330px){
+    #view-play-puzzle.has-side{
+      grid-template-columns:210px minmax(0,1fr) minmax(300px,320px);
+      position:relative;    /* containing block for the absolutely-positioned badge below */
+    }
+    #view-play-puzzle.has-side > *{ grid-column:2; }
+    #view-play-puzzle.has-side > .side-panel{ grid-column:3; }
+    /* Two things were tried and rejected before this: (1) grid-row:1/span20
+       + align-self:center centered the badge in the column's OVERALL
+       height (HUD + hint text + board + back-link combined), landing tens
+       of pixels off the board's own center. (2) grid-row:1 (its natural,
+       unspanned slot) plus a JS-computed margin-top looked precise in
+       principle, but a grid item's margin counts toward its row's own
+       auto-sized height -- so a large margin-top needed to reach all the
+       way down to the board inflated row 1 itself, which pushed every
+       later row (the hint legend, the board) down by that same amount,
+       which meant the very board position the JS had just measured was
+       now stale and pushed the board even further down the NEXT time it
+       ran, confirmed live: a 507px gap opened up between the HUD and the
+       hint legend that didn't exist before either broken attempt.
+       position:absolute sidesteps both failure modes at once -- an
+       absolutely-positioned grid item still uses its grid area as its
+       containing block (so it stays in column 1) but is completely
+       removed from row-height calculations, so no amount of top offset
+       can ever push anything else on the page. pzPositionRatingBadge()
+       sets `top` (in JS) to align the badge's own vertical center with
+       #pz-board's -- exactly the boundary between ranks 4 and 5, since the
+       board has no padding around its 8 equal rows. */
+    #view-play-puzzle .pz-glance{
+      grid-column:1;
+      position:absolute;
+      left:0;
+      width:210px;
+      /* Two cards, one above the other: which side you are, then your
+         rating. The stack's middle lines up with the board's. */
+      display:flex; flex-direction:column; align-items:stretch; gap:14px;
+      background:none; border:0; box-shadow:none; padding:0; border-radius:0;
+    }
+    #view-play-puzzle .pz-glance > .pz-side-badge{
+      flex-direction:column; gap:8px;
+      background:var(--surface); border:1px solid var(--line); border-radius:14px;
+      padding:20px 19px; box-shadow:var(--shadow); text-align:center;
+    }
+    #view-play-puzzle .pz-glance .pz-side-text{ align-items:center; }
+    #view-play-puzzle .pz-glance .rush-turn-king{ width:76px; height:76px; border-radius:10px; }
+    #view-play-puzzle .pz-glance .rush-turn-side{ font-size:58px; }
+    #view-play-puzzle .pz-glance .rush-turn-label{ font-size:13.5px; }
+    #view-play-puzzle .pz-glance > .pz-rating-badge{
+      background:var(--surface); border:1px solid var(--line); border-radius:14px;
+      padding:17px 19px; box-shadow:var(--shadow);
+    }
+    #view-play-puzzle .pz-glance .pz-rating-label{ font-size:13.5px; margin-bottom:8px; }
+    #view-play-puzzle .pz-glance .pz-rating-value{ font-size:48px; }
+    #view-play-puzzle .pz-glance-round{ display:none; }
+    /* Widen the page specifically while Puzzles is active, by exactly the
+       232px (210 + 22 gap) the new column adds, so the board and the
+       existing right side panel both keep the exact size they always
+       had -- the badge is an ADDITION, not something the board pays for. */
+    .wrap.play-mode:has(#view-play-puzzle.active){ max-width:1472px; }
+  }
+  /* The fixed settings button (16-56px from the top and from the right)
+     sat over the side panel's first card wherever the page's right gutter
+     was too narrow to clear it: every side-panel view from 1180px, where
+     the panel moves beside the board and the page widens to 1240px, until
+     about 1312px plus a scrollbar; and Puzzles and Rush, which widen again
+     to 1472px from 1330px, until about 1544px plus a scrollbar. Padding
+     inside the sticky panel drops its first card below the button,
+     scrolled or not. Game History's panel is on the left, clear of it. */
+  @media (min-width:1180px) and (max-width:1329.98px){
+    .wrap.play-mode .view.active.has-side > .side-panel{ padding-top:56px; }
+  }
+  @media (min-width:1330px) and (max-width:1559.98px){
+    #view-play-puzzle.has-side > .side-panel,
+    #view-play-rush.has-side > .side-panel{ padding-top:56px; }
+  }
+
+  .home-fab{
+    position:fixed; top:16px; left:16px; z-index:40;
+    width:40px; height:40px; border-radius:50%;
+    background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow);
+    color:var(--ink-soft); font-size:19px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .home-fab:hover{ color:var(--brass-text); border-color:var(--brass-soft); }
+  :root[data-skin="bauhaus"] .home-fab{ border-radius:0; border-width:2px; }
+  .settings-fab{
+    position:fixed; top:16px; right:16px; z-index:40;
+    width:40px; height:40px; border-radius:50%;
+    background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow);
+    color:var(--ink-soft); font-size:18px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .settings-fab:hover{ color:var(--brass-text); border-color:var(--brass-soft); }
+  /* ---- The floating controls stay off the page (2026-12-22; the user: "content should never sit hidden under the floating
+     controls". The JS: FLOATING CONTROLS STAY OFF THE PAGE). Where the page can scroll under a corner button (html.fab-under:
+     a phone, a narrow window, Repertoire Lab's frame; not a wide window's margin), the three step aside while you scroll down
+     (fab-away: faded and out of the way; Tab still reaches them) and come back as soon as you scroll up, on a bar of the page's
+     own color (fab-bar), so a row going up under them meets the bar's straight edge, never a button. (No bar over a column that
+     stays put at the top, a wide review's or drill's: there they come back as they were.) The app's own jumps to a card or a
+     board stop below the bar (scroll-padding). The Friends pill, and the Lichess activity chip at a phone's bottom left, step
+     aside wherever the page is under them (fl-tuck: faded, Tab still reaches them and brings them back), and a long page that
+     would end under them gets room below its end (fl-room: a see-through bottom edge on the view, --fl-room tall, so it adds
+     to the room some views keep already), so they are back at the end of every page. ---- */
+  @property --fl-room{ syntax:'*'; inherits:false; }      /* (set on the view that reads it, never on <html>) */
+  #fab-bar{ position:fixed; top:0; left:0; right:0; height:64px; z-index:39; background:var(--bg);
+    box-shadow:0 1px 0 var(--line), 0 8px 16px -12px rgba(0,0,0,.45); opacity:0; visibility:hidden; pointer-events:none;
+    transition:opacity .16s ease, visibility .16s; }
+  html.fab-bar #fab-bar{ opacity:1; visibility:visible; pointer-events:auto; }
+  #home-fab, #settings-fab, #ib-fab{ transition:opacity .16s ease, visibility .16s; }
+  html.fab-away :is(#home-fab, #settings-fab, #ib-fab:not(.in-rv)):not(:focus-visible){ opacity:0; pointer-events:none; }
+  html.fab-under{ scroll-padding-top:72px; }
+  /* (under the gear only for the logo or the page beside it, which are under the bar now: beside the gear, on the bar) */
+  @media (min-width:768px) and (max-width:899.98px), (min-width:1260px) and (max-width:1363.98px){ html.fab-bar .ib-fab:not(.in-rv){ top:16px; right:68px; } }
+  #friends-widget, #lichess-activity-widget{ transition:opacity .16s ease; }
+  :is(#friends-widget, #lichess-activity-widget).fl-tuck:not(:focus-within){ opacity:0; pointer-events:none; }
+  html.fl-room #wrap > .view.active{ border-bottom:var(--fl-room, 0px) solid transparent; }
+  @media (prefers-reduced-motion:reduce){ #fab-bar, #home-fab, #settings-fab, #ib-fab, #friends-widget, #lichess-activity-widget{ transition:none !important; } }
+  @media print{ #fab-bar{ display:none !important; } html.fl-room #wrap > .view.active{ border-bottom:0; } }
+

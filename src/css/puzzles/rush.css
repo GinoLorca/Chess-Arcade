@@ -1,0 +1,285 @@
+  /* ---- Drill 09: arcade chrome ---- */
+  .chip.arcade-chip{ background:var(--brass); color:var(--brass-ink); }
+  .drill-card.arcade{ border-color:var(--brass-soft); }
+
+  .arcade-bar{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:12px; flex-wrap:wrap;
+    background:var(--surface); border:1px solid var(--line); border-radius:10px;
+    padding:10px 14px; box-shadow:var(--shadow);
+  }
+  .arcade-stat{ display:flex; flex-direction:column; gap:1px; }
+  .arcade-stat .lab{
+    font-family:"JetBrains Mono",monospace; font-size:9px; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--ink-soft);
+  }
+  .arcade-stat .val{
+    font-family:"Big Shoulders Display",sans-serif; font-size:24px; font-weight:800;
+    line-height:1; color:var(--ink); font-variant-numeric:tabular-nums;
+  }
+  .arcade-stat .val.combo-hot{ color:var(--brass); }
+  .lives{ display:flex; gap:4px; font-size:17px; line-height:1; }
+  .life{ filter:grayscale(1) opacity(.25); transition:filter .18s ease; }
+  .life.on{ filter:none; }
+
+  .timer-track{
+    height:10px; border-radius:999px; background:var(--surface-2);
+    border:1px solid var(--line); overflow:hidden;
+  }
+  .timer-fill{
+    height:100%; width:100%; background:var(--good);
+    transform-origin:left center; transition:background .2s ease;
+  }
+  .timer-fill.warn{ background:var(--partial); }
+  .timer-fill.danger{ background:var(--bad); }
+
+  /* ---- Puzzle Rush (chess.com style) ----
+     Built from the arcade drills' own surfaces and type. The side panel is
+     a clock card, a score + strikes card, and the grid of attempted-puzzle
+     tiles chess.com shows next to the board (green = solved, red = missed,
+     each labelled with that puzzle's rating). */
+  .rush-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:10px;
+    box-shadow:var(--shadow); padding:12px 14px;
+  }
+  .rush-lab{
+    font-family:"JetBrains Mono",monospace; font-size:10px; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--ink-soft);
+  }
+  .rush-clock-card{ display:flex; flex-direction:column; gap:8px; }
+  .rush-clock{
+    font-family:"Big Shoulders Display",sans-serif; font-weight:800; font-size:46px;
+    line-height:1; color:var(--ink); font-variant-numeric:tabular-nums;
+  }
+  .rush-clock.low{ color:var(--bad); }
+  .rush-score-card{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .rush-score{
+    font-family:"Big Shoulders Display",sans-serif; font-weight:800; font-size:50px;
+    line-height:1; color:var(--brass-text); font-variant-numeric:tabular-nums;
+  }
+  .rush-strikes{ display:flex; gap:6px; }
+  .rush-strike{
+    width:28px; height:28px; border-radius:7px; border:2px solid var(--line);
+    display:flex; align-items:center; justify-content:center; color:var(--line);
+    transition:background .18s ease, border-color .18s ease, color .18s ease;
+  }
+  .rush-strike svg{ width:14px; height:14px; display:block; }
+  .rush-strike.on{ background:var(--bad); border-color:var(--bad); color:#fff; }
+  .rush-tiles-card{ display:flex; flex-direction:column; gap:8px; }
+  .rush-tiles{
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(50px, 1fr)); gap:6px;
+    max-height:264px; overflow-y:auto;
+  }
+  .rush-tiles:empty{ display:none; }
+  .rush-tile{
+    display:flex; align-items:center; justify-content:center; gap:3px;
+    padding:6px 2px; border-radius:6px; border:1px solid transparent;
+    font-family:"JetBrains Mono",monospace; font-size:11px; font-weight:700;
+    font-variant-numeric:tabular-nums; text-decoration:none;
+  }
+  .rush-tile svg{ width:11px; height:11px; flex-shrink:0; display:block; }
+  .rush-tile.solved{ background:var(--good-soft); border-color:var(--good); color:var(--good); }
+  .rush-tile.missed{ background:var(--bad-soft); border-color:var(--bad); color:var(--bad); }
+  /* once the rush is over each tile is a button: it opens that puzzle on the analysis board */
+  button.rush-tile{ width:100%; margin:0; cursor:pointer; line-height:inherit; -webkit-appearance:none; appearance:none; }
+  button.rush-tile:hover{ filter:brightness(.94); }
+  button.rush-tile:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  @media (pointer:coarse){ button.rush-tile{ min-height:44px; } }
+  .rush-bests{ display:flex; gap:10px; flex-wrap:wrap; }
+  .rush-best{
+    background:var(--surface-2); border:1px solid var(--line); border-radius:8px;
+    padding:8px 14px; min-width:92px; display:flex; flex-direction:column; gap:3px;
+  }
+  .rush-best .val{
+    font-family:"Big Shoulders Display",sans-serif; font-weight:800; font-size:26px;
+    line-height:1; color:var(--ink); font-variant-numeric:tabular-nums;
+  }
+  /* The opponent's setup move stays tinted, so a fresh position reads at a
+     glance -- chess.com's own "last move" highlight. A wrong answer's
+     landing square is marked red instead, the way chess.com drops a red X
+     on the piece before moving on. */
+  .sq.last-move{
+    box-shadow:inset 0 0 0 999px var(--brass-soft);   /* no color-mix(): Safari before 16.2 */
+    box-shadow:inset 0 0 0 999px color-mix(in srgb, var(--brass-soft) 45%, transparent);
+  }
+  .sq.rush-miss{ box-shadow:inset 0 0 0 999px rgba(226,40,40,.45); }   /* same reason as .sq.in-check */
+  /* The side panel only sits beside the board from 1180px up; below that
+     it stacks under the board, out of sight for the whole rush on a laptop,
+     an iPad or a phone. So the HUD carries its own compact score, strikes
+     and clock there, the way every other timed drill keeps its clock up
+     top -- and the board is sized to the window's height as well as its
+     width (like the arcade drills), so HUD and board fit on one screen. */
+  .rush-hud-stats{ display:flex; align-items:center; gap:10px; }
+  .rush-hud-score{
+    display:flex; align-items:center; gap:4px;
+    font-family:"Big Shoulders Display",sans-serif; font-weight:800; font-size:26px;
+    line-height:1; color:var(--brass-text); font-variant-numeric:tabular-nums;
+  }
+  .rush-hud-score-ico{ color:var(--good); display:flex; }
+  .rush-hud-score-ico svg{ width:15px; height:15px; display:block; }
+  .rush-hud-strikes{ gap:4px; }
+  .rush-hud-strikes .rush-strike{ width:20px; height:20px; border-radius:5px; }
+  .rush-hud-strikes .rush-strike svg{ width:10px; height:10px; }
+  @media (min-width:1180px){ .rush-hud-stats{ display:none; } }
+  #view-play-rush{
+    --sq: clamp(30px, min(calc((100vh - 140px) / 8), calc((100vw - 100px) / 8)), 85px);
+    --sq: clamp(30px, min(calc((100dvh - 140px) / 8), calc((100vw - 100px) / 8)), 85px);
+  }
+  /* The side to move in big type on the board's left -- the slot Puzzles
+     gives its rating badge, placed the same way (see the 1330px rule for
+     Puzzles above for why it's absolutely positioned). Every rush puzzle
+     can flip the board, so which color you're playing needs to read at a
+     glance, the way chess.com's rush shows it. Only where there's room
+     for a third column; narrower than that, the HUD's own turn line is
+     set larger instead. */
+  .rush-turn-badge{ display:none; }
+  /* On a tile of the board's own light-square color: bare on the card, the
+     black king vanished into a dark theme's surface (and the white one
+     into a light theme's) -- a board square is what both are drawn for. */
+  /* The king itself sits in a real .piece-wrap, so it takes the same 80%
+     size, drop shadow and per-skin tint (Hustler, Game Boy, Outer Space)
+     as the pieces on the board. */
+  .rush-turn-king{
+    width:76px; height:76px; display:flex; align-items:center; justify-content:center;
+    background:var(--board-light); border:1px solid var(--board-border); border-radius:10px;
+  }
+  .rush-turn-king:empty{ visibility:hidden; }
+  .rush-turn-side{
+    font-family:"Big Shoulders Display",sans-serif; font-weight:800; font-size:58px;
+    line-height:.95; text-transform:uppercase; color:var(--brass-text);
+  }
+  .rush-turn-label{
+    font-family:"JetBrains Mono",monospace; font-size:13.5px; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--ink-soft);
+  }
+  .rush-turn-badge.over{ opacity:.45; }
+  /* A short pop when the color changes from the last puzzle, so a flipped
+     board never goes unnoticed. */
+  .rush-turn-badge.flip{ animation:rushTurnPop .38s ease-out; }
+  @keyframes rushTurnPop{
+    0%{ transform:scale(.9); opacity:.35; }
+    60%{ transform:scale(1.05); opacity:1; }
+    100%{ transform:none; }
+  }
+  @media (prefers-reduced-motion:reduce){ .rush-turn-badge.flip{ animation:none; } }
+  @media (max-width:1329.98px){
+    #view-play-rush .hud-mode{ font-size:15px; }
+    #view-play-rush .hud-mode .side-dot{ width:13px; height:13px; }
+  }
+  @media (min-width:1330px){
+    #view-play-rush.has-side{
+      grid-template-columns:210px minmax(0,1fr) minmax(300px,320px);
+      position:relative;
+    }
+    /* The board's width budget has to shrink by the new column too: the
+       page's 40px padding + 210 + 22 + 22 + the 320px panel (614), plus
+       the frame's 16px padding, 16px rank labels and the board's 4px of
+       border (36), plus a 15px scrollbar and a little slack. Without it, a
+       window right at 1330px pushed the board into its frame's padding
+       (measured: a 701px column holding 16 + 684px of labels and board). */
+    #view-play-rush{
+      --sq: clamp(30px, min(calc((100vh - 140px) / 8), calc((100vw - 672px) / 8)), 85px);
+      --sq: clamp(30px, min(calc((100dvh - 140px) / 8), calc((100vw - 672px) / 8)), 85px);
+    }
+    #view-play-rush.has-side > *{ grid-column:2; }
+    #view-play-rush.has-side > .side-panel{ grid-column:3; }
+    #view-play-rush .rush-turn-badge{
+      grid-column:1; position:absolute; left:0; width:210px;
+      display:flex; flex-direction:column; align-items:center; gap:8px;
+      background:var(--surface); border:1px solid var(--line); border-radius:14px;
+      padding:20px 19px; box-shadow:var(--shadow); text-align:center;
+    }
+    .wrap.play-mode:has(#view-play-rush.active){ max-width:1472px; }
+  }
+
+  .verdict-row{ display:flex; gap:12px; }
+  .verdict-btn{
+    flex:1; padding:15px 10px; border-radius:12px; cursor:pointer;
+    border:2px solid var(--line); background:var(--surface);
+    font-family:"Big Shoulders Display",sans-serif; font-weight:800;
+    font-size:26px; letter-spacing:.05em; text-transform:uppercase;
+    color:var(--ink); line-height:1;
+    display:flex; flex-direction:column; align-items:center; gap:5px;
+    transition:transform .07s ease, border-color .12s ease, background .12s ease;
+  }
+  .verdict-btn .key{
+    font-family:"JetBrains Mono",monospace; font-size:10px; font-weight:600;
+    letter-spacing:.1em; color:var(--ink-soft); text-transform:none;
+  }
+  .verdict-btn:hover:not(:disabled){ transform:translateY(-2px); }
+  .verdict-btn:disabled{ opacity:.4; cursor:not-allowed; }
+  .verdict-btn.mate:hover:not(:disabled){ border-color:var(--good); background:var(--good-soft); }
+  .verdict-btn.escape:hover:not(:disabled){ border-color:var(--bad); background:var(--bad-soft); }
+  /* CheckStorm's three buttons are a multi-select, not a right-answer
+     pick -- "picked" just means currently toggled on, no good/bad framing
+     until the round resolves. */
+  /* Submitting early is optional, so the control stays deliberately quiet
+     and single-line -- the arcade views are tuned to fit HUD, board and
+     answer buttons on one screen, and a tall extra row pushed it past the
+     fold on a large desktop board. */
+  .lock-row{ justify-content:center; }
+  #checkstorm-lock-btn{
+    min-width:220px;
+    display:inline-flex; align-items:baseline; justify-content:center; gap:10px;
+    padding:9px 18px;
+  }
+  .lock-key{
+    font-family:"JetBrains Mono",monospace; font-size:10px; font-weight:600;
+    letter-spacing:.08em; opacity:.75; white-space:nowrap;
+  }
+  @media (max-width:480px){ .lock-key{ display:none; } }
+  .wrap.play-mode #checkstorm-lock-btn{ padding:5px 16px; }
+  .verdict-btn.picked{ border-color:var(--brass); background:var(--brass-soft); color:var(--brass-ink); }
+  .verdict-btn.picked.correct-pick{ border-color:var(--good); background:var(--good-soft); color:var(--ink); }
+  .verdict-btn.wrong-pick{ border-color:var(--bad); background:var(--bad-soft); color:var(--ink); }
+  .verdict-btn.missed-pick{ border-style:dashed; border-color:var(--bad); }
+
+  .arcade-prompt{
+    text-align:center; font-family:"JetBrains Mono",monospace;
+    font-size:12.5px; color:var(--ink-soft); min-height:18px;
+  }
+  .arcade-prompt b{ color:var(--brass-text); }
+
+  /* Feedback: a quick tint + shake instead of a modal, so the run never stalls */
+  .flash-good{ animation:flashGood .45s ease-out; }
+  @keyframes flashGood{
+    0%{ box-shadow:0 0 0 0 var(--good); } 30%{ box-shadow:0 0 0 7px var(--good-soft); }
+    100%{ box-shadow:0 0 0 0 rgba(0,0,0,0); }
+  }
+  /* The miss flash lands on a whole board (or its frame), so it must stay
+     off the main thread. It used to animate box-shadow together with the
+     shake, and Safari can't run a box-shadow animation on the GPU: for the
+     whole 450ms it repainted the entire board, every square and every
+     drop-shadowed piece, on every frame -- 50-90ms frames in the iPhone
+     simulator, the stutter right after each miss. Now the shake is
+     transform-only and the red ring is its own ::after layer that only
+     fades, both composited. A .board clips its overflow, so its ring sits
+     just inside the edge; a frame's ring stays outside like before. (The
+     good flash stays as it was: it lands on small bars and cards, where a
+     repaint costs next to nothing.) Every flash-bad target is already
+     position:relative, which the ::after needs. */
+  /* The miss ring's color (2026-12-22): by day the look's soft --bad-soft, as before. In a night look --bad-soft is a near-black
+     red, all but gone on the dark page (Outer Space is dark by day too), so there the ring takes the look's own bright --bad, a
+     little see-through. (Every prefers-color-scheme rule has its [data-theme] twin: the Day | Night | System note.) */
+  :root{ --bad-ring:var(--bad-soft); }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bad-ring:color-mix(in srgb, var(--bad) 85%, transparent); } }
+  :root[data-theme="dark"]{ --bad-ring:color-mix(in srgb, var(--bad) 85%, transparent); }
+  :root[data-skin="outerspace"]{ --bad-ring:color-mix(in srgb, var(--bad) 85%, transparent); }
+  .flash-bad{ animation:flashBadShake .45s ease-out; }
+  .flash-bad::after{
+    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    box-shadow:0 0 0 7px var(--bad-ring);
+    opacity:0; animation:flashBadRing .45s ease-out;
+  }
+  .board.flash-bad::after{ box-shadow:inset 0 0 0 5px var(--bad-ring); z-index:5; }
+  @keyframes flashBadShake{
+    0%{ transform:translateX(0); } 20%{ transform:translateX(-7px); } 40%{ transform:translateX(7px); }
+    60%{ transform:translateX(-4px); } 80%{ transform:translateX(4px); } 100%{ transform:translateX(0); }
+  }
+  @keyframes flashBadRing{ 0%{ opacity:0; } 30%{ opacity:1; } 100%{ opacity:0; } }
+  @media (prefers-reduced-motion:reduce){
+    .flash-good,.flash-bad{ animation:none; }
+    .flash-bad::after{ display:none; }
+    .timer-fill{ transition:none; }
+  }
+

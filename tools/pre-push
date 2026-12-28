@@ -1,0 +1,9 @@
+#!/bin/sh
+# Goes in the shared .git/hooks (one copy covers every worktree). A push to main is refused unless src/ builds index.html.
+while read l lsha r rsha; do
+  [ "$r" = refs/heads/main ] || continue
+  case "$lsha" in 0000000*) continue;; esac
+  git cat-file -e "$lsha:tools/check.mjs" 2>/dev/null || { echo "NOT PUSHED: this branch is from before the split. Merge main into it, then: node tools/split.mjs"; exit 1; }
+  node "$(git rev-parse --show-toplevel)/tools/check.mjs" "$lsha" || { echo "NOT PUSHED"; exit 1; }
+done
+exit 0

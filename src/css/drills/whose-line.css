@@ -1,0 +1,251 @@
+  /* ---- Drill 12: Whose Line Is It Anyway? ----
+     Scoped to #view-play-wl / #wl-board / .wl-*: nothing here reaches another
+     drill, Puzzles (pzCentreBoard) or the shared has-side rules. Tokens only;
+     the hex values are the pen colors of the reveal arrows. Motion is
+     transform/opacity only and stops under prefers-reduced-motion. */
+  #view-play-wl [hidden]{ display:none !important; }
+  /* The board is the photo and the sheet is the game: size the squares so
+     both fit one screen. The width rule as everywhere, plus a height rule. */
+  #view-play-wl{ --wl-vh:100vh; --wl-reserve:180px;
+    --sq:clamp(30px, min(calc((100vw - 100px) / 8), calc((var(--wl-vh) - var(--wl-reserve)) / 8)), 85px); }
+  @supports (height:100dvh){ #view-play-wl{ --wl-vh:100dvh; } }
+  @media (max-width:1179.98px){ #view-play-wl{ --wl-reserve:calc(250px + var(--wl-rows,4) * 52px); } }
+  /* Phones scroll to the sheet anyway: keep the house width-only squares there. */
+  @media (max-width:619.98px){ #view-play-wl{ --sq:clamp(30px, calc((100vw - 100px) / 8), 85px); } }
+  @media (min-width:1180px){
+    .wrap.play-mode #view-play-wl.view.active.has-side{ grid-template-columns:minmax(0,1fr) minmax(320px,348px); }
+  }
+  /* The reveal's three pens (WL_ARROW): the board draws them as they are,
+     and the sheet's rings, ticks, stripes and legend take the same pens
+     pulled toward the ink, so they hold 3:1 on every skin's surface and
+     still read as the arrows' green, amber and red. */
+  #view-play-wl{ --wl-found:#2ecc71; --wl-missed:#e8b339; --wl-wrong:#e5534b;
+    --wl-found-ui:color-mix(in srgb, var(--wl-found) 55%, var(--ink));
+    --wl-missed-ui:color-mix(in srgb, var(--wl-missed) 55%, var(--ink));
+    --wl-wrong-ui:color-mix(in srgb, var(--wl-wrong) 60%, var(--ink)); }
+
+  .wl-hud-right{ display:flex; align-items:center; gap:12px; }
+  #view-play-wl .life{ transition:none; }
+  .wl-call{ display:flex; align-items:center; gap:10px; min-height:42px; flex-wrap:wrap; }
+  .wl-call-glyph{ width:40px; height:40px; flex:none; display:flex; align-items:center; justify-content:center;
+    background:var(--board-dark); border-radius:8px; }
+  .wl-call-glyph:empty{ display:none; }
+  .wl-call-glyph .piece-wrap{ width:84%; height:84%; }
+  .wl-call-move{ font-family:"Big Shoulders Display",sans-serif; font-weight:800; font-size:40px; line-height:1;
+    letter-spacing:.02em; color:var(--brass-text); }
+  .wl-call.is-start .wl-call-move{ font-size:28px; color:var(--ink); }
+  .wl-call-note{ font-size:12.5px; color:var(--ink-soft); }
+  .wl-call.is-good .wl-call-note{ color:color-mix(in srgb, var(--good) 65%, var(--ink)); font-weight:700; }
+  .wl-call.is-bad .wl-call-note{ color:color-mix(in srgb, var(--bad) 65%, var(--ink)); font-weight:700; }
+  .wl-call.is-fresh{ animation:wlCallIn .3s cubic-bezier(.2,.9,.3,1.2); }
+  @keyframes wlCallIn{ from{ opacity:0; transform:translateY(-6px); } to{ opacity:1; transform:none; } }
+  /* The move call-out (wlCalloutShow): each new move flashes over the board
+     in the shared announce's overlay and punch-in, sized from the squares,
+     but the SAN keeps its case (Bb5, never BB5). About a second in all: a
+     quick 0.15 s punch-in, held to 0.65 s, then a 0.35 s fade. The hold and
+     the fade come from WL_CALLOUT_HOLD / WL_CALLOUT_FADE (the script sets
+     --wl-co-hold / --wl-co-fade from them), so tuning those two retimes
+     both the CSS and the timer. The fade fills forwards (not backwards, so
+     it leaves the punch-in alone while it waits): it stays faded until the
+     timer takes the overlay down. The move number rides above it on a
+     small plate in the HUD card's own pairing (brass text on the surface),
+     so it reads on every skin. */
+  #wl-announce.wl-callout #wl-announce-text{ display:flex; flex-direction:column; align-items:center; gap:.1em;
+    line-height:1; text-transform:none; font-size:clamp(52px, calc(var(--sq) * 1.75), 124px);
+    animation:wlCalloutIn .15s cubic-bezier(.16,1,.3,1) both,
+      wlCalloutOut var(--wl-co-fade, 350ms) ease-in-out var(--wl-co-hold, 650ms) forwards; }
+  #wl-announce .wl-co-san{ font-style:inherit; }
+  #wl-announce .wl-co-num{ font-size:max(13px, .19em); font-style:normal; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--brass-text); background:color-mix(in srgb, var(--surface) 92%, transparent);
+    padding:.34em .8em .28em; border-radius:999px; box-shadow:0 2px 10px rgba(0,0,0,.35);
+    -webkit-text-stroke-width:0; text-shadow:none; }
+  @keyframes wlCalloutIn{
+    from{ opacity:0; transform:skewX(-8deg) scale(2.4); }
+    to{ opacity:1; transform:skewX(-8deg) scale(1); }
+  }
+  @keyframes wlCalloutOut{
+    from{ opacity:1; transform:skewX(-8deg) scale(1); }
+    to{ opacity:0; transform:skewX(-8deg) scale(1.04); }
+  }
+  @keyframes wlCalloutFade{ from{ opacity:1; } to{ opacity:0; } }
+  /* The step's "solved it" words for the Next box only (wlStepBoxShow): the
+     side panel already shows the verdict and its own Next move button, so
+     this banner is never drawn; the box reads it and clicks its button. */
+  #wl-step-banner{ display:none !important; }
+  /* the called move in words, for the HUD's live region */
+  #view-play-wl .wl-sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0);
+    clip-path:inset(50%); white-space:nowrap; }
+
+  .wl-track{ display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+  .wl-dot{ min-width:20px; height:20px; padding:0 5px; border-radius:10px; border:1px solid var(--line);
+    background:var(--surface-2); color:color-mix(in srgb, var(--ink-soft) 60%, var(--ink));
+    display:inline-flex; align-items:center; justify-content:center;
+    font-family:"JetBrains Mono",monospace; font-size:10px; font-weight:700; }
+  .wl-dot.is-live{ opacity:1; background:var(--brass); border-color:var(--brass); color:var(--brass-ink); }
+  /* Results read like the graded chips: a tint and a ring of the result
+     color, the digit mixed toward the ink, missed dashed. Solid fills
+     failed on some skins (white on Bauhaus light's yellow --partial, 2:1;
+     Game Boy light's --good, 2.6:1), and a see-through pill vanished on
+     the page art (a red digit on Felt's green baize, 1.3:1). */
+  .wl-dot.is-clean{ opacity:1; background:var(--good-soft); border-color:var(--good);
+    box-shadow:inset 0 0 0 1px var(--good); color:color-mix(in srgb, var(--good) 60%, var(--ink)); }
+  .wl-dot.is-fixed{ opacity:1; background:var(--partial-soft); border-color:var(--partial);
+    box-shadow:inset 0 0 0 1px var(--partial); color:color-mix(in srgb, var(--partial) 60%, var(--ink)); }
+  .wl-dot.is-missed{ opacity:1; background:var(--bad-soft); border:2px dashed var(--bad);
+    color:color-mix(in srgb, var(--bad) 60%, var(--ink)); }
+
+  .wl-sheet{ background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);
+    padding:12px 14px 10px; display:flex; flex-direction:column; gap:10px; }
+  .wl-sheet-head{ display:flex; justify-content:space-between; align-items:baseline; gap:10px;
+    font-family:"JetBrains Mono",monospace; font-size:11px; font-weight:700; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--brass-text); }
+  .wl-san{ text-transform:none; letter-spacing:.02em; }
+  .wl-count{ font-weight:400; letter-spacing:.02em; text-transform:none; font-size:12px; color:var(--ink-soft); }
+  .wl-count b{ color:var(--ink); font-variant-numeric:tabular-nums; }
+  .wl-body{ display:flex; flex-direction:column; gap:10px; }
+  .wl-actions{ display:flex; flex-direction:column; gap:10px; min-width:0; }
+  /* One grid: a row per guard, a column per piece, the piece's own cell
+     empty -- so a column reads "who guards the queen". */
+  .wl-grid{ display:grid; grid-template-columns:auto repeat(var(--wl-n,4), minmax(0,46px));
+    gap:6px; align-items:center; justify-content:start; }
+  .wl-who{ display:flex; align-items:center; gap:7px; padding-right:4px; position:relative; }
+  .wl-who .piece-wrap{ width:32px; height:32px; }
+  .wl-letter{ position:absolute; left:25px; top:-5px; font-family:"JetBrains Mono",monospace; font-size:9.5px;
+    font-weight:700; line-height:13px; padding:0 3px; border-radius:4px;
+    background:var(--surface-2); color:var(--ink); border:1px solid var(--line); }
+  .wl-name{ font-size:13px; font-weight:600; color:var(--ink); min-width:50px; }
+  .wl-grid[data-n="5"] .wl-name, .wl-grid[data-n="6"] .wl-name{ display:none; }
+  .wl-who.is-armed .piece-wrap{ outline:2px solid var(--focus); outline-offset:3px; border-radius:6px; }
+  .wl-who.has-error::before{ content:""; position:absolute; left:-9px; top:2px; bottom:2px; width:3px;
+    border-radius:2px; background:var(--bad); }
+  .wl-chip{ position:relative; aspect-ratio:1; width:100%; padding:0; border-radius:9px; border:1px solid var(--line);
+    background:var(--surface-2); display:flex; align-items:center; justify-content:center; cursor:pointer;
+    touch-action:manipulation; -webkit-tap-highlight-color:transparent; transition:transform .12s ease; }
+  .wl-chip .piece-wrap{ width:74%; height:74%; opacity:.36; }
+  .wl-chip[aria-pressed="true"]{ background:color-mix(in srgb, var(--brass) 24%, var(--surface-2));
+    border-color:var(--brass); box-shadow:inset 0 0 0 1px var(--brass); }
+  .wl-chip[aria-pressed="true"] .piece-wrap{ opacity:1; }
+  .wl-chip:active:not(:disabled){ transform:scale(.92); }
+  .wl-chip:disabled{ cursor:default; }
+  .wl-chip:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  @media (hover:hover){ .wl-chip:hover:not([aria-pressed="true"]):not(:disabled) .piece-wrap{ opacity:.6; } }
+  .wl-self{ aspect-ratio:1; width:100%; border-radius:9px; border:1px dashed var(--line); opacity:.35; }
+  /* Graded after a Reveal, in the board's pens: found, not a guard, missed
+     (dashed: the chip you didn't press). Found and not-a-guard also carry
+     a tick or a cross, so the grade never rests on color alone. */
+  .wl-chip.is-right{ background:color-mix(in srgb, var(--wl-found) 18%, var(--surface-2));
+    border-color:var(--wl-found-ui); box-shadow:inset 0 0 0 1px var(--wl-found-ui); }
+  .wl-chip.is-wrong{ background:color-mix(in srgb, var(--wl-wrong) 18%, var(--surface-2));
+    border-color:var(--wl-wrong-ui); box-shadow:inset 0 0 0 1px var(--wl-wrong-ui); }
+  .wl-chip.is-missed{ background:transparent; border:2px dashed var(--wl-missed-ui); box-shadow:none; }
+  .wl-chip.is-right .piece-wrap, .wl-chip.is-wrong .piece-wrap, .wl-chip.is-missed .piece-wrap{ opacity:1; }
+  .wl-chip.is-right::after, .wl-chip.is-wrong::after{ content:"\2713"; position:absolute; top:-5px; right:-5px;
+    width:15px; height:15px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font:700 10px/1 system-ui, -apple-system, sans-serif; color:var(--surface); background:var(--wl-found-ui);
+    box-shadow:0 0 0 2px var(--surface); pointer-events:none; }
+  .wl-chip.is-wrong::after{ content:"\2715"; font-size:9px; background:var(--wl-wrong-ui); }
+
+  .wl-foot{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    border-top:1px solid var(--line); padding-top:10px; }
+  .wl-foot .btn-row{ margin-left:auto; }
+  .wl-verdict{ font-size:13px; color:var(--ink-soft); flex:1 1 120px; }
+  .wl-verdict.is-good{ color:color-mix(in srgb, var(--good) 65%, var(--ink)); font-weight:700; }
+  .wl-verdict.is-near{ color:color-mix(in srgb, var(--partial) 60%, var(--ink)); font-weight:700; }
+  .wl-verdict.is-bad{ color:color-mix(in srgb, var(--bad) 65%, var(--ink)); font-weight:700; }
+  .wl-tools{ display:flex; gap:6px; }
+  .wl-tools .btn{ flex:1 1 0; min-width:0; padding:8px 6px; font-size:13px; background:var(--surface-2); }
+  .wl-tools .btn[aria-expanded="true"], .wl-tools .btn[aria-pressed="true"]{ border-color:var(--brass);
+    color:color-mix(in srgb, var(--brass-text) 45%, var(--ink)); }
+  /* the house disabled look (Saved Puzzles, Puzzle History) */
+  .wl-tools .btn:disabled, .wl-foot .btn:disabled{ opacity:.45; cursor:not-allowed; }
+  #wl-peek{ touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  .wl-list{ background:var(--surface-2); border:1px solid var(--line); border-radius:8px; padding:8px 12px;
+    font-family:"JetBrains Mono",monospace; font-size:13px; line-height:1.9; color:var(--ink); }
+  .wl-mv{ display:inline-block; margin-right:12px; white-space:nowrap; }
+  .wl-mv i{ font-style:normal; color:var(--ink-soft); }
+  .wl-mv.is-now{ color:color-mix(in srgb, var(--brass-text) 45%, var(--ink)); font-weight:700;
+    text-decoration:underline 2px var(--brass); text-underline-offset:4px; }
+  .wl-why{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+  .wl-why li{ font-size:12.5px; line-height:1.45; color:var(--ink); background:var(--surface-2);
+    border-radius:6px; padding:6px 10px; border-left:3px solid var(--wl-wrong-ui); }
+  .wl-why li.is-missed{ border-left-color:var(--wl-missed-ui); }
+  #wl-legend > span{ white-space:nowrap; }
+  .wl-sw-found{ background:var(--wl-found-ui); }
+  .wl-sw-missed{ border:2px dashed var(--wl-missed-ui); background:transparent; }
+  .wl-sw-wrong{ border:2px dashed var(--wl-wrong-ui); background:transparent; }
+  /* Three key groups that wrap whole, never inside "hold Space peek". */
+  .wl-keys{ display:flex; flex-wrap:wrap; gap:4px 14px; font-family:"JetBrains Mono",monospace; font-size:11px; color:var(--ink-soft); }
+  .wl-keys > span{ white-space:nowrap; }
+  .wl-keys .kbd{ font-size:10.5px; padding:1px 5px; margin-right:3px; }
+  @media (hover:none){ .wl-keys{ display:none; } }
+
+  /* Peek and the truth view: the photo's vacated squares keep a ghost, the
+     pieces stand where they are now, moved ones get a brass ring. */
+  #wl-board .sq.wl-ghost .piece-wrap{ opacity:.22; }
+  #wl-board .sq.wl-moved::after{ content:""; position:absolute; inset:0; pointer-events:none;
+    box-shadow:inset 0 0 0 3px var(--brass); }
+  #wl-frame.wl-peeking{ outline:2px dashed var(--brass); outline-offset:-7px; }
+  /* over the arrows: a claim the wrong way round lies along a real guard's
+     arrow, and a claim through a blocker along the blocked one's */
+  .wl-wrong-svg{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:6; }
+
+  /* The line at the end, banner and Next box: the moves that weren't first
+     try are bold. The house brass is a fill color on some skins (Drive-Thru's
+     yellow on its pale box), so here it is pulled toward the ink and gets a
+     brass underline; Bauhaus keeps its own highlighter. */
+  :root:not([data-skin="bauhaus"]) #wl-result-answer b,
+  :root:not([data-skin="bauhaus"]) #next-answer b.wl-slip{ color:color-mix(in srgb, var(--brass-text) 45%, var(--ink));
+    text-decoration:underline 2px var(--brass); text-underline-offset:4px; }
+
+  /* Phones: the tools (Peek with them) sit right under the sheet's head,
+     next to the board, so holding Peek shows the whole board; the List
+     opens under them. */
+  @media (max-width:619.98px){
+    #view-play-wl .wl-actions{ display:contents; }
+    #view-play-wl .wl-tools{ order:-2; }
+    #view-play-wl .wl-list{ order:-1; }
+  }
+
+  /* iPad portrait and other stacked widths: the sheet goes wide and short,
+     grid on the left, buttons beside it. */
+  @media (min-width:620px) and (max-width:1179.98px){
+    .wl-body{ flex-direction:row; align-items:flex-start; gap:22px; }
+    .wl-actions{ flex:1 1 220px; }
+    .wl-foot{ border-top:0; padding-top:0; }
+  }
+  /* Landscape iPads under 1180px (1024x768, 1080x810, 1133x744): stacked,
+     the board would shrink to phone size (39px squares at 1024x768) to keep
+     the sheet on screen, so here the sheet goes beside the board as it does
+     from 1180px. The wrap is still the 880px one: 404px is its padding, the
+     panel, the gap and the board's frame and labels. */
+  @media (min-width:900px) and (max-width:1179.98px) and (min-aspect-ratio:5/4){
+    #view-play-wl{ --wl-reserve:224px;
+      --sq:clamp(30px, min(calc((min(100vw, 880px) - 404px) / 8), calc((var(--wl-vh) - var(--wl-reserve)) / 8)), 85px); }
+    .wrap.play-mode #view-play-wl.view.active.has-side{ display:grid; grid-template-columns:minmax(0,1fr) 300px;
+      column-gap:18px; align-items:start; }
+    .wrap.play-mode #view-play-wl.view.active.has-side > *{ grid-column:1; }
+    .wrap.play-mode #view-play-wl.view.active.has-side > .side-panel{ grid-column:2; grid-row:1 / span 20; gap:12px; }
+    .wrap.play-mode #view-play-wl .hud{ padding-right:18px; }
+    #view-play-wl .wl-body{ flex-direction:column; gap:10px; }
+    #view-play-wl .wl-foot{ border-top:1px solid var(--line); padding-top:10px; }
+  }
+  /* Under 960px the panel's top right runs under the settings button. */
+  @media (min-width:900px) and (max-width:959.98px) and (min-aspect-ratio:5/4){
+    .wrap.play-mode #view-play-wl.view.active.has-side > .side-panel{ padding-top:56px; }
+  }
+  /* The eyebrow stays one line, so holding Peek never moves the board (or
+     the Peek button under the finger); phones get the short form. */
+  #view-play-wl .hud-left{ min-width:0; }
+  #view-play-wl .hud-mode{ white-space:nowrap; min-width:0; }
+  #wl-hud-mode{ min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  @media (max-width:480px){
+    .wl-mode-more{ display:none; }
+    .wl-call-move{ font-size:32px; }
+    .wl-grid{ grid-template-columns:auto repeat(var(--wl-n,4), minmax(0,44px)); gap:5px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    .wl-call.is-fresh{ animation:none; }
+    #wl-announce.wl-callout #wl-announce-text{ animation:wlCalloutFade var(--wl-co-fade, 350ms) linear var(--wl-co-hold, 650ms) forwards; }
+    .wl-chip{ transition:none; }
+    .wl-chip:active:not(:disabled){ transform:none; }
+  }

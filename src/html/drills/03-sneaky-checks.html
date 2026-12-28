@@ -1,0 +1,140 @@
+  <!-- ============ SETUP: SNEAKY CHECKS ============ -->
+  <section class="view" id="view-setup-checks">
+    <button class="back-link" data-nav="menu">&larr; All drills</button>
+    <div class="panel">
+      <div>
+        <div class="eyebrow">Drill 06</div>
+        <h1 class="title" style="font-size:26px;">Sneaky Checks</h1>
+      </div>
+
+      <div class="field-hint" style="margin-top:-6px;">Your king is in <b>double check</b>, so it has to move &#8212; nothing can block two checks at once. Three steps: see the checks, work out which escapes are traps, then commit to the one square that ends the attack.</div>
+
+      <div class="field">
+        <div class="field-label">Three phases</div>
+        <div class="hotkey-grid">
+          <div class="hotkey-item">
+            <span class="kbd">1</span>
+            <span class="hotkey-desc">Right-click-drag a <b style="color:#e8b339;">yellow arrow</b> from each checking piece onto the king</span>
+          </div>
+          <div class="hotkey-item">
+            <span class="kbd">2</span>
+            <span class="hotkey-desc">Then a <b style="color:#8b5cf6;">purple arrow</b> from the king to every flight square that runs into another check</span>
+          </div>
+          <div class="hotkey-item">
+            <span class="kbd">3</span>
+            <span class="hotkey-desc">Finally walk the king to the square that's left</span>
+          </div>
+        </div>
+        <div class="field-hint">Every flight square looks frightening. On all but one the attacker still has a check waiting and the assault rolls on. The right square leaves them with nothing &#8212; the attack is simply over.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Position complexity</div>
+        <div class="toggle-row" id="checks-diff-row">
+          <button class="toggle" data-val="easy">Easy</button>
+          <button class="toggle active" data-val="medium">Medium</button>
+          <button class="toggle" data-val="hard">Hard</button>
+        </div>
+        <div class="field-hint">Harder boards put more attackers around your king, so more escape squares run into a follow-up check.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Show how many checks</div>
+        <div class="toggle-row" id="checks-hint-row">
+          <button class="toggle active" data-val="on">On</button>
+          <button class="toggle" data-val="off">Off</button>
+        </div>
+        <div class="field-hint">A scaffold worth dropping once the pattern lands &#8212; with it off you have to trust your own count.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Clock</div>
+        <div class="toggle-row" id="checks-time-row">
+          <button class="toggle" data-val="20">20s</button>
+          <button class="toggle active" data-val="35">35s</button>
+          <button class="toggle" data-val="60">60s</button>
+          <button class="toggle" data-val="custom">Custom</button>
+        </div>
+        <div class="custom-time">
+          <input type="number" id="checks-time-custom" min="5" max="180" step="5" value="35" disabled aria-label="Custom clock, in seconds">
+          <span class="unit">seconds per position</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="start-checks-drill">Start drill</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PLAY: SNEAKY CHECKS ============ -->
+  <section class="view has-side" id="view-play-checks">
+    <button class="back-link" data-nav="setup-checks">&larr; Change settings</button>
+
+    <div class="hud">
+      <div class="hud-left">
+        <div class="hud-mode" id="checks-hud-mode"><span class="side-dot w" id="checks-side-dot"></span><span id="checks-hud-mode-text">DOUBLE CHECK</span></div>
+        <div class="hud-round" id="checks-hud-round">Round 1</div>
+      </div>
+      <div class="clock" id="checks-clock">0:35</div>
+    </div>
+
+    <div class="phase-strip">
+      <span class="phase-step is-live" id="checks-phase-1"><i>1</i> Show the checks</span>
+      <span class="phase-arrow">&rarr;</span>
+      <span class="phase-step" id="checks-phase-2"><i>2</i> Mark the traps</span>
+      <span class="phase-arrow">&rarr;</span>
+      <span class="phase-step" id="checks-phase-3"><i>3</i> Walk the king</span>
+    </div>
+    <div class="anno-hint" data-anno-profile="off">
+      <span>Right-click-drag: arrow</span>
+      <span>&#183; left-click: clear</span>
+    </div>
+
+    <div class="board-frame" style="position:relative;">
+      <div class="board-col">
+        <div class="board-inner">
+          <div class="rank-labels" id="checks-rank-labels"></div>
+          <div class="board" id="checks-board"></div>
+        </div>
+        <div class="file-labels" id="checks-file-labels"></div>
+      </div>
+      <div class="announce" id="checks-announce"><span id="checks-announce-text"></span></div>
+    </div>
+
+    <div class="side-panel">
+      <div class="controls">
+        <div class="selected-count" id="checks-sel-count">0 arrows drawn</div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" id="checks-clear-sel">Clear</button>
+          <button class="btn btn-primary" id="checks-submit-round">Submit</button>
+        </div>
+      </div>
+
+      <div class="arcade-prompt" id="checks-prompt">Draw an arrow from each checking piece to the king.</div>
+
+      <div class="legend">
+        <span><i class="swatch" style="background:#e8b339;"></i> check on you</span>
+        <span><i class="swatch" style="background:#8b5cf6;"></i> escape that's a trap</span>
+        <span><i class="swatch correct"></i> the safe square</span>
+      </div>
+
+      <div class="result-banner" id="checks-result-banner" style="display:none;">
+        <div class="result-line" id="checks-result-line">Round complete</div>
+        <div class="result-sub" id="checks-result-sub"></div>
+        <div class="result-answer" id="checks-result-answer"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="checks-next-round">Next position</button>
+          <button class="btn btn-ghost" data-nav="setup-checks">Change settings</button>
+        </div>
+      </div>
+
+      <div class="scoreboard">
+        <div class="stat"><div class="stat-val" id="checks-stat-rounds">0</div><div class="stat-label">Rounds</div></div>
+        <button type="button" class="stat stat-toggle"><span class="stat-val" id="checks-stat-acc"><span class="stat-fit">&mdash;</span></span><span class="stat-label">Solved</span></button>
+        <div class="stat"><div class="stat-val" id="checks-stat-streak">0</div><div class="stat-label">Streak</div></div>
+        <div class="stat"><div class="stat-val" id="checks-stat-best">0</div><div class="stat-label">Best streak</div></div>
+      </div>
+    </div>
+  </section>
+

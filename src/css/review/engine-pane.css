@@ -1,0 +1,391 @@
+  /* ===== Game review: the review pane, eval graph and opening explorer (hr-, hx-) =====
+     Badge discs keep Repertoire Lab's colors with dark symbols (they pass
+     where white fails); the legend uses neutral outlined pills, so no run
+     of colored swatches appears. The graph and the explorer's result bars
+     use the eval bar's fixed white and black. */
+  #view-play-history{
+    --hr-book:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2.5 5.6c3.1-1.3 6.2-1.2 8.8.5v13c-2.6-1.6-5.7-1.7-8.8-.4z M12.7 6.1c2.6-1.7 5.7-1.8 8.8-.5v13.1c-3.1-1.3-6.2-1.2-8.8.4z'/%3E%3C/svg%3E");
+    --hr-miss:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.4 2.8 12 9.4l6.6-6.6 2.6 2.6-6.6 6.6 6.6 6.6-2.6 2.6-6.6-6.6-6.6 6.6-2.6-2.6 6.6-6.6-6.6-6.6z'/%3E%3C/svg%3E");
+  }
+  .hv-badge-book::before, .hv-sq-badge-book::before, .hr-sym-book::before{
+    content:''; display:block; width:78%; height:78%; background:currentColor;
+    -webkit-mask:var(--hr-book) center / contain no-repeat; mask:var(--hr-book) center / contain no-repeat;
+  }
+  /* the symbol on the blunder red: #10151d is 4.4:1 there, black is 5:1 */
+  .hv-badge-blunder, .hv-sq-badge-blunder{ color:#000; }
+  /* z-index 6: above the arrows (yours 5, the engine's 4), so an arrow across the square never buries it (2026-11-19) */
+  .hv-sq-badge{
+    position:absolute; top:3%; right:3%; z-index:6; width:38%; height:38%; box-sizing:border-box;
+    display:flex; align-items:center; justify-content:center; border-radius:50%; pointer-events:none;
+    font:800 calc(var(--sq) * .18)/1 "Helvetica Neue",Helvetica,Arial,sans-serif; letter-spacing:-.04em; color:#10151d;
+    box-shadow:0 0 0 1.5px rgba(255,255,255,.9), 0 1px 3px rgba(0,0,0,.4);
+  }
+  .hv-sq-badge-book::before{ width:72%; height:72%; }
+  /* Miss (only ever yours): an X, drawn like the book */
+  .hv-badge-miss::before, .hv-sq-badge-miss::before{
+    content:''; display:block; width:58%; height:58%; background:currentColor;
+    -webkit-mask:var(--hr-miss) center / contain no-repeat; mask:var(--hr-miss) center / contain no-repeat;
+  }
+  /* your badge (the move menu's Badge row): a thin ring in the ink color around the move list's
+     disc; a dark one outside the board disc's white */
+  .hv-badge.hv-own{ box-shadow:0 0 0 1.5px var(--ink); }
+  .hv-sq-badge.hv-own{ box-shadow:0 0 0 1.5px rgba(255,255,255,.9), 0 0 0 3px #10151d, 0 1px 3px rgba(0,0,0,.4); }
+  /* the Badge row on top of a game move's menu: chess.com's ten, five a row (HV_BDG_COLS), the
+     name of the one under the pointer or the focus at the right of its heading */
+  .hv-bdg-head{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+  .hv-bdg-name{ min-width:0; padding-right:10px; font-size:12px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hv-bdg-grid{ display:grid; grid-template-columns:repeat(5, 36px); justify-content:center; gap:2px; padding:2px 6px 4px; }
+  .hv-bdg-pick, .hv-clamp-pick, .hv-hl-pick{ display:flex; align-items:center; justify-content:center; width:36px; height:36px; padding:0; border:0; border-radius:50%; background:none; cursor:pointer; }
+  .hv-bdg-pick:hover, .hv-clamp-pick:hover, .hv-hl-pick:hover{ background:var(--surface-2); }
+  .hv-bdg-pick:focus-visible, .hv-clamp-pick:focus-visible, .hv-hl-pick:focus-visible{ outline:2px solid var(--focus); outline-offset:-1px; }
+  .hv-bdg-grid.hv-hl-grid{ grid-template-columns:repeat(6, 36px); }
+  .hv-hl-sw{ display:block; width:26px; height:26px; border-radius:50%; background:color-mix(in srgb, var(--hl) 35%, transparent); box-shadow:inset 0 0 0 1px rgba(20,21,23,.4); }
+  .hv-hl-pick.is-on .hv-hl-sw{ box-shadow:0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink); }
+  /* Golden rule (2026-11-24): the highlight's own bar under the six, and beside the menu's comment; the same plate on the
+     comment card and the game's mark */
+  .hv-bdg-grid .hv-hl-pick.is-gold{ grid-column:1 / -1; width:auto; height:30px; margin:4px 2px 2px; gap:9px; border-radius:999px; background:none; box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--gr-2) 80%, var(--ink)); color:var(--ink); font-family:inherit; font-size:12.5px; font-weight:700; line-height:1; }
+  .hv-hl-pick.is-gold .hv-hl-sw{ width:30px; height:12px; border-radius:1px; background:var(--gr-plate); box-shadow:none; clip-path:polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+  .hv-bdg-grid .hv-hl-pick.is-gold:hover{ background:var(--surface-2); }
+  .hv-bdg-grid .hv-hl-pick.is-gold.is-on{ background:var(--gr-plate); box-shadow:inset 0 0 0 1px var(--gr-lo); color:var(--gr-ink); }
+  .hv-hl-pick.is-gold.is-on .hv-hl-sw{ display:none; }
+  .hv-pop-comrow{ display:flex; align-items:stretch; gap:6px; }
+  .hv-pop-comrow .hv-pop-com{ flex:1 1 auto; white-space:nowrap; }
+  .hv-pop-gold{ position:relative; flex:0 0 auto; align-self:center; margin:0 4px 0 0; padding:5px 11px; border:0; border-radius:999px; background:none; box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--gr-2) 80%, var(--ink)); color:var(--ink); font:inherit; font-size:12px; font-weight:700; line-height:1.2; white-space:nowrap; cursor:pointer; }
+  .hv-pop-gold:hover, .hv-pop-gold:focus-visible{ background:var(--surface-2); }
+  .hv-pop-gold:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+  .hv-pop-gold[aria-checked="true"]{ background:var(--gr-plate); box-shadow:inset 0 0 0 1px var(--gr-lo); color:var(--gr-ink); }
+  .hv-com-pop-top{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:2px 10px; }
+  #view-play-history .hv-com-gold{ margin:-4px 0; padding:4px 2px; min-height:32px; color:var(--ink); font-size:12.5px; }
+  .hv-switch.hv-com-gold[aria-checked="true"] .hv-switch-track{ background:var(--gr-plate); box-shadow:inset 0 0 0 1.5px var(--gr-lo); }
+  .hv-switch.hv-com-gold[aria-checked="true"] .hv-switch-knob{ background:var(--gr-ink); }
+  @media (pointer:coarse){ #gh-gold{ min-height:44px; } .hv-bdg-grid .hv-hl-pick.is-gold{ height:44px; } .hv-pop-gold{ min-height:32px; } .hv-pop-gold::after{ content:''; position:absolute; inset:-6px 0; } #view-play-history .hv-com-gold{ min-height:44px; padding:4px 6px; } }
+  .hv-bdg-pick .hv-badge{ width:28px; height:28px; margin:0; font-size:13px; vertical-align:0; }
+  .hv-bdg-pick.is-on .hv-badge{ box-shadow:0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink); }
+  /* under the ten (2026-11-24): "No badge" (the review's is taken off this move) and "Use the review's" */
+  .hv-bdg-words{ display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:0 8px 6px; }
+  .hv-bdg-word{ min-height:30px; padding:4px 8px; border:1px solid var(--line); border-radius:999px; background:none; color:var(--ink); font:inherit; font-size:12px; font-weight:600; line-height:1.15; white-space:nowrap; cursor:pointer; }
+  .hv-bdg-word:only-child{ grid-column:1 / -1; }
+  .hv-bdg-word:hover{ background:var(--surface-2); }
+  .hv-bdg-word.is-on{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  .hv-bdg-word:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+  @media (pointer:coarse){ .hv-bdg-word{ min-height:44px; } }
+  @media (pointer:coarse){ .hv-bdg-grid{ grid-template-columns:repeat(5, 44px); gap:0; } .hv-bdg-grid.hv-hl-grid{ grid-template-columns:repeat(6, 44px); } .hv-bdg-pick, .hv-clamp-pick, .hv-hl-pick{ width:44px; height:44px; } }
+  /* the CLAMP row under it on a move of yours (2026-11-02): five checkboxes, every disc in its color, the ones on
+     ringed like a picked badge; a refusal (the record full) under them, never widening the menu */
+  .hv-clamp-pick .clamp-d{ width:28px; height:28px; font-size:13px; }
+  .hv-clamp-pick.is-on .clamp-d{ box-shadow:0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink); }
+  .hv-clamp-msg{ width:0; min-width:100%; box-sizing:border-box; padding:0 10px 4px; font-size:12px; line-height:1.35; color:var(--bad); }
+  /* whose slip (2026-11-12): Mine | Theirs in the row's head; theirs as rings (.clamp-d.is-theirs); a letter the other side
+     has on the move faded; punished or missed under the name line, never widening the menu */
+  .hv-clamp-whorow{ display:flex; align-items:center; justify-content:space-between; gap:8px; width:0; min-width:100%; box-sizing:border-box; padding:2px 10px 4px; }
+  .hv-clamp-whol{ font-size:12px; color:var(--ink-soft); white-space:nowrap; }
+  .hv-clamp-who{ display:inline-flex; flex:0 0 auto; border:1px solid var(--line); border-radius:999px; overflow:hidden; }
+  .hv-clamp-whob{ font:inherit; font-size:11.5px; font-weight:600; line-height:1; padding:4px 9px; border:0; background:none; color:var(--ink-soft); cursor:pointer; }
+  .hv-clamp-whob.is-on{ background:var(--ink); color:var(--surface); }
+  .hv-clamp-whob:focus-visible, .hv-clamp-outb:focus-visible{ outline:2px solid var(--focus); outline-offset:-2px; }
+  .hv-clamp-pick.is-other .clamp-d{ opacity:.38; }
+  .hv-clamp-pick .clamp-d.is-theirs{ box-shadow:inset 0 0 0 2px var(--cw); }
+  .hv-clamp-pick.is-on .clamp-d.is-theirs{ background:color-mix(in srgb, var(--cw) 22%, var(--surface)); box-shadow:inset 0 0 0 2px var(--cw), 0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink); }
+  .hv-clamp-out{ width:0; min-width:100%; box-sizing:border-box; padding:4px 10px 6px; }
+  .hv-clamp-out[hidden], .hv-clamp-outbs[hidden]{ display:none; }
+  .hv-clamp-outq{ font-size:12px; line-height:1.35; color:var(--ink-soft); }
+  .hv-clamp-outbs{ display:flex; gap:6px; margin-top:6px; }
+  .hv-clamp-outb{ flex:1 1 0; font:inherit; font-size:12px; font-weight:600; padding:5px 8px; border:1px solid var(--line); border-radius:999px; background:none; color:var(--ink); cursor:pointer; }
+  .hv-clamp-outb.is-on{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  @media (pointer:coarse){ .hv-clamp-whob{ min-height:40px; padding:0 14px; } .hv-clamp-outb{ min-height:40px; } }
+  .hv-sq-ckd.is-theirs{ background:rgba(20,21,23,.82); box-shadow:inset 0 0 0 calc(var(--sq) * .045) var(--cw), 0 0 0 1.5px rgba(255,255,255,.9), 0 1px 3px rgba(0,0,0,.4); }
+  /* the move on the board's CLAMP letters (hvClampSqDraw): in the bottom-left corner of the squares they're about (the
+     badge has the top-right), side by side; three or more on one square smaller, three a row going up. White on the
+     letter's color with the badge's white ring: they read on every skin's squares */
+  /* z-index 6: above the arrows, like the badge (2026-11-19) */
+  .hv-sq-ck{
+    position:absolute; left:3%; bottom:3%; z-index:6; width:94%; display:flex; flex-wrap:wrap-reverse; gap:calc(var(--sq) * .03);
+    pointer-events:none;
+  }
+  .hv-sq-ckd{
+    box-sizing:border-box; flex:0 0 auto; width:calc(var(--sq) * .36); height:calc(var(--sq) * .36); border-radius:50%;
+    display:flex; align-items:center; justify-content:center; color:#fff; font:800 calc(var(--sq) * .19)/1 "JetBrains Mono",monospace;
+    box-shadow:0 0 0 1.5px rgba(255,255,255,.9), 0 1px 3px rgba(0,0,0,.4);
+  }
+  .hv-sq-ck.is-many .hv-sq-ckd{ width:calc(var(--sq) * .28); height:calc(var(--sq) * .28); font-size:calc(var(--sq) * .16); }
+  /* the letter card (hvLc*, 2026-11-28): a circle is pressed for its card (the box stays out of the way of the square's other
+     presses); a finger's reach a little wider than the circle. The circle the card is about ringed in the page's ink */
+  .hv-sq-ckd{ position:relative; pointer-events:auto; cursor:pointer; }
+  .hv-sq-ckd::before{ content:''; position:absolute; inset:-3px; border-radius:50%; }
+  @media (pointer:coarse){ .hv-sq-ckd::before{ inset:-7px; } }
+  .hv-sq-ckd.is-lc{ outline:2px solid var(--ink); outline-offset:1.5px; }
+  /* (2026-11-30) the piece a letter is about vs a square in its line: the piece keeps the full disc and is ringed in the letter's
+     color (white keylines on both sides: it reads on light and dark squares); a square in the line (empty, the attacker, a path)
+     gets a smaller disc and no ring. A finger's reach stays 44px round the small one */
+  .hv-sq-ckd.is-line{ width:calc(var(--sq) * .24); height:calc(var(--sq) * .24); font-size:calc(var(--sq) * .135); }
+  .hv-sq-ck.is-many .hv-sq-ckd.is-line{ width:calc(var(--sq) * .2); height:calc(var(--sq) * .2); font-size:calc(var(--sq) * .115); }
+  @media (pointer:coarse){ .hv-sq-ckd.is-line::before{ inset:calc(var(--sq) * .12 - 22px); } }
+  .hv-sq-ckr{ position:absolute; inset:6%; z-index:5; border-radius:50%; pointer-events:none; border:2.5px solid var(--cw);
+    box-shadow:0 0 0 1px rgba(255,255,255,.92), 0 0 0 2px rgba(18,18,22,.78), inset 0 0 0 1px rgba(255,255,255,.92); }      /* white, then a dark hairline: one of the three holds on any square */
+  :root[data-skin="glass"] .board .hv-sq-ckr{ box-shadow:0 0 0 1px rgba(255,255,255,.92), 0 0 0 2px var(--sg-lead), inset 0 0 0 1px rgba(255,255,255,.92); }
+  .hv-lc-q{ position:absolute; inset:0; z-index:2; pointer-events:none; background:color-mix(in srgb, var(--lc) 20%, transparent);
+    box-shadow:inset 0 0 0 calc(var(--sq) * .06) color-mix(in srgb, var(--lc) 75%, transparent); }
+  .hv-lc{
+    position:absolute; z-index:30; box-sizing:border-box; display:flex; flex-direction:column; gap:7px; padding:6px 10px 10px;
+    background:var(--surface); border:1px solid var(--line); border-radius:8px; box-shadow:0 10px 28px rgba(0,0,0,.3);
+    color:var(--ink); font-family:"Libre Franklin",system-ui,-apple-system,sans-serif; overflow-y:auto; overscroll-behavior:contain;
+  }
+  :root[data-skin="uptown"] .hv-lc{ font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; }
+  .hv-lc-head{ display:flex; align-items:center; gap:8px; margin-right:-6px; }
+  .hv-lc-mv{ flex:1 1 auto; min-width:0; font:700 12.5px/1.3 "JetBrains Mono",monospace; color:var(--ink-soft); }
+  .hv-lc-x{ flex:0 0 auto; width:28px; height:28px; padding:0; border:0; border-radius:6px; background:none; cursor:pointer; color:var(--ink-soft);
+    font-size:19px; line-height:1; display:inline-flex; align-items:center; justify-content:center; }
+  .hv-lc-x:hover{ color:var(--ink); background:var(--surface-2); }
+  .hv-lc-x:focus-visible{ outline:2px solid var(--focus); outline-offset:-2px; }
+  @media (pointer:coarse){ .hv-lc-x{ width:40px; height:40px; margin:-6px -4px -6px 0; } }
+  .hv-lc-l{ display:flex; flex-direction:column; gap:3px; }
+  .hv-lc-l + .hv-lc-l{ border-top:1px solid var(--line); padding-top:8px; }
+  .hv-lc-top{ display:flex; align-items:center; gap:7px; font-size:13.5px; font-weight:700; line-height:1.3; }
+  .hv-lc-d{ flex:0 0 auto; box-sizing:border-box; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+    color:#fff; font:800 12px/1 "JetBrains Mono",monospace; box-shadow:0 0 0 1.5px rgba(255,255,255,.9), 0 1px 3px rgba(0,0,0,.35); }
+  .hv-lc-d.is-theirs{ background:rgba(20,21,23,.82); box-shadow:inset 0 0 0 2.5px var(--cw), 0 0 0 1.5px rgba(255,255,255,.9), 0 1px 3px rgba(0,0,0,.35); }
+  .hv-lc-who{ display:flex; flex-wrap:wrap; align-items:center; gap:2px 6px; font-size:12px; line-height:1.4; color:var(--ink-soft); }
+  .hv-lc-hand{ font-weight:600; color:var(--ink); }
+  .hv-lc-dz{ padding:0 6px; border-radius:3px; font-weight:600; color:var(--sv-tx); background:linear-gradient(180deg, var(--sv-1), var(--sv-2) 45%, var(--sv-3));
+    box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ink) 40%, transparent); }
+  .hv-lc-note{ margin:1px 0 0; font-size:13.5px; line-height:1.45; color:var(--ink); white-space:pre-wrap; overflow-wrap:anywhere; }
+  :root[data-skin="chessbook"] .hv-lc-note{ font-family:"EB Garamond","Libre Franklin",Georgia,serif; font-size:14.5px; }
+  .hv-lc-note.is-none{ color:var(--ink-soft); font-style:italic; }
+  .hv-lc .hv-com-mv{ color:var(--ink); font-weight:600; text-decoration-color:var(--brass-text); }
+  .hv-lc-sq{ font-size:12px; line-height:1.4; color:var(--ink-soft); }
+  .hv-lc-out{ font-size:12px; line-height:1.4; font-weight:600; color:var(--ink); }
+  .hv-lc-mech{ font-size:12px; line-height:1.4; color:var(--ink); }
+  .hv-lc-ls{ display:none; }
+  .hv-lc.is-sm .hv-lc-mk, .hv-lc.is-sm .hv-lc-lw{ display:none; }
+  .hv-lc.is-sm .hv-lc-ls{ display:inline; }
+  .hv-lc.is-sm.is-multi .hv-lc-mech{ display:none; }
+  .hv-lc-ckl{ display:inline; font:inherit; font-size:12px; color:var(--ink); background:none; border:0; padding:0; text-align:left; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+  .hv-lc-ckl:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  @media (pointer:coarse){ .hv-lc-ckl{ position:relative; } .hv-lc-ckl::after{ content:''; position:absolute; inset:-14px -4px; } }
+  .hv-lc.is-sm{ gap:5px; padding:4px 9px 8px; }
+  .hv-lc.is-sm .hv-lc-l{ gap:1px; } .hv-lc.is-sm .hv-lc-l + .hv-lc-l{ padding-top:6px; }
+  .hv-lc.is-sm .hv-lc-note{ font-size:13px; line-height:1.38; } .hv-lc.is-sm :is(.hv-lc-sq, .hv-lc-out, .hv-lc-who){ line-height:1.3; }
+  /* a square's CLAMP box (Space + right-click, or "Mark a square"): the move and the square, what's on it, the five
+     letters (the move menu's CLAMP discs: on = this square carries it) */
+  .hv-sq-pop{ z-index:60; min-width:0; width:max-content; max-width:calc(100vw - 16px); padding:4px 4px 6px; }
+  .hv-sq-head{ display:flex; align-items:center; gap:8px; padding:4px 2px 0 10px; }
+  .hv-sq-title{ flex:1 1 auto; font:700 13px/1.25 "JetBrains Mono",monospace; color:var(--ink); white-space:nowrap; }
+  .hv-sq-x{
+    flex:0 0 auto; width:28px; height:28px; padding:0; border:0; border-radius:6px; background:none; cursor:pointer;
+    color:var(--ink-soft); font-size:19px; line-height:1; display:inline-flex; align-items:center; justify-content:center;
+  }
+  .hv-sq-x:hover{ background:var(--surface-2); color:var(--ink); }
+  .hv-sq-x:focus-visible{ outline:2px solid var(--focus); outline-offset:-1px; }
+  .hv-sq-what{ padding:0 10px 4px; font-size:12px; color:var(--ink-soft); }
+  /* the name under the letters never sizes the box (it changes as the pointer moves over them: a wider box would slide
+     the letters under the pointer, 2026-11-02); a long list of names ends in an ellipsis */
+  .hv-sq-name{
+    box-sizing:border-box; width:0; min-width:100%; height:15px; padding:0 10px; overflow:hidden; text-overflow:ellipsis;
+    font-size:12px; font-weight:600; line-height:15px; color:var(--ink); text-align:center; white-space:nowrap;
+  }
+  .hv-sq-pop.is-line{ padding:4px; }
+  .hv-sq-line{ max-width:260px; padding:8px 10px; font-size:13px; line-height:1.4; color:var(--ink); }
+  .hv-clamp-sq{ align-self:center; padding:4px 10px 6px; font-size:12px; color:var(--ink-soft); }
+  @media (pointer:coarse){ .hv-sq-x{ width:44px; height:44px; margin:-8px -2px -8px 0; } }
+  /* "Mark a square": the line asking for one, in the bottom player strip's place while it's there */
+  .hv-boardcol.is-asking #hv-row-bottom{ display:none; }
+  .hv-sq-ask{
+    display:flex; align-items:center; gap:8px; box-sizing:border-box; min-height:40px; padding:4px 6px 4px 12px;
+    border-radius:8px; background:var(--surface-2); color:var(--ink); font-size:13px; line-height:1.3;
+  }
+  .hv-sq-ask-t{ flex:1 1 auto; min-width:0; }
+  .hv-sq-ask-in{
+    flex:0 0 auto; box-sizing:border-box; width:4.2em; height:28px; padding:0 6px; border:1px solid var(--line); border-radius:5px;
+    background:var(--surface); color:var(--ink); font:600 13px/1 "JetBrains Mono",monospace;
+  }
+  .hv-sq-ask-in[aria-invalid="true"]{ border-color:var(--bad); }
+  .hv-sq-ask-x{ flex:0 0 auto; padding:6px 8px; }
+  @media (pointer:coarse){ .hv-sq-ask-in{ display:none; } .hv-sq-ask-x{ min-height:44px; } }
+  /* Settings > Click to draw: the strip under the review board, and the first square of an arrow being clicked */
+  .hv-cd{ display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; box-sizing:border-box; min-height:40px; padding:4px 10px;
+    border-radius:8px; background:var(--surface-2); color:var(--ink); font-size:13px; line-height:1.3; }
+  .hv-cd[hidden]{ display:none; }
+  .hv-cd-seg, .hv-cd-cs{ display:flex; gap:4px; }
+  .hv-cd-b{ appearance:none; -webkit-appearance:none; min-height:30px; padding:4px 12px; border:1px solid var(--line); border-radius:6px;
+    background:var(--surface); color:var(--ink); font:inherit; font-weight:600; cursor:pointer; }
+  .hv-cd-b[aria-pressed="true"]{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  .hv-cd-c{ appearance:none; -webkit-appearance:none; width:30px; height:30px; padding:0; border:2px solid var(--surface-2); border-radius:50%;
+    background:var(--c); cursor:pointer; box-shadow:0 0 0 1px var(--line); }
+  .hv-cd-c[aria-pressed="true"]{ box-shadow:0 0 0 2px var(--ink); }
+  .hv-cd-b:focus-visible, .hv-cd-c:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  .hv-cd-t{ flex:1 1 12em; min-width:0; color:var(--ink-soft); }
+  #hv-board .sq.cd-from{ outline:4px dashed #fff; outline-offset:-4px; background-image:linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,.45)); }
+  @media (pointer:coarse){ .hv-cd-b{ min-height:44px; } .hv-cd-c{ width:44px; height:44px; } }
+  .hr-vh{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap; }
+
+  .hr-wrap{ display:flex; flex-direction:column; gap:12px; }
+  .hr-start{ display:flex; flex-direction:column; align-items:flex-start; gap:8px; }
+  .hr-go{ padding:9px 18px; font-size:13.5px; }
+  /* ink on its opposite, not brass: the brass fill under brass-ink (or white) is
+     under 4.5:1 on Felt, Hustler and Game Boy light. Uptown keeps its own. */
+  :root:not([data-skin="uptown"]) #view-play-history .hr-go{ background:var(--ink); color:var(--surface); border-color:var(--ink); }
+  :root:not([data-skin="uptown"]) #view-play-history .hr-go:hover{ background:var(--ink-soft); border-color:var(--ink-soft); }
+  #hra-field .btn-row[hidden], #hra-field .btn[hidden], #hra-older-ask[hidden], #qk-box[hidden]{ display:none; }
+  #qk-box{ display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+  #hra-field .btn{ min-height:44px; }
+  @media (pointer:coarse){ #hra-field .toggle, #hra-field .btn-link{ min-height:44px; } }
+  #hra-field .gn-sync{ margin-top:10px; }
+  html.rl-embed #hra-field{ display:none; }          /* Repertoire Lab carries reviews its own way, and reviews nothing by itself */
+  .hr-lead, .hr-msg{ margin:0; font-size:12.5px; line-height:1.45; color:var(--ink); }
+  .hr-run{ display:flex; flex-direction:column; gap:8px; }
+  .hr-prog{ height:6px; border-radius:3px; background:var(--surface-2); box-shadow:inset 0 0 0 1px var(--line); overflow:hidden; }
+  .hr-prog-fill{ display:block; height:100%; width:0; background:var(--brass); transition:width .3s ease; }
+  .hr-run-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .hr-prog-text{ font-size:12.5px; color:var(--ink); font-variant-numeric:tabular-nums; min-width:0; }
+  .hr-cancel{ padding:5px 12px; font-size:12.5px; flex:0 0 auto; background:var(--surface); }
+  .hr-acc{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .hr-acc-side{ min-width:0; padding:7px 10px 8px; border:1px solid var(--line); border-radius:8px; background:var(--surface); }
+  .hr-acc-who{ display:flex; align-items:center; gap:6px; min-width:0; font-size:12.5px; font-weight:700; color:var(--ink); }
+  .hr-acc-name{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hr-acc-line{ display:flex; align-items:baseline; gap:7px; margin-top:3px; min-width:0; }
+  .hr-acc-num{ font:800 24px/1.05 "JetBrains Mono",monospace; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .hr-acc-lab{ font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); }
+  .hr-cc{ font-size:12.5px; line-height:1.4; color:var(--ink-soft); overflow-wrap:anywhere; }      /* chess.com's own accuracy (chesscom SPEC C.3) */
+  /* Phase of the game (hpf*): a field, your goal line on the left; the opening green, the
+     middlegame yellow, the endgame the red zone (the field's colors are the same on every skin) */
+  .hpf{ display:flex; flex-direction:column; gap:6px; container:hpf / inline-size; }
+  .hpf[hidden]{ display:none; }
+  .hpf-mini{ display:none; width:100%; height:26px; border-radius:5px; overflow:hidden; box-shadow:inset 0 0 0 1px rgba(0,0,0,.2); }      /* the folded card's */
+  .hpf-more{ display:flex; flex-direction:column; gap:6px; }
+  .hpf-dot{ display:inline-block; width:9px; height:9px; margin-right:6px; border-radius:50%; box-shadow:inset 0 0 0 1px rgba(0,0,0,.25); vertical-align:0; }
+  .hpf-how{ margin:0; font-size:12px; line-height:1.45; color:var(--ink-soft); }
+  .hpf-now{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+  .hpf-field{ position:relative; width:100%; aspect-ratio:4 / 1; border-radius:6px; overflow:hidden; box-shadow:inset 0 0 0 1px rgba(0,0,0,.2); }
+  .hpf-svg{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .hpf-num{ font:700 4.4px "Big Shoulders Display",sans-serif; fill:#ffffff; stroke:#1d231e; stroke-opacity:.4; stroke-width:.4px; paint-order:stroke; }
+  .hpf-zone{ font:800 3.6px "Big Shoulders Display",sans-serif; letter-spacing:.2px; fill:#16201a; fill-opacity:.74; }
+  @container hpf (max-width:330px){ .hpf-zone{ display:none; } }
+  .hpf-qtext{ font:800 2.7px "JetBrains Mono",monospace; fill:#16201a; }
+  .hpf-marks{ position:absolute; inset:0; pointer-events:none; }
+  /* dark symbols (white fails on the amber and orange), a white ring and a dark one round it
+     (the discs share their hues with the yellow and red zones) */
+  .hpf-mark{ pointer-events:auto; position:absolute; top:24%; transform:translateX(-50%); display:inline-flex; align-items:center; gap:1px; min-width:20px; height:18px; padding:0 4px; box-sizing:border-box;
+    border:1.5px solid #ffffff; border-radius:9px; box-shadow:0 0 0 1px rgba(0,0,0,.5), 0 1px 2px rgba(0,0,0,.35); color:#10151d; font:800 10px/15px "JetBrains Mono",monospace; cursor:pointer; white-space:nowrap; }
+  .hpf-mark-n{ font-size:8.5px; font-weight:700; opacity:.85; margin-left:1px; }
+  .hpf-mark[data-row="1"]{ top:calc(24% + 19px); }
+  .hpf-mark:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+  .hpf-queens{ font-size:12px; line-height:1.35; color:var(--ink-soft); }
+  .hpf-phases{ display:flex; flex-direction:column; gap:2px; }
+  .hpf-ph{ display:flex; flex-wrap:wrap; align-items:baseline; gap:0 6px; width:100%; min-width:0; padding:2px 6px 2px 7px; box-sizing:border-box;
+    border:0; border-left:4px solid var(--hpf-zone); border-radius:4px; background:transparent; color:var(--ink); font:inherit; line-height:1.35; text-align:left; cursor:pointer; }
+  .hpf-ph:hover:not(:disabled){ background:var(--surface-2); }
+  .hpf-ph:disabled{ cursor:default; color:var(--ink-soft); }
+  .hpf-ph[aria-current="step"]{ background:var(--surface-2); box-shadow:inset 0 0 0 1px var(--line); }
+  .hpf-ph[aria-current="step"] .hpf-ph-sub{ color:var(--ink); }       /* (the softer ink is under 4.5:1 on that ground on three themes) */
+  .hpf-ph:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+  .hpf-ph-name{ flex:0 0 6.2em; font-size:12.5px; font-weight:700; }
+  .hpf-ph-num{ flex:0 0 2.9em; text-align:right; font:800 13.5px/1.35 "JetBrains Mono",monospace; font-variant-numeric:tabular-nums; }
+  .hpf-ph-word{ font-size:12.5px; font-weight:600; }
+  .hpf-ph-sub{ display:flex; gap:0 6px; margin-left:auto; font-size:11.5px; color:var(--ink-soft); text-align:right; }
+  .hpf-ph-sub > :empty{ display:none; }
+  .hpf-ph-marks:not(:empty) + .hpf-ph-avg:not(:empty)::before{ content:'\00b7'; margin-right:6px; }
+  @container hpf (max-width:329px){ .hpf-ph-marks{ display:none; } .hpf-ph-marks + .hpf-ph-avg::before{ content:none !important; } }
+  .hpf-go{ align-self:flex-start; font-size:12.5px; }
+  .hpf-season{ font-size:12px; line-height:1.4; color:var(--ink-soft); }
+  .hpf-src{ font-size:12px; line-height:1.35; color:var(--ink-soft); }
+  .hpf-src[hidden]{ display:none; }
+  .hpf-season b{ color:var(--ink); font-weight:700; }
+  :root[data-skin="bauhaus"] :is(.hpf-field, .hpf-ph){ border-radius:0; }
+  .hr-acc-cc{ margin-top:2px; font-size:11.5px; line-height:1.3; color:var(--ink-soft); }
+  .hr-graph-wrap{ min-width:0; }
+  .hr-graph{ display:block; width:100%; height:110px; background:#2b2b2b; border-radius:6px; cursor:pointer; touch-action:pan-y; box-shadow:0 0 0 1px var(--line); }
+  .hr-graph:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  .hr-area{ fill:#f4f4f4; }
+  .hr-mid{ stroke:#8a8a8a; stroke-width:1; stroke-dasharray:3 3; }
+  /* a fixed amber core on a dark halo: reads on the graph's dark ground and on
+     its white share alike (a skin's brass is too dark on several light skins) */
+  .hr-cursor{ stroke:#f5b82e; stroke-width:2; }
+  .hr-cursor.is-var{ stroke-dasharray:4 3; }
+  .hr-cursor-halo{ stroke:rgba(16,21,29,.75); stroke-width:4; }
+  .hr-dot{ stroke:#10151d; stroke-width:1.2; }
+  .hr-counts{ width:100%; border-collapse:collapse; font-size:12.5px; color:var(--ink); }
+  .hr-counts th, .hr-counts td{ padding:3px 4px; border-bottom:1px solid var(--line); }
+  .hr-counts thead th{ font-weight:700; text-align:center; }
+  .hr-counts tbody tr:last-child > *{ border-bottom:0; }
+  .hr-counts .hr-gr > *{ border-top:1px solid var(--line); border-bottom:0; padding-top:7px; }
+  .hr-gr-n{ font-weight:800; font-size:14px; font-variant-numeric:tabular-nums; }
+  .hr-counts .hr-gr-note td{ border-bottom:0; padding:1px 4px 0; font-size:11.5px; line-height:1.35; color:var(--ink-soft); }
+  .hr-th0{ width:46%; }
+  .hr-col{ white-space:nowrap; }
+  .hr-col .hv-chip{ display:inline-block; vertical-align:-1px; margin-right:5px; }
+  .hr-col-name{ display:inline-block; max-width:calc(100% - 16px); overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; }
+  .hr-cls{ text-align:left; font-weight:600; white-space:nowrap; }
+  .hr-sym{
+    display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; min-width:26px; height:18px; padding:0 5px; margin-right:7px;
+    border:1.5px solid var(--ink-soft); border-radius:9px; vertical-align:middle;
+    font:800 10.5px/1 "Helvetica Neue",Helvetica,Arial,sans-serif; color:var(--ink);
+  }
+  .hr-sym-book::before{ width:14px; height:12px; }
+  .hr-num{ text-align:center; }
+  .hr-count{
+    min-width:36px; padding:3px 8px; border:0; border-radius:5px; background:none; cursor:pointer;
+    font:inherit; font-weight:800; font-variant-numeric:tabular-nums; color:var(--ink);
+  }
+  .hr-count:hover:not(:disabled){ background:var(--surface-2); }
+  .hr-count:disabled{ cursor:default; font-weight:500; color:var(--ink-soft); }
+  .hr-count:focus-visible, .hr-link:focus-visible, .hx-mv:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+  .hr-foot{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; padding-top:8px; border-top:1px solid var(--line); font-size:12px; color:var(--ink-soft); }
+  .hr-link{ padding:0; border:0; background:none; cursor:pointer; font:inherit; font-weight:700; color:var(--ink); text-decoration:underline; text-underline-offset:2px; }
+
+  /* Clear analysis (2026-11-24): its button beside Run again, its question in the card, Undo after it */
+  .hr-foot-btns{ display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px 16px; }
+  .hr-ask{ display:flex; flex-direction:column; gap:10px; padding:12px; border:1px solid var(--line); border-radius:8px; background:var(--surface-2); font-size:13px; line-height:1.45; color:var(--ink); }
+  .hr-ask[hidden], .hr-own[hidden], .hr-gone[hidden]{ display:none; }
+  .hr-ask p{ margin:0; }
+  .hr-own{ display:flex; align-items:center; gap:8px; min-height:28px; cursor:pointer; }
+  .hr-own input{ flex:0 0 auto; width:18px; height:18px; margin:0; accent-color:var(--ink); }
+  .hr-ask-row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .hr-ask-row .btn{ min-width:92px; }
+  .hr-gone{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; }
+  @media (pointer:coarse){
+    #view-play-history .hr-foot-btns .hr-link, #view-play-history .hr-gone .hr-link{ min-height:44px; padding:0 6px; margin:-6px; }
+    .hr-own{ min-height:44px; }
+    .hr-own input{ width:22px; height:22px; }
+    .hr-ask-row .btn{ min-height:44px; }
+  }
+
+  .hr-tabdot{
+    display:inline-block; width:9px; height:9px; margin-left:5px; vertical-align:1px; border-radius:50%;
+    background:conic-gradient(var(--brass) var(--hr-p, 0%), var(--surface-2) 0); box-shadow:0 0 0 1.5px var(--ink-soft);
+  }
+  :root[data-skin="bauhaus"] :is(.hr-acc-side, .hr-graph, .hr-sym, .hr-count, .hr-ask, .hx-bar, .hx-tag){ border-radius:0; }
+
+  .hx-head{ display:flex; flex-direction:column; gap:8px; margin-bottom:8px; }
+  .hx-title-row{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+  h2.hx-title{ margin:0; font-size:13px; font-weight:800; letter-spacing:0; color:var(--ink); }
+  .hx-total{ font-size:12px; color:var(--ink-soft); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .hx-seg{ gap:4px; flex-wrap:nowrap; }
+  .hx-seg .toggle{ flex:1 1 0; min-width:0; padding:6px 10px; font-size:12.5px; white-space:nowrap; }
+  :root:not([data-skin="uptown"]) #view-play-history .hx-seg .toggle.active{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  .hx-opening{ font-size:12.5px; color:var(--ink); overflow-wrap:anywhere; }
+  .hx-body{ min-width:0; }
+  .hx-msg{ margin:4px 0 8px; font-size:12.5px; line-height:1.45; color:var(--ink); }
+  .hx-table{ width:100%; table-layout:fixed; border-collapse:collapse; font-size:12.5px; color:var(--ink); }
+  .hx-table th{ padding:3px 4px 6px; border-bottom:1px solid var(--line); text-align:left; font-size:11px; font-weight:700; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hx-table td{ padding:5px 4px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  .hx-table .num{ text-align:right; font-variant-numeric:tabular-nums; }
+  .hx-c-mv{ width:25%; }
+  .hx-c-n{ width:21%; }
+  .hx-c-p{ width:13%; }
+  .hx-row{ cursor:pointer; }
+  .hx-row:hover > td{ background:var(--surface-2); }
+  .hx-mv{ padding:0; border:0; background:none; cursor:pointer; font:700 12.5px/1.3 "JetBrains Mono",monospace; color:var(--ink); }
+  .hx-tag{ display:inline-block; margin-left:5px; padding:0 4px; border:1px solid var(--ink-soft); border-radius:4px; font-size:9.5px; font-weight:800; line-height:14px; letter-spacing:.04em; text-transform:uppercase; color:var(--ink); vertical-align:1px; }
+  .hx-bar{ display:flex; height:18px; border-radius:3px; overflow:hidden; box-shadow:0 0 0 1px var(--line); font:700 10.5px/18px "Helvetica Neue",Helvetica,Arial,sans-serif; }
+  .hx-bar > span{ display:block; min-width:0; overflow:hidden; white-space:nowrap; text-align:center; }
+  .hx-w{ background:#f4f4f4; color:#10151d; }
+  .hx-d{ background:#9a9a9a; color:#10151d; }
+  .hx-b{ background:#2b2b2b; color:#f4f4f4; }
+  .hx-ph{ display:block; height:12px; border-radius:3px; background:var(--surface-2); }
+  .hx-skel td:first-child .hx-ph{ width:70%; }
+  @media (max-width:899.98px){
+    .hr-graph{ height:80px; }
+    .hr-acc-num{ font-size:21px; }
+  }
+  @media (prefers-reduced-motion:reduce){ .hr-prog-fill{ transition:none; } }
+  /* ===== end of the game review pane, eval graph and explorer ===== */

@@ -1,0 +1,269 @@
+  /* ---------- MENU ---------- */
+  .drill-grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:14px;
+  }
+  @media (max-width:620px){ .drill-grid{grid-template-columns:1fr;} }
+
+  /* Shown on the menu only when /api/account/playing (checked whenever the
+     menu comes on screen, see checkNowPlaying) reports a real game still
+     ongoing -- the recovery path for accidentally closing the tab or
+     tapping home mid-game, since the game itself keeps running on
+     Lichess's own servers with or without this app open. */
+  .resume-game-banner{
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:12px;
+    background:var(--surface); border:1px solid var(--good); border-radius:14px;
+    box-shadow:var(--shadow);
+    padding:14px 18px; margin-bottom:16px;
+  }
+  .resume-game-info{ display:flex; align-items:center; gap:12px; min-width:0; }
+  .live-dot{
+    width:10px; height:10px; border-radius:50%; background:var(--good);
+    flex-shrink:0; animation:live-pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes live-pulse{ 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
+  .resume-game-title{ font-weight:700; font-size:14px; color:var(--ink); }
+  .resume-game-detail{
+    font-size:12px; color:var(--ink-soft); margin-top:2px;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+
+  .drill-card{
+    text-align:left;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:18px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    cursor:pointer;
+    box-shadow:var(--shadow);
+    transition:transform .15s ease, border-color .15s ease;
+  }
+  .drill-card:hover:not(:disabled){ transform:translateY(-2px); border-color:var(--brass-soft); }
+  .drill-card:disabled{ cursor:not-allowed; opacity:.55; }
+
+  .hub-panel{ gap:4px; }
+  .hub-tile{ text-align:left; min-height:110px; }
+  .history-cta{
+    padding:6px 18px; border-radius:6px; border:1.5px solid var(--brass);
+    background:none; color:var(--brass-text); font-family:"JetBrains Mono",monospace;
+    font-weight:700; font-size:12px; letter-spacing:.06em; text-transform:uppercase;
+    cursor:pointer;
+  }
+  .history-cta:hover{ background:var(--brass); color:var(--brass-ink,#1c1608); }
+  .drill-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+  .drill-num{
+    font-family:"JetBrains Mono",monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    letter-spacing:.08em;
+  }
+  .chip{
+    font-family:"JetBrains Mono",monospace;
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    padding:3px 8px;
+    border-radius:99px;
+    white-space:nowrap;
+  }
+  .chip.ready{ background:var(--good-soft); color:var(--good); }
+  .chip.soon{ background:var(--surface-2); color:var(--ink-soft); }
+  /* A quieter tag riding alongside the main chip -- for a drill that's the
+     first, simplest entry in a planned family rather than a one-off. */
+  .chip.basic{ background:transparent; color:var(--ink-soft); border:1px solid var(--line); }
+  .chip-row{ display:flex; align-items:center; gap:6px; }
+  .drill-name{
+    font-family:"Big Shoulders Display",sans-serif;
+    font-weight:700;
+    font-size:22px;
+    text-transform:uppercase;
+    letter-spacing:.01em;
+    color:var(--ink);
+  }
+  .drill-desc{ font-size:13.5px; color:var(--ink-soft); line-height:1.45; }
+
+  /* ---- Liquid glass on the drill titles ----
+     The fill is driven by --glass-alpha (a viewer setting) times a
+     per-theme multiplier, so one slider reads sensibly on both a light and
+     a dark palette instead of vanishing on one of them. */
+  :root[data-glass="on"] .drill-name{
+    align-self:flex-start;
+    padding:6px 13px;
+    border-radius:13px;
+    background:linear-gradient(135deg,
+      rgb(var(--glass-rgb) / calc(var(--glass-alpha) * var(--glass-mult))),
+      rgb(var(--glass-rgb) / calc(var(--glass-alpha) * var(--glass-mult) * .35)));
+    -webkit-backdrop-filter:blur(14px) saturate(180%);
+    backdrop-filter:blur(14px) saturate(180%);
+    border:1px solid var(--glass-border);
+    box-shadow:
+      inset 0 1px 0 var(--glass-spec),
+      inset 0 -1px 0 rgb(var(--glass-rgb) / .10),
+      0 8px 20px -10px var(--glass-shade);
+    position:relative;
+    overflow:hidden;
+  }
+  /* Specular sweep, the bit that makes it read as liquid rather than frosted. */
+  :root[data-glass="on"] .drill-name::after{
+    content:"";
+    position:absolute; inset:0;
+    background:linear-gradient(115deg, transparent 32%,
+      rgb(var(--glass-rgb) / .30) 46%, transparent 62%);
+    transform:translateX(-130%);
+    transition:transform .85s cubic-bezier(.22,1,.36,1);
+    pointer-events:none;
+  }
+  :root[data-glass="on"] .drill-card:hover:not(:disabled) .drill-name::after{
+    transform:translateX(130%);
+  }
+  @media (prefers-reduced-motion:reduce){
+    :root[data-glass="on"] .drill-name::after{ transition:none; }
+  }
+  /* Bauhaus is flat by definition — glass would fight the whole skin, so it
+     becomes a solid printed block instead. */
+  :root[data-skin="bauhaus"][data-glass="on"] .drill-name{
+    border-radius:0;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    background:var(--brass);
+    color:var(--brass-ink);
+    border:2px solid var(--line);
+    box-shadow:none;
+  }
+  :root[data-skin="bauhaus"][data-glass="on"] .drill-name::after{ display:none; }
+
+  /* ---- Custom background ----
+     The scrim keeps body copy legible over whatever image gets uploaded;
+     without it a busy photo makes the whole menu unreadable. */
+  /* Tournament Felt earns its name: a woven baize table, not a tinted page.
+     The crosshatch is the thread grain; the three offset speckle grids are
+     the fiber nap catching light unevenly, same trick as the hustler skin's
+     concrete but tuned fine and green so it reads as fabric, not asphalt.
+     Skipped when a photo background is set, and absent under Bauhaus, which
+     is deliberately flat. */
+  :root:not([data-skin]):not([data-custom-bg]) body::before{
+    background-image:
+      repeating-linear-gradient(45deg,  var(--felt-weave) 0 2px, transparent 2px 5px),
+      repeating-linear-gradient(-45deg, var(--felt-weave) 0 2px, transparent 2px 5px),
+      radial-gradient(circle at 20% 30%, var(--felt-fleck) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 66% 70%, var(--felt-nap) 0 .6px, transparent 1.3px),
+      radial-gradient(circle at 42% 85%, var(--felt-fleck) 0 1px, transparent 1.6px);
+    background-size:auto, auto, 8px 8px, 13px 13px, 17px 17px;
+  }
+  :root[data-custom-bg] body::before{
+    background-image:
+      linear-gradient(var(--bg-scrim), var(--bg-scrim)),
+      var(--custom-bg);
+    background-size:cover;
+    background-position:center center;
+    background-repeat:no-repeat;
+  }
+
+  /* ---------- SETUP ---------- */
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:20px;
+    box-shadow:var(--shadow);
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+  }
+  .field{ display:flex; flex-direction:column; gap:8px; }
+  .field-label{
+    font-family:"JetBrains Mono",monospace;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .field-hint{ font-size:12.5px; color:var(--ink-soft); margin-top:-4px; }
+  .custom-color-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(84px,1fr)); gap:10px; }
+  .custom-color-item{ display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; }
+  .custom-color-item span{ font-size:10.5px; color:var(--ink-soft); text-align:center; }
+  .custom-color-item input[type="color"]{
+    width:36px; height:36px; padding:0; border:1px solid var(--line); border-radius:8px;
+    background:none; cursor:pointer;
+  }
+  .toggle-row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .toggle{
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    color:var(--ink);
+    padding:9px 14px;
+    border-radius:8px;
+    font-size:13.5px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .toggle.active{
+    background:var(--brass);
+    border-color:var(--brass);
+    color:var(--brass-ink);
+  }
+  #dn-field{ margin-bottom:8px; }      /* Appearance, above Theme in the same field */
+  @media (pointer:coarse){ #dn-row .toggle, #ibat-row .toggle{ min-height:44px; min-width:44px; } }
+  .btn-row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .btn{
+    font-weight:700;
+    font-size:14px;
+    padding:11px 20px;
+    border-radius:8px;
+    border:1px solid transparent;
+    cursor:pointer;
+  }
+  .btn-primary{ background:var(--brass); color:var(--brass-ink); }
+  .btn-primary:hover{ background:var(--brass-soft); }
+  .btn-ghost{ background:transparent; border-color:var(--line); color:var(--ink); }
+  .btn-ghost:hover{ border-color:var(--brass-soft); }
+  .back-link{
+    background:none; border:none; color:var(--ink-soft); font-size:13px;
+    cursor:pointer; display:flex; align-items:center; gap:6px; padding:4px 0; width:fit-content;
+  }
+  .back-link:hover{ color:var(--brass-text); }
+  /* ---- Contrast (2026-11-22): Felt light's gold, words on the wallpaper, chip edges ----
+     Felt light's brass (#8a6a16) under its dark brass ink reads 2.6:1, so there the gold buttons, lit chips and the other
+     brass-filled tags take the ink pair the app's tabs already use (Game History, the review, Puzzle Dashboard,
+     Analytics' chips): an ink fill and card-color words, 16.6:1. A hover rings a button in brass. */
+  @media (prefers-color-scheme:light){
+    :root:not([data-skin]):not([data-theme="dark"]) :is(.btn-primary, .toggle.active, .chip.arcade-chip, .pz-save-btn.is-saved, .phase-step.is-live i, .wl-dot.is-live){ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+    :root:not([data-skin]):not([data-theme="dark"]) .btn-primary:hover{ background:var(--ink); box-shadow:inset 0 0 0 2px var(--brass-soft); }
+    :root:not([data-skin]):not([data-theme="dark"]) .ol-movelist .mv-san.mv-viewed{ color:var(--ink); }      /* 6.5:1 (its brass ink 4.9:1) */
+  }
+  :root:not([data-skin])[data-theme="light"] :is(.btn-primary, .toggle.active, .chip.arcade-chip, .pz-save-btn.is-saved, .phase-step.is-live i, .wl-dot.is-live){ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  :root:not([data-skin])[data-theme="light"] .btn-primary:hover{ background:var(--ink); box-shadow:inset 0 0 0 2px var(--brass-soft); }
+  :root:not([data-skin])[data-theme="light"] .ol-movelist .mv-san.mv-viewed{ color:var(--ink); }
+  /* the words on the pale result tags (WON / LOST / DRAW, Ready, Solved / Missed) read 3.6:1 on Felt light and 2.6:1 on
+     Game Boy light: a little ink in them, as Puzzle History's list already has */
+  .history-result-win, .chip.ready{ color:color-mix(in srgb, var(--good) 60%, var(--ink)); }
+  .history-result-loss{ color:color-mix(in srgb, var(--bad) 60%, var(--ink)); }
+  .history-result-draw{ color:color-mix(in srgb, var(--ink-soft) 60%, var(--ink)); }
+  /* Rush's best-score labels on the darker card color (3.6:1 on Game Boy light), as Whose Line's dots */
+  .rush-best .rush-lab{ color:color-mix(in srgb, var(--ink-soft) 60%, var(--ink)); }
+  /* an inactive chip's edge: 1.3-2.3:1 on every skin; a little ink in the line makes it 3:1 against the card */
+  .toggle:not(.active){ border-color:color-mix(in srgb, var(--line), var(--ink) 40%); }
+  /* Words straight on the wallpaper (Felt's green, Game Boy's dots, Uptown's map): bare, they can't be read (Felt light's
+     soft ink on its green is 1.05:1). A card-color pill behind them, drawn with a spread shadow, so no box grows and
+     nothing moves (the puzzle board stays centered: pzCentreBoard), as on the Puzzles tab's game puzzles. A back link
+     in a play view keeps its room from the home button as a margin, so its pill hugs the words. */
+  .view > .back-link, .view > .anno-hint, #view-play-puzzle .pz-help-row, #view-play-puzzle #pz-status:not(:empty){
+    background:var(--surface); border-radius:999px;
+    /* 7px past the words at the sides, 2px above and below: two pills 6px apart (the hint line, then the back link) stay two */
+    box-shadow:0 0 0 2px var(--surface), 5px 0 0 2px var(--surface), -5px 0 0 2px var(--surface), var(--shadow);
+  }
+  /* Skip puzzle, an outlined button on the wallpaper: filled with the card color (its box unchanged) */
+  #view-play-puzzle .side-panel > .btn-row > .btn-ghost{ background:var(--surface); }
+  .wrap.play-mode .view > .back-link{ padding-left:0; margin-left:var(--fab-clear-link, 0px); }
+  .view > .anno-hint{ width:fit-content; max-width:100%; border-radius:9px; }
+  #view-play-puzzle .pz-help-row{ width:fit-content; max-width:100%; margin-inline:auto; }
+  #view-play-puzzle #pz-status:not(:empty){ width:fit-content; max-width:100%; margin-inline:auto; padding:0 6px; }
+  :root[data-skin="bauhaus"] :is(.view > .back-link, .view > .anno-hint, #view-play-puzzle .pz-help-row, #view-play-puzzle #pz-status){ border-radius:0; }
+

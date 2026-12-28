@@ -1,0 +1,724 @@
+  /* ---- Game History: opening column, notes, filters (tokens only, so every
+     skin dresses them; Uptown/Bauhaus corners follow their .toggle/.pz-save-btn
+     rules). On a phone the row folds into thumb | details | note button. ---- */
+  #view-history [hidden], #gn-overlay [hidden]{ display:none !important; }
+  /* ---- Groups (gp*): the index's cards and a group's page, its north star on top ---- */
+  /* ---- Positions (ghp*): the setup board and its tray, the match options, the results ---- */
+  .ghp{ display:flex; flex-direction:column; gap:16px; margin-top:16px; }
+  /* the set-up panel: its heading and hint first in the DOM; from 761px the board on the left, the heading over the controls on the right */
+  .ghp .panel.ghp-setup{ display:grid; grid-template-columns:minmax(240px, 360px) minmax(0, 1fr); grid-template-rows:auto 1fr; gap:14px 22px; align-items:start; padding:20px; }
+  .ghp-head{ grid-column:2; grid-row:1; min-width:0; }
+  .ghp-board-col{ grid-column:1; grid-row:1 / span 2; display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .ghp-boardwrap{ width:100%; }
+  .ghp-board .sq{ position:relative; display:flex; align-items:center; justify-content:center; padding:0; border:0; margin:0; cursor:pointer; font:inherit; }
+  .ghp-board .sq:focus-visible{ outline:3px solid var(--focus); outline-offset:-3px; z-index:1; }
+  .ghp-board .sq.ghp-sel{ box-shadow:inset 0 0 0 3px var(--brass); }
+  #ghp-palette .ghp-tool[data-tool$="K"], #ghp-palette .ghp-tool[data-tool$="Q"], #ghp-palette .ghp-tool[data-tool$="R"], #ghp-palette .ghp-tool[data-tool$="B"],
+  #ghp-palette .ghp-tool[data-tool$="N"], #ghp-palette .ghp-tool[data-tool$="P"]{ touch-action:none; cursor:grab; }      /* a tray piece can be dragged */
+  .ghp-board.ghp-drop-off{ outline:2px dashed var(--ink-soft); outline-offset:3px; }      /* let go here: the piece comes off */
+  .ghp-board .ghp-coord{ position:absolute; font:700 9px/1 "JetBrains Mono",monospace; opacity:.8; pointer-events:none; }      /* their colors: with .ps-board's */
+  .ghp-board .ghp-coord.f{ right:2px; bottom:1px; } .ghp-board .ghp-coord.r{ left:2px; top:2px; }
+  .ghp-palette{ display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px; }
+  .ghp-tool{ aspect-ratio:1 / 1; display:flex; align-items:center; justify-content:center; padding:2px; background:var(--surface-2); border:1px solid var(--line);
+    border-radius:8px; cursor:pointer; color:var(--ink); font:600 10.5px/1.1 "JetBrains Mono",monospace; min-width:0; }
+  .ghp-tool .piece-wrap{ width:86%; height:86%; }
+  .ghp-tool[aria-pressed="true"]{ border-color:var(--brass); box-shadow:inset 0 0 0 2px var(--brass); background:var(--surface); }
+  .ghp-tool:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+  .ghp-controls{ grid-column:2; grid-row:2; display:flex; flex-direction:column; gap:14px; min-width:0; }
+  .ghp-hint{ margin:6px 0 0; font-size:13px; line-height:1.5; color:var(--ink-soft); max-width:56ch; }
+  .ghp-tools{ display:flex; flex-wrap:wrap; gap:8px; }
+  .ghp-field{ display:flex; flex-direction:column; gap:6px; }
+  .ghp-fen{ font-size:12.5px; }
+  .ghp-mode .toggle, .ghp-color .toggle{ flex:1 1 auto; }
+  .ghp-mode, .ghp-color{ max-width:560px; }          /* (a wide column, 2026-12-06: the choices stay a row's width, not the page's) */
+  .ghp-go{ align-self:flex-start; min-width:160px; }
+  .ghp-acts{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .ghp-px-msg{ font-size:12.5px; color:var(--bad); min-height:0; }
+  .ghp-px-msg:empty{ display:none; }
+  .px-note{ font-size:12px; line-height:1.35; color:var(--bad); white-space:normal; }
+  .ghp .panel.ghp-results{ gap:10px; padding:16px 20px; }
+  .ghp-summary{ font-size:14px; color:var(--ink); }
+  .ghp-summary b{ font-family:"Big Shoulders Display",sans-serif; font-size:22px; margin-right:6px; }
+  .ghp-progress{ display:flex; align-items:center; gap:10px; }
+  .ghp-progress-bar{ display:block; flex:1 1 auto; height:6px; background:var(--surface-2); border-radius:3px; overflow:hidden; }
+  .ghp-pct{ flex:none; min-width:4ch; text-align:right; font-size:12px; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+  .ghp-progress-fill{ display:block; height:100%; width:0; background:var(--brass); transition:width .2s; }
+  .ghp-list{ margin-top:0; }
+  .ghp-at{ grid-column:2 / -1; font-family:"JetBrains Mono",monospace; font-size:11.5px; color:var(--brass-text); }
+  /* one column: the heading and hint, then the board, then the controls */
+  @media (max-width:760px){ .ghp .panel.ghp-setup{ grid-template-columns:1fr; grid-template-rows:none; } .ghp-head, .ghp-board-col, .ghp-controls{ grid-column:1; grid-row:auto; } .ghp-board-col{ max-width:380px; width:100%; margin:0 auto; } }
+  @media (pointer:coarse){ .ghp-tool{ min-height:44px; } .ghp-tools .btn, .ghp-acts .btn{ min-height:44px; } }
+  #view-history.is-ghp .gh-filters{ display:none !important; }
+  /* Pawn structures (ps*): its panels stacked over the set-up board (Your structures, The library), a structure's own
+     page, and under Find a position's summary the offer of the board's pawn structure (a real button) */
+  .ghp .panel.ps-panel, .ghp .panel.ps-page{ gap:10px; padding:16px 20px; }
+  .ps-body{ display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .ps-soon{ margin:0; }
+  @media (max-width:480px){ .ps-jump > span{ display:none; } }
+  .ps-jump{ display:flex; flex-wrap:wrap; align-items:center; gap:2px 14px; font-size:13px; color:var(--ink-soft); }
+  :is(#ps-lib-h, #ghp-h, #ps-mine-h):focus{ outline:none; }
+  :is(#ps-lib-h, #ghp-h, #ps-mine-h):focus-visible{ outline:2px solid var(--focus); outline-offset:3px; border-radius:3px; }
+  .ps-tomine{ align-self:flex-start; }
+  /* Train it (2026-12-20, SPEC 8): the head link on How you play it's line; its section under How you play it, a card a side with
+     How you play it's look (.ps-sd), its Start (a primary button; while it can't be pressed an outline in the soft ink, still
+     readable), one card under the other under 520px; in Repertoire Lab its one line only (the link and its dot hidden) */
+  .ps-tos{ display:flex; flex-wrap:wrap; align-items:center; gap:0 6px; }
+  .ps-tos-sep{ color:var(--ink-soft); }
+  #ps-train{ display:flex; flex-direction:column; gap:10px; margin-top:28px; min-width:0; scroll-margin-top:var(--ps-top, 14px); }
+  #ps-train[hidden], #ps-train-st[hidden]{ display:none; }
+  #ps-train .ps-split{ max-width:820px; }
+  #ps-train-h:focus{ outline:none; }
+  #ps-train-h:focus-visible{ outline:2px solid var(--focus); outline-offset:3px; border-radius:3px; }
+  .tr-sd .tr-go{ align-self:flex-start; margin-top:4px; padding:7px 16px; font-size:13px; }
+  #ps-train .tr-sd .tr-go:disabled{ background:transparent; border-color:var(--line); color:var(--ink-soft); box-shadow:none; cursor:not-allowed; }          /* over every skin's .btn-primary (Felt and Game Boy day, Dino) */
+  @media (hover:hover){ #ps-train .tr-sd:hover{ border-color:var(--line); } }          /* a side's card is no button (its Start is): no hover ring */
+  .tr-sd .tr-busy{ color:var(--ink); }
+  .tr-nw{ white-space:nowrap; }          /* (fix round 2) a word with a hyphen in Train it's plan block never breaks there (the d5-pawn) */
+  @media (max-width:520px){ #ps-train .ps-split{ grid-template-columns:minmax(0, 1fr); } }
+  @media (pointer:coarse){ .tr-sd .tr-go{ min-height:44px; } }
+  /* (Train it, stage 2) a Mac's look under the state line: Find my positions or Stop (.tr-act), and while it checks the bar (6 px,
+     the theme's accent on its track, as the review's) with "Start uses what is found so far."; a two-sentence result title is one
+     unit a sentence (.tr-snt, pzLineSet), so it breaks between them */
+  .tr-act{ display:flex; flex-wrap:wrap; gap:8px; }
+  .tr-act .btn{ padding:7px 16px; font-size:13px; }
+  .tr-bar{ display:block; height:6px; max-width:820px; border-radius:3px; background:var(--surface-2); box-shadow:inset 0 0 0 1px var(--line); overflow:hidden; }
+  .tr-bar-in{ display:block; height:100%; width:0; background:var(--brass); transition:width .3s ease; }
+  @media (prefers-reduced-motion:reduce){ .tr-bar-in{ transition:none; } }
+  .tr-snt{ display:inline-block; }
+  html.rl-embed :is(#ps-totrain, .ps-tos-sep, .ps-trt), html.rl-history :is(#ps-totrain, .ps-tos-sep, .ps-trt){ display:none; }
+  html.rl-embed #ps-train > :not(.tr-rl), html.rl-history #ps-train > :not(.tr-rl){ display:none !important; }
+  .ps-fams{ align-items:center; }
+  .ps-fams .toggle.active, .ps-chips .toggle.active, .ps-ctl .toggle.active, .ps-ori .toggle.active{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  .ps-fams .toggle.active .ghv-chip-n{ opacity:1; }
+  .ps-lk{ color:var(--ink); text-transform:none; letter-spacing:0; font-size:13.5px; text-align:left; }
+  #ps-fams-b{ margin-left:6px; font-size:12.5px; }
+  /* the library: cards of a small pawns-only board, its name, its other names and how many of your games have it; rows on a phone */
+  .ps-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(132px, 1fr)); gap:10px; }
+  .ps-gh{ grid-column:1 / -1; margin:6px 0 0; font-size:13px; font-weight:700; color:var(--ink-soft); }
+  .ps-gh:first-child{ margin-top:0; }
+  .ps-card{ display:flex; flex-direction:column; gap:7px; min-width:0; padding:7px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+  .ps-card:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  @media (hover:hover){ .ps-card:hover{ border-color:var(--ink-soft); } .ps-card:hover .ps-card-n{ text-decoration:underline; text-underline-offset:2px; } }
+  :root[data-skin="bauhaus"] .ps-card{ border-radius:0; }
+  .ps-card-bd{ display:block; width:100%; }
+  .ps-card-bd:empty::before{ content:''; display:block; padding-top:100%; background:var(--surface-2); border-radius:2px; }
+  .ps-card-t{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .ps-card-n{ font-size:13.5px; font-weight:700; line-height:1.25; overflow-wrap:anywhere; }
+  .ps-card-aka{ font-size:11.5px; line-height:1.35; color:var(--ink-soft); overflow-wrap:anywhere; }
+  .ps-card-c{ font-size:12px; line-height:1.35; color:var(--ink); }
+  .ps-card-c.is-none{ color:var(--ink-soft); }
+  .ps-card-c:empty{ display:none; }
+  .ps-all{ align-self:center; }
+  @media (max-width:520px){
+    .ps-grid{ grid-template-columns:minmax(0, 1fr); gap:8px; }
+    .ps-card{ flex-direction:row; align-items:center; gap:12px; }
+    .ps-card-bd{ flex:0 0 82px; width:82px; }
+    .ps-card-t{ flex:1 1 auto; }
+  }
+  /* a structure's page: its name, the board beside what it is and the breaks, the rest in sections that open and close */
+  .ps-head{ display:flex; flex-direction:column; gap:4px; }
+  .ps-eye{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; min-height:20px; }
+  .ps-tag{ display:inline-block; padding:1px 8px; border:1px solid var(--ink-soft); border-radius:999px; font-size:11px; font-weight:600; line-height:1.5; color:var(--ink); white-space:nowrap; }
+  :root[data-skin="bauhaus"] .ps-tag{ border-radius:0; }
+  .ps-card-t > .ps-trt{ align-self:flex-start; }          /* Train it, on a structure that has it (2026-12-25) */
+  .ps-name{ margin:0; font-family:"Big Shoulders Display",sans-serif; font-size:34px; font-weight:700; line-height:1.1; color:var(--ink); overflow-wrap:anywhere; }
+  .ps-aka{ margin:0; font-size:13px; line-height:1.45; color:var(--ink-soft); }
+  .ps-p{ margin:0; font-size:14px; line-height:1.5; color:var(--ink); max-width:72ch; }
+  .ps-k{ font:700 10.5px/1.6 "JetBrains Mono",monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft); }
+  .ps-top{ display:grid; grid-template-columns:minmax(0, 360px) minmax(0, 1fr); grid-template-rows:auto 1fr; gap:14px 26px; align-items:start; margin-top:6px; }
+  .ps-bcol, .ps-brk, .ps-low{ display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .ps-brk{ grid-column:2; grid-row:1 / span 2; }
+  .ps-board{ width:100%; max-width:380px; }
+  .ps-board .sq{ position:relative; }
+  :is(.ps-board, .pl-bd) .ghp-coord{ position:absolute; font:700 9px/1 "JetBrains Mono",monospace; opacity:.8; pointer-events:none; }
+  :is(.ps-board, .ghp-board, .pl-bd) .sq.light .ghp-coord{ color:#1a1a1a; } :is(.ps-board, .ghp-board, .pl-bd) .sq.dark .ghp-coord{ color:#fff; text-shadow:0 0 2px rgba(0,0,0,.75); }
+  :root[data-skin="chessbook"] :is(.ps-board, .ghp-board, .pl-bd) .sq.dark .ghp-coord{ color:#1a1a1a; text-shadow:0 0 2px #fff, 0 0 2px #fff; }      /* its dark squares are hatched paper */
+  :is(.ps-board, .pl-bd) .ghp-coord.f{ right:2px; bottom:1px; } :is(.ps-board, .pl-bd) .ghp-coord.r{ left:2px; top:2px; }
+  .ps-ctl{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px; }
+  /* the words' squares, pawns and moves (2026-12-06): an underline in its color, a tint while it is on the board; the legend under the board */
+  .ps-ref{ font:inherit; color:inherit; background:none; border:0; margin:0; padding:0 1px; cursor:pointer; border-radius:3px; text-decoration:underline; text-decoration-color:var(--rc); text-decoration-thickness:2px; text-underline-offset:3px; }
+  .ps-ref[aria-pressed="true"]{ background-color:color-mix(in srgb, var(--rc) 32%, transparent); text-decoration-thickness:3px; }
+  @media (hover:hover){ .ps-ref:hover{ background-color:color-mix(in srgb, var(--rc) 18%, transparent); } }
+  .ps-ref:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+  /* a finger's target (44px) on a touch screen, with nothing in the line moving: the padding is taken back by the margins, the tint stays on the word */
+  @media (pointer:coarse){ .ps-ref{ padding:12px 13px; margin:0 -13px; min-height:44px; background-clip:content-box; } }
+
+  /* your own arrows (2026-12-06): Draw on, a finger draws instead of scrolling; Draw and Clear sit beside Flip */
+  .ps-board{ -webkit-user-select:none; user-select:none; }
+  .ps-board.is-pen{ touch-action:none; cursor:crosshair; }
+  .ps-ghost{ pointer-events:none; }
+  .ps-drw{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-top:8px; }
+  .ps-pen[aria-pressed="true"]{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  @media (pointer:coarse){ .ps-pen, .ps-clr{ min-height:44px; min-width:44px; } }
+  .btn.ps-flip, .btn.ps-px-b, .btn.ps-pen, .btn.ps-clr{ padding:7px 14px; font-size:12.5px; }
+  .ghv-chips.ps-ori .toggle{ flex:1 1 150px; min-width:0; white-space:normal; text-align:left; line-height:1.3; }
+  .ps-keys{ display:flex; flex-direction:column; gap:4px; }
+  .ps-marks{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; }
+  .ps-marks li{ display:grid; grid-template-columns:14px minmax(0, 1fr); gap:8px; font-size:13px; line-height:1.45; color:var(--ink); }
+  .ps-sw{ display:inline-block; flex:0 0 auto; width:12px; height:12px; border-radius:3px; box-sizing:border-box; border:1px solid color-mix(in srgb, var(--ink) 55%, transparent); }
+  .ps-sw.is-a{ background:#2ecc71; } .ps-sw.is-b{ background:#3b9cff; }
+  .ps-sw.is-ring{ margin-top:3px; background:none; border-width:3px; } .ps-sw.is-ring.is-a{ border-color:#2ecc71; } .ps-sw.is-ring.is-b{ border-color:#3b9cff; }
+  :root[data-skin="bauhaus"] .ps-sw{ border-radius:0; }
+  .ps-px{ display:flex; flex-direction:column; gap:6px; padding-top:12px; border-top:1px solid var(--line); }
+  .ps-px-n{ font-size:13px; }
+  .ps-px-r{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .ps-px-l{ font-size:13.5px; font-weight:700; color:var(--ink); }
+  .ps-bh{ margin:6px 0 0; font-size:16px; font-weight:800; line-height:1.3; }
+  .ps-side{ display:flex; flex-direction:column; gap:6px; }
+  .ps-who{ display:flex; flex-wrap:wrap; align-items:center; gap:2px 7px; font-size:13px; line-height:1.35; color:var(--ink-soft); }
+  .ps-who b{ color:var(--ink); }
+  .ps-chips{ gap:6px; }
+  .ps-chips .toggle{ font-family:"JetBrains Mono",monospace; font-size:13.5px; font-weight:700; border-left-width:4px; }
+  .ps-chips .toggle.is-a{ border-left-color:#2ecc71; } .ps-chips .toggle.is-b{ border-left-color:#3b9cff; }
+  .ps-dt{ display:flex; flex-direction:column; gap:4px; }
+  .ps-dt.is-a, .ps-dt.is-b{ padding:12px 14px 13px; border:1px solid var(--line); border-left:4px solid #2ecc71; border-radius:8px; }
+  .ps-dt.is-b{ border-left-color:#3b9cff; }
+  :root[data-skin="bauhaus"] .ps-dt{ border-radius:0; }
+  .ps-dt-h{ display:flex; flex-wrap:wrap; align-items:baseline; gap:0 10px; margin:0 0 2px; font-size:16px; font-weight:800; }
+  .ps-dt-h > span:not(.ps-tied){ font-size:12.5px; font-weight:500; color:var(--ink-soft); }
+  .ps-dt .ps-k{ margin-top:8px; padding-top:8px; border-top:1px solid var(--line); }
+  .ps-hint, .ps-nobrk{ color:var(--ink-soft); font-size:13px; }
+  .ps-secs{ display:flex; flex-direction:column; margin-top:4px; }
+  .ps-sec{ border-top:1px solid var(--line); }
+  .ps-sec:last-child{ border-bottom:1px solid var(--line); }
+  .ps-sec-h{ margin:0; font-size:15px; font-weight:800; line-height:1.3; }
+  .ps-fold{ width:100%; display:flex; align-items:center; gap:9px; padding:11px 2px; border:0; background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+  .ps-fold:focus-visible{ outline:2px solid var(--focus); outline-offset:-2px; border-radius:4px; }
+  .ps-fold[aria-expanded="false"] .ga-fold-i{ transform:rotate(-90deg); }
+  @media (hover:hover){ .ps-fold:hover > span:nth-child(2){ text-decoration:underline; text-underline-offset:2px; } }
+  .ps-n{ font-family:"JetBrains Mono",monospace; font-size:11.5px; font-weight:500; color:var(--ink-soft); }
+  .ps-sec-x{ padding:2px 0 16px 19px; }
+  .ps-two{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px 28px; }
+  .ps-col{ display:flex; flex-direction:column; gap:6px; min-width:0; }
+  .ps-ul{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+  .ps-ul > li{ min-width:0; font-size:14px; line-height:1.5; color:var(--ink); max-width:72ch; overflow-wrap:anywhere; }
+  .ps-from > li, .ps-gms > li{ display:flex; flex-direction:column; gap:2px; }
+  .ps-ul:is(.ps-from, .ps-gms){ gap:12px; }
+  .ps-from-h{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 9px; }
+  .ps-from-h > span:not(.ps-tag){ font-size:13px; color:var(--ink-soft); }
+  .ps-moves{ font-family:"JetBrains Mono",monospace; font-size:12.5px; line-height:1.5; color:var(--ink); }
+  .ps-gm-f{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 14px; font-size:12.5px; color:var(--ink-soft); }
+  .ps-src{ margin:4px 0 0; font-size:12px; line-height:1.45; color:var(--ink-soft); }
+  /* Plans (Plan Explorer, 2026-12-01): "Plans for" a side, the plans as a radio list, the key point under it, the picked plan's card */
+  .pl-x{ display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .pl-sides{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+  .pl-sides .toggle{ display:inline-flex; align-items:center; gap:7px; white-space:normal; text-align:left; }
+  .pl-sides .toggle.active{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  .pl-sides .toggle .pl-sl{ font-weight:500; }
+  .pl-sides .toggle:disabled{ opacity:.6; cursor:default; }
+  .pl-grid{ display:grid; grid-template-columns:minmax(0, 290px) minmax(0, 1fr); grid-template-areas:'list dt' 'kp dt' 'x dt'; grid-template-rows:auto auto 1fr; gap:14px 22px; align-items:start; }
+  .pl-grid > .pl-lw{ grid-area:list; min-width:0; } .pl-grid > .pl-kpw{ grid-area:kp; min-width:0; } .pl-grid > .pl-dw{ grid-area:dt; min-width:0; }
+  .pl-kpw:empty{ display:none; }
+  .pl-list{ display:flex; flex-direction:column; gap:6px; min-width:0; }
+  .pl-it{ width:100%; display:grid; grid-template-columns:22px minmax(0, 1fr); gap:1px 8px; padding:9px 11px 10px; border:1px solid var(--line); border-radius:8px;
+    background:var(--surface); color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+  .pl-it:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  @media (hover:hover){ .pl-it:hover{ border-color:var(--ink-soft); } }
+  .pl-it .pl-rd{ grid-row:1 / span 2; width:16px; height:16px; margin-top:2px; border:2px solid var(--ink-soft); border-radius:50%; box-sizing:border-box; }
+  .pl-it[aria-checked="true"]{ border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
+  .pl-it[aria-checked="true"] .pl-rd{ border-color:var(--ink); background:radial-gradient(circle, var(--ink) 0 3.5px, transparent 4px); }
+  .pl-it .pl-t{ font-size:14px; font-weight:800; line-height:1.3; }
+  .pl-it .pl-d{ font-size:12.5px; line-height:1.4; color:var(--ink-soft); }
+  :root[data-skin="bauhaus"] :is(.pl-it, .pl-kp){ border-radius:0; }
+  .pl-cols{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0 18px; }
+  .pl-ul{ list-style:none; margin:2px 0 0; padding:0; display:flex; flex-direction:column; gap:5px; }
+  .pl-ul > li{ position:relative; padding-left:16px; font-size:13.5px; line-height:1.45; color:var(--ink); overflow-wrap:anywhere; }
+  .pl-ul > li::before{ content:''; position:absolute; left:2px; top:.6em; width:6px; height:6px; border-radius:50%; background:var(--ink-soft); }
+  /* touch: nearly every line of a plan has a word to press, so its lines sit 32px apart, not 44 (the 44px targets meet between
+     the lines, never on a word), and a line's dot goes with its text */
+  @media (pointer:coarse){ .pl-dw .ps-ref{ margin-top:-6px; margin-bottom:-6px; } .pl-ul > li::before{ position:static; display:inline-block; margin:0 8px 0 -14px; vertical-align:middle; } }
+  .pl-hh{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
+  .ps-dt .pl-hh{ margin-top:8px; padding-top:8px; border-top:1px solid var(--line); }
+  .ps-dt .pl-hh .ps-k{ margin:0; padding:0; border:0; }
+  .pl-mv{ display:grid; grid-template-columns:minmax(0, 210px) minmax(0, 1fr); gap:10px 16px; align-items:start; margin-top:4px; }
+  .pl-bd{ width:100%; max-width:210px; }
+  .pl-bd .sq{ position:relative; }
+  .pl-mvr{ display:flex; flex-direction:column; gap:8px; min-width:0; }
+  .pl-mvs{ display:flex; flex-wrap:wrap; gap:2px 8px; font-family:"JetBrains Mono",monospace; font-size:13px; line-height:1.5; }
+  .pl-mvs .pl-n{ color:var(--ink-soft); } .pl-mvs .pl-g{ white-space:nowrap; }
+  .pl-mvs button{ padding:1px 4px; border:0; border-radius:4px; background:none; color:var(--ink); font:inherit; font-weight:700; cursor:pointer; }
+  .pl-mvs button.is-on{ background:var(--ink); color:var(--surface); }
+  .pl-mvs button:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+  .pl-meta{ margin:0; font-size:12.5px; line-height:1.45; color:var(--ink-soft); }
+  .pl-kp{ display:flex; flex-direction:column; gap:6px; padding:10px 12px 11px; border-radius:8px; background:var(--surface-2); }
+  .pl-kp-h{ margin:0; font-size:14.5px; font-weight:800; line-height:1.35; color:var(--ink); }
+  .pl-kp-r{ display:grid; grid-template-columns:auto auto minmax(0, 1fr); gap:3px 12px; align-items:baseline; font-size:13.5px; line-height:1.4; color:var(--ink); }
+  .pl-kp-r b{ font-family:"JetBrains Mono",monospace; white-space:nowrap; }
+  .pl-kp-r .pl-s{ font-family:"JetBrains Mono",monospace; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .pl-kp-r .pl-w{ color:var(--ink-soft); }
+  /* (2026-12-11) the key point box sits on --surface-2, where --ink-soft is under 4.5:1 in Game Boy and Hustler light (3.6) and
+     Outer Space (4.5): its soft words move toward --ink, as the CLAMP tab's trend chips do */
+  .pl-kp :is(.ps-k, .pl-meta, .pl-w){ color:color-mix(in srgb, var(--ink-soft) 45%, var(--ink)); }
+  .pl-facts{ display:flex; flex-wrap:wrap; gap:5px; }
+  .pl-facts .ps-tag{ font-weight:500; white-space:normal; }
+  .pl-gm-b{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin-top:2px; }
+  .btn.pl-open{ padding:6px 12px; font-size:12.5px; }
+  .pl-note{ margin:2px 0 0; font-size:12.5px; line-height:1.45; color:var(--ink); }
+  .pl-note:empty{ display:none; }
+  .pl-src{ margin:2px 0 0; font-size:12px; line-height:1.45; color:var(--ink-soft); }
+  .ps-sd-x{ color:var(--ink); }
+  .pl-exp{ margin:0; font-size:11.5px; line-height:1.45; color:var(--ink-soft); }
+  @media (max-width:900px){ .pl-grid{ grid-template-columns:minmax(0, 1fr); grid-template-areas:'list' 'kp' 'dt'; grid-template-rows:none; } .pl-list{ display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); } }
+  @media (max-width:640px){ .pl-cols{ grid-template-columns:minmax(0, 1fr); } .pl-mv{ grid-template-columns:minmax(0, 1fr); } .pl-bd{ max-width:300px; margin:0 auto; }
+    .pl-list{ grid-template-columns:minmax(0, 1fr); } .pl-kp-r{ grid-template-columns:auto auto; } .pl-kp-r .pl-w{ grid-column:1 / -1; margin-bottom:3px; } }
+  @media (pointer:coarse){ .pl-it, .pl-sides .toggle, .btn.pl-open{ min-height:44px; } .pl-mvs button{ min-height:36px; min-width:36px; } }
+  @media (max-width:700px){
+    .ps-top{ grid-template-columns:minmax(0, 1fr); grid-template-rows:none; }
+    .ps-brk{ grid-column:1; grid-row:auto; }
+    .ps-board{ margin:0 auto; }
+    .ps-what{ order:9; }                     /* the board, then the breaks */
+  }
+  @media (max-width:640px){ .ps-name{ font-size:30px; } .ps-two{ grid-template-columns:minmax(0, 1fr); } .ps-sec-x{ padding-left:0; } .ghp .panel.ps-panel, .ghp .panel.ps-page{ padding:14px 16px; } }
+  @media (pointer:coarse){
+    .ps-fams .toggle, .ps-chips .toggle, .ps-ctl .toggle, .ps-ori .toggle, .ps-flip, .ps-px-b, .ps-all{ min-height:44px; min-width:44px; }
+    .ps-fold{ min-height:44px; } .ps-lk{ min-height:44px; min-width:44px; display:inline-flex; align-items:center; }
+  }
+  /* a structure's page on a wide screen (2026-12-01, the user on a Mac: "can we at least adjust this page where things are a little
+     bit more spread out so I can read things on one page and get more context?"). From a 1440px window (where the review's three
+     columns start; no iPad is that wide), while a structure's page is open (.is-psp, psRender), the column takes the window less
+     96px each side, up to 1600px: clear of the Home, Settings and Info buttons and the closed Info tab, as the 1180px tabs are.
+     Beside the open Info drawer (--ib-px) it takes what is left less the same, never less than its usual 880px. The page lays out
+     by its own width (a container query: with the drawer open it keeps its usual shape until there is room), from 1100px: the
+     name, the board, the breaks and the key squares on the left; Plans and the other sections on the right, beside the board;
+     How you play it below both, in the same two columns. Nothing in the page moves: reading and keyboard order are its own */
+  @media (min-width:1440px){
+    .wrap:has(#view-history.active.is-ghp.is-psp){ max-width:max(880px, min(1600px, calc(100vw - var(--ib-px) - 192px))); }
+    #view-history.is-psp #ps-page{ container:ps-page / inline-size; }
+  }
+  @container ps-page (min-width:1100px){
+    #ps-page-body{ display:grid; grid-template-columns:minmax(0, 400px) minmax(0, 1fr); grid-template-rows:auto 1fr; gap:10px 40px; align-items:start; }
+    #ps-page-body > *{ grid-column:1 / -1; }
+    #ps-page-body > .ps-head{ grid-column:1; grid-row:1; }
+    #ps-page-body > .ps-top{ grid-column:1; grid-row:2; grid-template-columns:minmax(0, 1fr); grid-template-rows:none; }
+    #ps-page-body > .ps-top > .ps-brk{ grid-column:1; grid-row:auto; }
+    #ps-page-body > .ps-secs{ grid-column:2; grid-row:1 / span 2; margin-top:0; }
+    #ps-page-body .ps-board{ max-width:400px; }
+    /* How you play it in the same two columns: your two sides, one over the other, and how you get here | the games (their rows
+       as wide as in the Games list). The games span every row, the last one (1fr) taking what they need beyond the left column */
+    #ps-mine-b{ display:grid; grid-template-columns:minmax(0, 400px) minmax(0, 1fr); grid-template-rows:repeat(7, auto) 1fr; gap:0 40px; align-items:start; }
+    #ps-mine-b > *{ grid-column:1; }
+    #ps-mine-b > * + *{ margin-top:10px; }
+    #ps-mine-b > .ps-bh2{ margin-top:16px; }
+    #ps-mine-b > .ps-split{ grid-template-columns:minmax(0, 1fr); }
+    #ps-mine-b > .ps-gx{ grid-column:2; grid-row:1 / -1; margin-top:0; }
+  }
+  /* (a 1440-1471px window: the plans above the picked plan's card, as in a narrower window, so the card keeps its width) */
+  @container ps-page (min-width:1100px) and (max-width:1199.98px){
+    #ps-page-body .pl-grid{ grid-template-columns:minmax(0, 1fr); grid-template-areas:'list' 'kp' 'dt'; grid-template-rows:none; }
+    #ps-page-body .pl-list{ display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); }
+  }
+  /* the same on an iPad on its side (2026-12-01, the user after seeing it on the Mac: "do something similar for iPad ... that layout is
+     much more helpful to study"). From a 1172px window (where the Info box's tab comes in from the left in place of the Info button)
+     to 1439px, while a structure's page is open, the column takes the window less 52px each side: its edge 16px clear of the Home
+     and Settings buttons and 40px of the Info tab (with the Info button at the top instead, Settings > Info box: From the bottom,
+     96px each side as on the Mac). Beside the open drawer: its usual 880px, as before. The page lays out by its own width (its own
+     container, ps-pad: the Mac's rules above never apply here), from 940px: a narrower left column, fitted to the width (300 to
+     360px: a 1180px iPad about 320, a 13-inch 360), Plans and the other sections on the right, How you play it below in the same two
+     columns; the plans above the picked plan's card until the right column has the Mac's room for them side by side (760px).
+     1024px (the 12.9 and 13-inch upright, an older iPad on its side), 820 and 834px iPads and every phone: unchanged */
+  @media (min-width:1172px) and (max-width:1439.98px){
+    #ib-fab[hidden] ~ .wrap:has(#view-history.active.is-ghp.is-psp){ max-width:max(880px, calc(100vw - var(--ib-px) - 104px)); }
+    #ib-fab:not([hidden]) ~ .wrap:has(#view-history.active.is-ghp.is-psp){ max-width:max(880px, calc(100vw - var(--ib-px) - 192px)); }
+    #view-history.is-psp #ps-page{ container:ps-pad / inline-size; }
+  }
+  @container ps-pad (min-width:940px){
+    #ps-page-body{ display:grid; grid-template-columns:minmax(0, clamp(300px, 32cqw, 360px)) minmax(0, 1fr); grid-template-rows:auto 1fr; gap:10px 32px; align-items:start; }
+    #ps-page-body > *{ grid-column:1 / -1; }
+    #ps-page-body > .ps-head{ grid-column:1; grid-row:1; }
+    #ps-page-body > .ps-top{ grid-column:1; grid-row:2; grid-template-columns:minmax(0, 1fr); grid-template-rows:none; }
+    #ps-page-body > .ps-top > .ps-brk{ grid-column:1; grid-row:auto; }
+    #ps-page-body > .ps-secs{ grid-column:2; grid-row:1 / span 2; margin-top:0; }
+    #ps-mine-b{ display:grid; grid-template-columns:minmax(0, clamp(300px, 32cqw, 360px)) minmax(0, 1fr); grid-template-rows:repeat(7, auto) 1fr; gap:0 32px; align-items:start; }
+    #ps-mine-b > *{ grid-column:1; }
+    #ps-mine-b > * + *{ margin-top:10px; }
+    #ps-mine-b > .ps-bh2{ margin-top:16px; }
+    #ps-mine-b > .ps-split{ grid-template-columns:minmax(0, 1fr); }
+    #ps-mine-b > .ps-gx{ grid-column:2; grid-row:1 / -1; margin-top:0; }
+  }
+  @container ps-pad (min-width:940px) and (max-width:1151.98px){
+    #ps-page-body .pl-grid{ grid-template-columns:minmax(0, 1fr); grid-template-areas:'list' 'kp' 'dt'; grid-template-rows:none; }
+    #ps-page-body .pl-list{ display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); }
+  }
+  /* Analytics on a wide screen and an iPad on its side (2026-12-01, the user: "Can we also widen out the analytics page a little bit
+     more ... make the changes happen for iPad as well?"): the structure page's column above, its breakpoints and clearances - from a
+     1440px window the window less 96px each side, up to 1600px; 1172-1439px less 52px each side (96 with the Info button at the top);
+     beside the open drawer what is left less the same - never less than Analytics' usual 1180px (so 1180-1283px windows, the 11-inch
+     iPads on their side, and the open drawer keep today's column). Only while the cards are on screen (the Chess.com tab's setup card
+     keeps its width). The cards stay in the user's order and in two columns, as today, until the tab has 1400px (a 1632px window and
+     up): then three tracks, each pair side by side in one row (the card with the charts or the table on two tracks, its partner on
+     one: never narrower than a 960px window's half card), the wide cards across; nothing moves in the page, so reading and Tab order
+     are the cards' own. Blunder Forensics keeps two columns. 1024px, upright iPads and phones unchanged */
+  @media (min-width:1440px){
+    .wrap:has(#view-history.active.is-gha #ga:not([hidden])){ max-width:max(1180px, min(1600px, calc(100vw - var(--ib-px) - 192px))); }
+    #view-history.is-gha #ga{ container:ga-page / inline-size; }
+  }
+  @media (min-width:1172px) and (max-width:1439.98px){
+    #ib-fab[hidden] ~ .wrap:has(#view-history.active.is-gha #ga:not([hidden])){ max-width:max(1180px, calc(100vw - var(--ib-px) - 104px)); }
+    #ib-fab:not([hidden]) ~ .wrap:has(#view-history.active.is-gha #ga:not([hidden])){ max-width:max(1180px, calc(100vw - var(--ib-px) - 192px)); }
+  }
+  @container ga-page (min-width:1400px){
+    #ga-body:not(:has(> .ga-bfc)){ grid-template-columns:repeat(3, minmax(0, 1fr)); }
+    #ga-body > :is(#ga-opp, #ga-clk, #ga-acc, #ga-mate){ grid-column:span 2; }
+  }
+  /* Game History's Games (list and Boards), CLAMP, Tactics and Groups on a laptop, a Mac and an iPad (2026-12-03, the user: "it's
+     still laid out like it would be on mobile ... do the same thing as we did for analytics"): Analytics' column. 1180px from a
+     960px window (as Openings and Puzzles), then Analytics' widths: from a 1440px window the window less 96px each side, up to
+     1600px; 1172-1439px less 52px each side (96 with the Info button at the top). The rows and the filters take the room as they
+     are (the opponent and opening columns widen, the boards grid fits more), nothing moves. Phones and upright 11-inch iPads keep
+     theirs (the window is narrower than 880px there). Since 2026-12-06 Positions' Pawn structures list, its library and Find a
+     position too (the user: "this positions page looks like it's for mobile"); a structure's own page keeps its own column */
+  @media (min-width:960px){ .wrap:has(#view-history.active:not(.is-gho):not(.is-gha):not(.is-ghz):not(.is-ghp.is-psp)){ max-width:1180px; } }
+  @media (min-width:1440px){ .wrap:has(#view-history.active:not(.is-gho):not(.is-gha):not(.is-ghz):not(.is-ghp.is-psp)){ max-width:max(1180px, min(1600px, calc(100vw - var(--ib-px) - 192px))); } }
+  @media (min-width:1172px) and (max-width:1439.98px){
+    #ib-fab[hidden] ~ .wrap:has(#view-history.active:not(.is-gho):not(.is-gha):not(.is-ghz):not(.is-ghp.is-psp)){ max-width:max(1180px, calc(100vw - var(--ib-px) - 104px)); }
+    #ib-fab:not([hidden]) ~ .wrap:has(#view-history.active:not(.is-gho):not(.is-gha):not(.is-ghz):not(.is-ghp.is-psp)){ max-width:max(1180px, calc(100vw - var(--ib-px) - 192px)); }
+  }
+  /* your own numbers (psn*): Your structures and, on a structure's page, your games in it */
+  .ps-view{ margin:0; }
+  .ps-g-sp{ flex:1 1 100%; }
+  :is(.ps-speed, .ps-mc, #ps-rank, #ps-lvl) .toggle.active{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  .ps-speed .ghv-chip-n{ opacity:1; }
+  .ps-prog{ margin:0; }
+  .ps-prog[hidden], .ghv-g[hidden], .ps-none[hidden], .ps-all[hidden]{ display:none; }
+  .ps-list, .ps-get, .ps-shs{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; min-width:0; }
+  .ps-it, .ps-op{ border-top:1px solid var(--line); padding:10px 0; min-width:0; }
+  .ps-it-r{ display:grid; grid-template-columns:24px minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.25fr); gap:8px 12px; align-items:stretch; }
+  .ps-it-r > .ghv-rk{ grid-area:auto; padding-top:9px; }
+  .ps-it-n{ display:flex; flex-direction:column; align-items:flex-start; gap:1px; min-width:0; padding-top:5px; }
+  .ps-nm{ padding:2px 0; border:0; background:none; color:var(--ink); font:inherit; font-size:14.5px; font-weight:700; line-height:1.3; text-align:left; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:2px; text-decoration-color:color-mix(in srgb, currentColor 45%, transparent); overflow-wrap:anywhere; cursor:pointer; }
+  .ps-nm:focus-visible, .ps-op-n:focus-visible, .ps-get-b:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; border-radius:3px; }
+  @media (hover:hover){ .ps-nm:hover{ text-decoration-color:currentColor; } .ps-sd:not(.is-none):hover, .ps-get-b:hover{ border-color:var(--ink-soft); } }
+  .ps-it-c{ font-size:12px; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+  /* a side: you have it | your opponent has it */
+  .ps-sd{ display:flex; flex-direction:column; gap:4px; min-width:0; padding:7px 10px 8px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); font:inherit; text-align:left; }
+  button.ps-sd{ cursor:pointer; }
+  .ps-sd:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  .ps-sd.is-none{ background:none; border-style:dashed; color:var(--ink-soft); }
+  .ps-sd.is-open{ border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
+  .ps-sd-w{ display:flex; flex-direction:column; gap:1px; font-size:12.5px; line-height:1.3; overflow-wrap:anywhere; }
+  .ps-sd-s{ font-size:11.5px; color:var(--ink-soft); }
+  .ps-sd-n{ margin-top:auto; font-size:13px; line-height:1.3; font-variant-numeric:tabular-nums; }
+  .ps-sd-n b{ font-size:15px; }
+  .ps-sd.is-thin .ps-sd-v{ font-style:italic; font-weight:600; color:var(--ink-soft); }
+  .ps-sd.is-thin .gho-bar{ opacity:.6; }
+  .ps-sd-b{ display:flex; }
+  .ps-sd-r{ font-size:11.5px; line-height:1.35; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+  .ps-sd-wdl{ font-family:"JetBrains Mono",monospace; font-size:11px; }
+  .ps-sd-k{ align-self:flex-start; }
+  :root[data-skin="bauhaus"] :is(.ps-sd, .ps-get-b){ border-radius:0; }
+  .ps-gx{ display:flex; flex-direction:column; gap:8px; margin-top:10px; min-width:0; }
+  .ps-gx-h{ margin:0; font-size:12.5px; line-height:1.4; color:var(--ink-soft); }
+  .ps-glist{ margin-top:0; }
+  .ps-gx-more, .btn.ps-gx-more{ align-self:flex-start; padding:7px 14px; font-size:12.5px; }
+  .ps-none{ display:flex; flex-direction:column; gap:8px; padding-top:10px; border-top:1px solid var(--line); }
+  .ps-none-t{ margin:0; font-size:13px; font-weight:700; color:var(--ink-soft); }
+  #ps-none-l .toggle{ white-space:normal; text-align:left; }
+  /* By opening: an opening, the share of its games that reach each structure */
+  .ps-op-h{ display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:4px 14px; }
+  .ps-op-n{ padding:2px 0; border:0; background:none; color:var(--ink); font:inherit; font-size:13px; text-align:right; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:2px; text-decoration-color:color-mix(in srgb, currentColor 45%, transparent); font-variant-numeric:tabular-nums; cursor:pointer; white-space:nowrap; }
+  .ps-op-n[aria-expanded="true"]{ font-weight:700; text-decoration-color:currentColor; }
+  .ps-shs{ gap:7px; margin-top:8px; }
+  .ps-sh{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(60px, 180px) 40px 78px; gap:2px 12px; align-items:center; }
+  .ps-sh-a{ display:flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; min-width:0; }
+  .ps-sh .ps-nm{ font-size:13.5px; font-weight:600; }
+  .ps-sh-s{ font-size:12px; line-height:1.35; color:var(--ink-soft); overflow-wrap:anywhere; }
+  .ps-sh-no{ font-size:13.5px; color:var(--ink-soft); }
+  .ps-sh-b{ display:block; height:8px; background:var(--surface-2); border-radius:2px; overflow:hidden; }
+  .ps-sh-b i{ display:block; height:100%; min-width:2px; background:var(--ink-soft); }
+  .ps-sh.is-rec .ps-sh-b i{ background:var(--ink); }
+  .ps-sh.is-none .ps-sh-b i{ background:repeating-linear-gradient(135deg, var(--ink-soft) 0 2px, transparent 2px 5px); }
+  .ps-sh-p{ white-space:nowrap; font-family:"JetBrains Mono",monospace; font-size:13px; font-weight:700; text-align:right; font-variant-numeric:tabular-nums; }
+  .ps-sh.is-none .ps-sh-p{ font-weight:500; color:var(--ink-soft); }
+  .ps-op-m{ margin-top:6px; font-size:12.5px; }
+  /* on a structure's page */
+  .ps-mine{ display:flex; flex-direction:column; gap:10px; margin-top:6px; padding-top:12px; border-top:1px solid var(--line); min-width:0; }
+  .ps-mine[hidden]{ display:none; }
+  .ps-mine-h{ margin:0; font-size:16px; font-weight:800; line-height:1.3; }
+  .ps-mine-b{ display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .ps-split{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+  .ps-bh2{ margin:6px 0 0; font-size:14px; font-weight:800; line-height:1.3; }
+  .ps-get{ gap:6px; }
+  .ps-get-b{ width:100%; display:grid; grid-template-columns:minmax(0, 1fr) auto auto; gap:1px 12px; align-items:center; padding:7px 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+  .ps-get-b.is-open{ border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
+  .ps-get-b .ghv-nm{ grid-area:1 / 1 / span 2 / 2; }
+  .ps-get-b .ghv-t{ font-size:13.5px; }
+  .ps-get-n{ font-size:13px; font-weight:700; text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .ps-get-s{ font-size:12px; text-align:right; color:var(--ink-soft); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .ps-get-n, .ps-get-s{ grid-column:3; }
+  .ps-get-b > .ps-tag{ grid-area:1 / 2 / span 2 / 3; }
+  .hv-ps{ display:flex; flex-wrap:wrap; align-items:baseline; gap:0 6px; font-size:12.5px; line-height:1.4; color:var(--ink-soft); }
+  .hv-ps[hidden]{ display:none; }
+  .hv-ps .btn-link{ color:var(--ink); text-transform:none; letter-spacing:0; font-size:12.5px; line-height:1.4; text-align:left; }
+  .hv-ps .btn-link:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; border-radius:3px; }
+  @media (max-width:700px){
+    .ps-it-r{ grid-template-columns:20px minmax(0, 1fr) minmax(0, 1fr); gap:6px 8px; }
+    .ps-it-r > .ghv-rk{ padding-top:7px; }
+    .ps-it-n{ grid-column:2 / -1; flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:0 10px; padding-top:2px; }
+    .ps-it-r > .ps-sd{ grid-column:auto; }
+    .ps-it-n + .ps-sd{ grid-column:1 / 3; }
+    .ps-it-r{ grid-template-columns:20px minmax(0, calc(50% - 24px)) minmax(0, 1fr); }
+    .ps-sh{ grid-template-columns:minmax(0, 1fr) 40px 76px; gap:2px 8px; }
+    .ps-sh-a{ grid-row:1; } .ps-sh-b{ grid-row:2; grid-column:1 / -1; } .ps-shs{ gap:9px; }
+  }
+  @media (max-width:480px){ .ps-get-b{ grid-template-columns:minmax(0, 1fr); } .ps-get-b .ghv-nm{ grid-area:auto; } .ps-get-n, .ps-get-s{ grid-column:1; text-align:left; } .ps-get-b > .ps-tag{ grid-area:auto; justify-self:start; margin-top:2px; } }
+  @media (max-width:360px){ #ps-rank{ flex-wrap:wrap; } #ps-rank .toggle{ flex:1 1 auto; } }
+  @media (pointer:coarse){
+    .ps-nm, .ps-op-n, .ps-gx-more, .ps-speed .toggle, .ps-mc .toggle, #ps-rank .toggle, #ps-lvl .toggle, #ps-none-l .toggle, .ps-op-m{ min-height:44px; min-width:44px; }
+    .ps-nm, .ps-op-n{ display:inline-flex; align-items:center; } .ps-op-n{ justify-content:flex-end; }
+    .ps-shs{ gap:11px; }
+    .ps-sh .ps-nm{ position:relative; display:inline-block; min-height:0; min-width:0; }        /* its 44px: the line under it has nothing to press */
+    .ps-sh .ps-nm::after{ content:""; position:absolute; left:0; top:50%; width:100%; min-width:44px; height:44px; transform:translateY(-50%); }
+    .ps-sd, .ps-get-b{ min-height:44px; } #ps-view .gh-sub-b{ min-height:44px; }
+    .ps-it-r > .ghv-rk{ display:flex; align-items:center; justify-content:flex-end; box-sizing:border-box; min-height:49px; padding-top:5px; }      /* level with its name's 44px */
+    .hv-ps .btn-link{ position:relative; } .hv-ps .btn-link::after{ content:""; position:absolute; left:0; right:0; top:50%; height:44px; min-width:44px; transform:translateY(-50%); }
+  }
+  @media (pointer:coarse) and (max-width:700px){ .ps-it-r > .ghv-rk{ min-height:46px; padding-top:2px; } }
+  :is(.ghp .panel.ghp-setup, .ghp .ghp-results, .ghp .panel.ps-panel, .ps-mine){ scroll-margin-top:var(--ps-top, 14px); }
+  .ghp-offer .btn-link{ color:var(--ink); text-transform:none; letter-spacing:0; font-size:13.5px; text-align:left; }
+  @media (pointer:coarse){ .ghp-offer .btn-link, .ps-back{ min-height:44px; display:inline-flex; align-items:center; } .ghp-mode .toggle, .ghp-color .toggle{ min-height:44px; } }
+  /* the site tabs and chess.com's offer and progress don't apply to groups (you pick the games) */
+  #view-history.is-ghg :is(.gh-sites, .cc-offer, .cc-progress){ display:none !important; }
+  .ghg{ display:flex; flex-direction:column; gap:16px; margin-top:16px; }
+  .ghg-index{ display:flex; flex-direction:column; gap:14px; }
+  .ghg .panel.ghg-index-head{ flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; padding:16px 20px; }
+  .ghg-intro{ margin:0; flex:1 1 300px; font-size:13.5px; line-height:1.55; color:var(--ink-soft); max-width:62ch; }
+  .ghg-new{ margin-left:auto; }
+  .ghg-cards{ display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px; }
+  .ghg-card{ display:flex; flex-direction:column; gap:6px; text-align:left; padding:16px 18px; background:var(--surface); border:1px solid var(--line);
+    border-top:3px solid var(--brass); border-radius:12px; box-shadow:var(--shadow); cursor:pointer; font:inherit; color:var(--ink); min-width:0; }
+  .ghg-card:hover{ border-color:var(--brass-soft); border-top-color:var(--brass); }
+  .ghg-card:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  .ghg-card-name{ font-family:"Big Shoulders Display",sans-serif; font-size:24px; font-weight:700; line-height:1.1; overflow-wrap:anywhere; }
+  .ghg-card-line{ font-family:"JetBrains Mono",monospace; font-size:11.5px; color:var(--ink-soft); overflow-wrap:anywhere; }
+  .ghg-card-stats{ font-size:12.5px; color:var(--ink); }
+  .ghg-card-star{ font-size:13px; line-height:1.45; font-style:italic; color:var(--ink-soft); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .ghg-card-star:empty{ display:none; }
+  .ghg-page{ display:flex; flex-direction:column; gap:16px; }
+  .ghg-back{ align-self:flex-start; }
+  .ps-backs{ display:flex; flex-wrap:wrap; gap:2px 20px; }
+  .ps-back[hidden]{ display:none; }
+  .ghg .panel.ghg-head{ gap:6px; padding:16px 20px; }
+  .ghg .panel.ghg-games{ gap:10px; padding:16px 20px; }
+  .ghg-name{ font-family:"Big Shoulders Display",sans-serif; font-size:36px; font-weight:700; line-height:1.1; color:var(--ink); background:transparent;
+    border:0; border-bottom:1.5px dashed transparent; border-radius:0; padding:0 0 2px; width:100%; box-sizing:border-box; }
+  .ghg-name:hover{ border-bottom-color:var(--line); }
+  .ghg-name:focus{ outline:none; border-bottom-color:var(--brass); }
+  .ghg-meta{ font-size:13px; color:var(--ink-soft); }
+  /* the north star: a card of its own, the board beside the note */
+  .ghg-star{ display:grid; grid-template-columns:minmax(160px, 230px) minmax(0, 1fr); gap:20px; align-items:start; padding:20px 22px;
+    background:var(--surface); border:1px solid var(--line); border-top:3px solid var(--brass); border-radius:14px; box-shadow:var(--shadow); }
+  .ghg-noboard .ghg-star{ grid-template-columns:minmax(0, 1fr); }
+  .ghg-noboard .ghg-board{ display:none; }
+  .ghg-board .nb-board-wrap{ width:100%; }
+  .ghg-star-body{ display:flex; flex-direction:column; gap:8px; min-width:0; }
+  .ghg-eyebrow{ display:flex; align-items:center; gap:8px; font-family:"JetBrains Mono",monospace; font-size:11px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--brass-text); }
+  .ghg-eyebrow::before{ content:''; width:11px; height:11px; background:currentColor; clip-path:polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+  /* the line card (2026-10-30): the group's moves, your Chessable link for them, and the same moves on Lichess */
+  .ghg .panel.ghg-moves{ gap:10px; padding:16px 20px; }
+  .ghg-eyebrow-plain::before{ display:none; }
+  .ghg-line{ font-family:"JetBrains Mono",monospace; font-size:17px; line-height:1.5; color:var(--ink); overflow-wrap:anywhere; }
+  .ghg-line.is-none{ font-family:inherit; font-size:14px; color:var(--ink-soft); }
+  .ghg-rl{ font-size:14px; line-height:1.45; color:var(--ink); }
+  .ghg-rl b{ font-weight:600; }
+  .ghg-rl-sub{ display:block; font-size:13px; color:var(--ink-soft); }
+  .ghg-rl-pick > summary{ cursor:pointer; font-size:13px; color:var(--ink-soft); width:max-content; max-width:100%; }
+  .ghg-rl-pick[open] > summary{ margin-bottom:8px; }
+  .ghg-rl-form{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .ghg-rl-form .text-input{ flex:1 1 260px; min-width:0; }
+  .ghg-rl-msg{ font-size:13px; color:var(--ink-soft); margin-top:6px; }
+  .ghg-rl-msg.is-bad{ color:var(--bad); }
+  .ghg-rl-msg:empty{ display:none; }
+  .ghg-links{ display:flex; gap:18px; flex-wrap:wrap; }
+  .gh-lc{ display:flex; flex-direction:column; gap:6px; padding:14px 18px; }
+  .gh-lc[hidden]{ display:none; }
+  .gh-lc-k{ font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-soft); }
+  .gh-lc-title{ margin:0; font-size:17px; font-weight:800; line-height:1.25; overflow-wrap:anywhere; }
+  .gh-lc-rec[hidden]{ display:none; }
+  .gh-lc-rec{ display:flex; flex-direction:column; gap:3px; margin:2px 0 4px; }
+  .gh-lc-rec .gho-card-res{ max-width:560px; margin-top:0; }
+  .gh-lc-rec .gho-card-pct{ font-size:15px; font-weight:800; }
+  .gh-lc-rec-d{ font-size:12.5px; line-height:1.4; color:var(--ink-soft); }
+  .gh-lc-moves{ font-family:"JetBrains Mono",monospace; font-size:15px; line-height:1.5; color:var(--ink-soft); overflow-wrap:anywhere; }
+  .gh-lc-moves .gh-lc-split{ color:var(--ink); font-weight:800; text-decoration:underline; text-underline-offset:3px; }
+  .gh-lc-idea-l{ margin-top:4px; font-size:12px; font-weight:700; color:var(--ink-soft); }
+  .gh-lc-idea{ width:100%; box-sizing:border-box; }
+  .gh-lc-links{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 18px; margin-top:2px; }
+  .gh-lc-links [hidden]{ display:none; }
+  @media (pointer:coarse){ .gh-lc-links .btn-link{ min-height:44px; display:inline-flex; align-items:center; } }
+  .ghg-links:not(:has(a:not([hidden]))){ display:none; }
+  .ghg-star .ghg-note{ min-height:170px; font-size:15.5px; line-height:1.6; }
+  .ghg-status:empty{ display:none; }
+  .ghg-games-head{ font-family:"JetBrains Mono",monospace; font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-soft); }
+  .ghg-games-head:empty{ display:none; }
+  .ghg-list{ margin-top:0; }
+  .ghg-list .history-row{ position:relative; padding-right:44px; }
+  .ghg-out{ position:absolute; top:8px; right:8px; width:30px; height:30px; display:flex; align-items:center; justify-content:center; padding:0;
+    background:none; border:1px solid transparent; border-radius:6px; color:var(--ink-soft); font-size:18px; line-height:1; cursor:pointer; }
+  .ghg-out:hover{ color:var(--ink); border-color:var(--line); background:var(--surface-2); }
+  .ghg-out:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+  .ghg-missing-t{ font-size:13px; color:var(--ink-soft); font-style:italic; }
+  .ghg-foot{ display:flex; justify-content:flex-end; }
+  @media (pointer:coarse){ .ghg-out{ width:44px; height:44px; top:2px; right:2px; } .ghg-list .history-row{ padding-right:52px; } }
+  @media (max-width:640px){ .ghg-star{ grid-template-columns:1fr; padding:16px; } .ghg-board{ max-width:260px; } .ghg-name{ font-size:30px; } }
+  #view-history > .gh-panel{ position:relative; z-index:3; }   /* the combobox lists open over the rows */
+  .gh-when{ display:contents; }
+  /* The rows sit on a surface, like the filters: on a textured page (Felt,
+     the Uptown map) bare row text can't be read. */
+  .gh-list{ gap:0; padding:2px 16px; }
+  .gh-list:empty{ display:none; }
+  .gh-open{ min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .gh-open-name{
+    font-size:13px; font-weight:700; color:var(--ink); line-height:1.25; overflow-wrap:anywhere;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .gh-open-eco{ font-family:"JetBrains Mono",monospace; font-size:11px; color:var(--ink-soft); }
+  .gh-open.is-unknown .gh-open-name{ color:var(--ink-soft); font-weight:600; }
+  /* The game's pawn structures (psRow, 2026-11-24): a line under the opening's, each name a button. Last in the row's own
+     order (after the CLAMP letters), above them on screen. On touch a name's target is 44px tall without a taller row: it
+     reaches up over the opening's lines (the first name's over the second's, the letters over both). */
+  .gh-open > .gh-clamp{ order:2; }
+  .gh-ps-l{ order:1; display:flex; flex-wrap:wrap; align-items:baseline; gap:0 5px; min-width:0; font-size:12px; line-height:1.3; color:var(--ink); }
+  .gh-ps{
+    appearance:none; -webkit-appearance:none; position:relative; max-width:100%; min-width:0; margin:0; padding:0; border:0; border-radius:3px;
+    background:none; font:inherit; font-weight:500; letter-spacing:inherit; text-transform:none; color:inherit; text-align:left; overflow-wrap:anywhere; cursor:pointer;
+  }
+  .gh-ps-t{ text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:2px; text-decoration-color:color-mix(in srgb, currentColor 45%, transparent); }
+  .gh-ps-w{ white-space:nowrap; }
+  .gh-ps:hover .gh-ps-t{ text-decoration-color:currentColor; }
+  .gh-ps:focus{ outline:none; }
+  .gh-ps:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  .gh-ps-n{ font-family:"JetBrains Mono",monospace; font-size:11px; color:var(--ink-soft); }
+  @media (pointer:coarse){
+    .gh-ps-l{ row-gap:8px; margin-bottom:3px; }         /* the CLAMP letters' targets start under the last name */
+    .gh-ps::after{ content:""; position:absolute; left:0; right:0; bottom:0; min-width:44px; height:44px; }
+    .gh-ps[data-k="0"]::after{ z-index:1; }
+    .gh-ps-t{ position:relative; z-index:2; }
+    .gh-open > .gh-clamp, .gh-acts{ position:relative; z-index:3; }
+  }
+  /* CLAMP (2026-11-02): the five letters under the opening (ghClampLine), filled in a letter's color once a move
+     of the game is marked with it, faint (an outline) until then. An 18px disc in a 24px target (32px on touch);
+     each opens its box (ghClampOpen). The discs stay round on every skin. */
+  .gh-clamp{ display:flex; align-self:flex-start; margin:1px -3px -3px; }
+  .gh-clamp-l{
+    width:24px; height:24px; padding:0; flex:0 0 auto; cursor:pointer; border:0; border-radius:50%; background:none;
+    display:inline-flex; align-items:center; justify-content:center;
+  }
+  .clamp-d{
+    box-sizing:border-box; width:18px; height:18px; flex:0 0 auto; border-radius:50%;
+    display:inline-flex; align-items:center; justify-content:center; font:800 9px/1 "JetBrains Mono",monospace;
+    color:color-mix(in srgb, var(--ink-soft) 85%, transparent); background:transparent;
+    border:1.5px solid color-mix(in srgb, var(--ink-soft) 45%, transparent);
+  }
+  .clamp-d.is-on{ border-color:transparent; color:#fff; }
+  .gh-clamp-l:hover .clamp-d:not(.is-on){ border-color:var(--ink-soft); color:var(--ink); }
+  .gh-clamp-l:focus{ outline:none; }
+  .gh-clamp-l:focus-visible .clamp-d{ outline:2px solid var(--focus); outline-offset:2px; }
+  .gh-clamp-l.is-open .clamp-d{ box-shadow:0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink); }
+  .clamp-d.is-wait{ outline:1.5px dashed var(--cw, currentColor); outline-offset:1.5px; }      /* moves only in a waiting other version */
+  .clamp-d.is-theirs{ border-color:var(--cw); background:var(--surface); color:color-mix(in srgb, var(--cw) 60%, var(--ink)); }      /* their CLAMP slip (2026-11-12) */
+  @media (pointer:coarse){ .gh-clamp{ margin:-6px -7px -4px; } .gh-clamp-l{ width:32px; height:32px; } }      /* the discs sit evenly between the ECO and the time line; the targets stop short of it */
+  /* a letter's box: the moves marked with it (Go to move, x), and Mark a move */
+  .gh-clamp-pop{
+    position:absolute; z-index:60; box-sizing:border-box; width:356px; max-width:calc(100vw - 32px); padding:12px 14px 14px;
+    background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:12px;
+    box-shadow:0 14px 36px rgba(0,0,0,.22); font-size:13px; text-align:left;
+  }
+  .gh-clamp-pop:focus{ outline:none; }
+  :root[data-skin="uptown"] .gh-clamp-pop{ border-radius:6px; }
+  :root[data-skin="bauhaus"] .gh-clamp-pop{ border-radius:0; border-width:2px; }
+  .gcp-head{ display:flex; align-items:center; gap:9px; }
+  .gcp-head .clamp-d{ width:22px; height:22px; font-size:11px; }
+  .gcp-title{ flex:1 1 auto; min-width:0; font-size:14px; font-weight:700; line-height:1.25; }
+  .gcp-x, .gcp-rm{
+    flex:0 0 auto; width:28px; height:28px; padding:0; border:0; border-radius:6px; background:none; cursor:pointer;
+    color:var(--ink-soft); font-size:19px; line-height:1;
+  }
+  .gcp-x{ margin:-4px -6px -4px 0; }
+  .gcp-rm{ font-size:17px; }
+  .gcp-x:hover, .gcp-rm:hover{ color:var(--ink); background:var(--surface-2); }
+  .gcp-x:focus-visible, .gcp-rm:focus-visible, .gcp-note:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+  .gcp-sub{ margin:3px 0 8px 31px; font-size:11.5px; color:var(--ink-soft); }
+  .gcp-wait{ margin:0 0 9px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface-2); font-size:12px; line-height:1.4; }      /* as the review's other-version notice */
+  .gcp-wait .btn-link{ font-size:11.5px; }
+  .gcp-row{ display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; gap:8px; padding:7px 0; border-top:1px solid var(--line); }
+  .gcp-mv{ font:600 12.5px/1.2 "JetBrains Mono",monospace; white-space:nowrap; }
+  .gcp-sq{ white-space:normal; }        /* a mark's squares after its move (q): up to four, wrapping under it */
+  .gcp-mv:has(.gcp-sq){ max-width:150px; }
+  .gcp-mech{ grid-column:1 / -1; font:500 11.5px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink-soft); }      /* (2026-11-30) how it happened: a line of its own under the move and its note */
+  /* (2026-11-30) the note on a line of its own under the move, the box's width (356px: beside a move with its squares it was left a
+     few letters wide), then the mechanism */
+  .gcp-row:not(.gcp-blr){ grid-template-columns:minmax(0,1fr) auto auto; row-gap:6px; }
+  .gcp-row:not(.gcp-blr) > .gcp-note, .gcp-row:not(.gcp-blr) > .gcp-noteed{ grid-column:1 / -1; grid-row:2; }
+  .gcp-row:not(.gcp-blr) > .gcp-note{ justify-self:start; max-width:calc(100% + 8px); }
+  .gcp-row > .gcp-mech{ margin-top:-2px; }
+  .gcp-ckl{ display:block; margin:8px 0 2px; font-size:12.5px; }
+  .gcp-note{
+    min-width:0; margin:-3px -4px; padding:3px 4px; border:0; border-radius:4px; background:none; cursor:text;
+    font:inherit; font-size:12.5px; line-height:1.3; text-align:left; color:var(--ink-soft); overflow-wrap:anywhere;
+  }
+  .gcp-note.is-empty{ font-style:italic; }
+  .gcp-note:hover{ background:var(--surface-2); color:var(--ink); }
+  .gcp-noteed{ min-width:0; font-family:inherit; font-weight:400; font-size:12.5px; padding:5px 7px; }
+  .gh-clamp-pop .btn{ font-size:12.5px; padding:6px 14px; }
+  /* Blunders beside the letters (2026-11-23): the review's ?? badge at the letters' size, past a small gap; its box's rows */
+  .hv-badge.bl-d{ flex:0 0 auto; width:18px; height:18px; margin:0; font-size:11px; vertical-align:0; }
+  .gh-bl{ position:relative; flex:0 0 auto; min-width:24px; height:24px; margin-left:6px; padding:0 3px; border:0; border-radius:12px; background:none; cursor:pointer; display:inline-flex; align-items:center; gap:5px; color:var(--ink); }
+  .gh-bl-n{ font:700 11px/1 "JetBrains Mono",monospace; font-variant-numeric:tabular-nums; }
+  .gh-bl:hover .bl-d{ box-shadow:0 0 0 1.5px var(--ink-soft); }
+  .gh-bl:focus{ outline:none; }
+  .gh-bl:focus-visible{ outline:2px solid var(--focus); outline-offset:0; }
+  .gh-bl.is-open .bl-d{ box-shadow:0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink); }
+  @media (pointer:coarse){ .gh-bl{ min-width:44px; height:32px; margin-left:0; padding:0 7px; border-radius:16px; } .gh-bl::after{ content:''; position:absolute; inset:-6px 0; } }      /* 44 x 44 to a finger: past the line above and below, never over P */
+  @media (max-width:359px), (pointer:coarse) and (min-width:641px) and (max-width:820px){ .gh-clamp{ flex-wrap:wrap; row-gap:6px; max-width:calc(100% + 14px); } }      /* 320, and the narrow Opening column of an iPad's portrait or split view: no room beside the letters, so under them */
+  .gcp-head .hv-badge.bl-d{ width:22px; height:22px; font-size:13px; }
+  .gcp-row.gcp-blr{ grid-template-columns:minmax(74px, auto) minmax(0,1fr) auto; }
+  .gcp-blm{ min-width:0; display:grid; gap:2px; }
+  .gcp-bl1{ display:flex; flex-wrap:wrap; align-items:center; gap:3px 4px; font-size:12px; line-height:1.25; }
+  .gcp-bl1 .clamp-d{ width:16px; height:16px; font-size:8px; }
+  .gcp-bl2{ font-size:11.5px; line-height:1.25; color:var(--ink-soft); }
+  .gh-clamp-pop .btn.gcp-go{ font-size:12px; padding:5px 10px; white-space:nowrap; }
+  :root[data-skin="uptown"] .gh-clamp-pop .btn-primary{ padding-top:8px; padding-bottom:5px; background-position:0 2px; }
+  .gh-clamp-pop .btn:disabled{ opacity:.45; cursor:not-allowed; }
+  .gcp-add{ display:grid; gap:7px; margin-top:2px; padding-top:10px; border-top:1px solid var(--line); }
+  .gcp-lab{ font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft); }
+  .gcp-field{ display:flex; align-items:center; gap:8px; padding:0 11px; }
+  .gcp-field:focus-within{ border-color:var(--brass-soft); }
+  .gcp-field input{ flex:1 1 auto; min-width:0; padding:8px 0; border:0; background:none; color:var(--ink); font:inherit; outline:none; }
+  .gcp-field input:disabled{ cursor:not-allowed; }
+  .gcp-field input::placeholder, .gcp-noteed::placeholder, .gcp-notein::placeholder{ color:color-mix(in srgb, var(--ink-soft) 85%, transparent); }
+  .gcp-ok{ flex:0 0 auto; font-family:"JetBrains Mono",monospace; font-size:11.5px; font-weight:600; color:var(--good); white-space:nowrap; }
+  .gcp-notein{ font-family:inherit; font-weight:400; }
+  .gcp-msg:empty{ display:none; }
+  .gcp-why, .gcp-msg{ font-size:12px; line-height:1.35; color:var(--ink-soft); }
+  .gcp-why, .gcp-msg.is-bad{ color:var(--bad); }
+  .gcp-why{ min-height:15px; margin:-5px 0; line-height:15px; }      /* its line kept, so a reason coming or going moves nothing */
+  .gcp-btns{ display:flex; gap:8px; justify-content:flex-end; }
+  @media (pointer:coarse){
+    .gcp-field input, .gcp-notein, .gcp-noteed{ font-size:16px; }      /* iOS zooms into anything smaller */
+    .gcp-x, .gcp-rm{ width:44px; height:44px; }
+    .gh-clamp-pop .btn{ min-height:44px; }
+    .gcp-wait .btn-link{ min-height:44px; }
+  }
+  .gh-note-btn{
+    width:34px; height:34px; padding:0; flex:0 0 auto; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center;
+    background:var(--surface); color:var(--ink-soft); border:1px solid var(--line); border-radius:999px;
+  }
+  .gh-note-btn:hover{ border-color:var(--brass-soft); color:var(--ink); }
+  /* Noted: filled in the text colour, which reads on every skin (brass on
+     brass-ink is under 3:1 on some light palettes, and the light-yellow
+     brasses barely show against the surface). */
+  .gh-note-btn.has-note{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  .gh-acts{ display:flex; align-items:center; gap:6px; }
+  .gh-grp-btn{
+    width:34px; height:34px; padding:0; flex:0 0 auto; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center;
+    background:var(--surface); color:var(--ink-soft); border:1px solid var(--line); border-radius:999px;
+  }
+  .gh-grp-btn:hover, .gh-grp-btn[aria-expanded="true"]{ border-color:var(--brass-soft); color:var(--ink); }
+  .gh-grp-btn.in-group{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  .gh-grp-btn.in-group:hover{ color:var(--surface); opacity:.88; }
+  .gh-grp-btn:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  :root[data-skin="bauhaus"] .gh-grp-btn{ border-radius:0; }
+  .gh-note-btn.has-note:hover{ color:var(--surface); opacity:.88; }
+  .gh-note-btn:focus-visible, .gh-note-line:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }

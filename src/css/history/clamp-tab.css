@@ -1,0 +1,422 @@
+  /* ---- CLAMP (ct*, 2026-11-02): the third top tab, the analytics of your CLAMP letters. Cards on the page as the Openings
+     view's; each letter's own color (CLAMP_K) for its discs, bars, counts and arrows. The grid and the table scroll
+     sideways inside their cards on a narrow screen (their letters stay at the left), never the page. ---- */
+  .ct{ display:flex; flex-direction:column; gap:14px; }
+  /* Mine | Theirs (2026-11-12) over the cards; theirs drawn as rings (.clamp-d.is-theirs), punished / missed in the bars
+     (solid, striped, pale: not said) and on the Moments cards */
+  .ct-side{ display:inline-flex; align-self:flex-start; border:1px solid var(--line); border-radius:999px; overflow:hidden; background:var(--surface); }
+  .ct-sideb{ font:inherit; font-size:13px; font-weight:600; line-height:1; padding:8px 16px; border:0; background:none; color:var(--ink-soft); cursor:pointer; }
+  .ct-sideb[aria-pressed="true"]{ background:var(--ink); color:var(--surface); }
+  .ct-sideb:focus-visible{ outline:2px solid var(--focus); outline-offset:-3px; }
+  @media (pointer:coarse){ .ct-sideb{ min-height:44px; padding:8px 20px; } }
+  .ct-fig.is-theirs{ background:var(--surface); box-shadow:inset 0 0 0 5px var(--cw); color:color-mix(in srgb, var(--cw) 60%, var(--ink)); }
+  .ct-bar.ct-obar{ grid-template-columns:18px 92px minmax(0,1fr) auto; }      /* (.ct-bar comes later: both classes, so this wins) */
+  .ct-bar.ct-obar b{ white-space:nowrap; }
+  .ct-obar .ct-tr{ display:flex; }
+  .ct-obar .ct-tr i{ flex:0 0 auto; border-radius:0; }
+  .ct-obar .ct-tr i.is-p{ background:var(--cw); }
+  .ct-obar .ct-tr i.is-m{ background:repeating-linear-gradient(135deg, var(--cw) 0 3px, transparent 3px 6px); }
+  .ct-obar .ct-tr i.is-n{ background:color-mix(in srgb, var(--cw) 30%, transparent); }
+  .ct-okey{ display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:6px; font-size:12px; color:var(--ink-soft); }
+  .ct-okey i{ display:inline-block; width:16px; height:8px; margin-right:5px; border-radius:4px; vertical-align:0; }
+  .ct-okey i.is-p{ background:var(--ink-soft); }
+  .ct-okey i.is-m{ background:repeating-linear-gradient(135deg, var(--ink-soft) 0 3px, transparent 3px 6px); }
+  .ct-okey i.is-n{ background:color-mix(in srgb, var(--ink-soft) 30%, transparent); }
+  .ct-chip.is-out{ padding-left:10px; }
+  .ct-mout{ padding:3px 6px; border-radius:5px; font:600 10px/1 "JetBrains Mono",monospace; letter-spacing:.04em; text-transform:uppercase; }
+  .ct-mout.is-p{ background:var(--good-soft); color:color-mix(in srgb, var(--good) 55%, var(--ink)); }
+  .ct-mout.is-m{ background:var(--bad-soft); color:color-mix(in srgb, var(--bad) 55%, var(--ink)); }
+  .ct-mout.is-n{ background:var(--surface-2); color:var(--ink-soft); }
+  .ct[hidden], .ct-card[hidden], .ct-src[hidden]{ display:none; }
+  .ct-card{ min-width:0; display:flex; flex-direction:column; gap:10px; padding:14px 16px; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); }
+  :root[data-skin="bauhaus"] .ct-card{ border-radius:0; border-width:2px; }
+  .ct-k{ margin:0; font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-soft); }
+  .ct-h{ margin:0; font-size:15px; font-weight:800; line-height:1.3; }
+  .ct-sub{ margin:2px 0 0; font-size:12.5px; line-height:1.4; color:var(--ink-soft); }
+  .ct-head{ display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:2px 12px; }
+  .ct-n{ font-size:12px; color:var(--ink-soft); }
+  .ct-l{ font:inherit; font-size:12.5px; color:var(--ink); background:none; border:0; padding:0; cursor:pointer; text-align:left; text-decoration:underline; text-underline-offset:2px; }
+  .ct-l:focus-visible, .ct-bar:focus-visible, .ct-gl:focus-visible, .ct-wc:focus-visible, .ct-chip:focus-visible, .ct-m:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  .ct-gl:focus-visible, .ct-wc:focus-visible{ outline-offset:-2px; }        /* inside a sideways scroll: the ring stays whole */
+  .ct-empty-b{ align-self:flex-start; }
+  /* your pattern: the letter in most of your marked games, big, beside each letter's bar */
+  .ct-two{ display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:18px; align-items:start; }
+  .ct-hero{ display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:16px; row-gap:2px; align-items:start; }
+  .ct-fig{ grid-row:1 / span 4; width:84px; height:84px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font:800 40px/1 "JetBrains Mono",monospace; }
+  .ct-big{ font-size:44px; font-weight:800; line-height:1; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+  .ct-what{ font-size:14px; font-weight:700; line-height:1.3; }
+  .ct-vs{ font-size:12.5px; line-height:1.4; color:var(--ink-soft); }
+  .ct-acts{ display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:8px; }
+  .ct-bars{ display:flex; flex-direction:column; gap:2px; padding-left:18px; border-left:1px solid var(--line); }
+  .ct-bars .ct-k{ margin-bottom:4px; }
+  .ct-bar{ display:grid; grid-template-columns:18px 92px minmax(0,1fr) 24px; align-items:center; gap:8px; padding:3px 0; font:inherit; font-size:12.5px; color:var(--ink); background:none; border:0; text-align:left; }
+  button.ct-bar{ cursor:pointer; }
+  @media (hover:hover){ button.ct-bar:hover .ct-bar-n{ text-decoration:underline; text-underline-offset:2px; } }
+  .ct-tr{ height:8px; border-radius:4px; background:color-mix(in srgb, var(--ink-soft) 14%, transparent); overflow:hidden; }
+  .ct-tr i{ display:block; height:100%; border-radius:4px; }
+  .ct-bar b{ text-align:right; font:700 12.5px/1 "JetBrains Mono",monospace; }
+  .ct-todo{ display:flex; flex-wrap:wrap; gap:4px 12px; align-items:baseline; padding-top:10px; border-top:1px solid var(--line); font-size:12.5px; line-height:1.4; }
+  .ct-todo b{ font-weight:700; }
+  /* blunders in the cards (2026-11-23) */
+  .ct-bar.ct-blbar{ grid-template-columns:18px 92px minmax(0,1fr) auto; }
+  .ct-bar.ct-blbar b{ white-space:nowrap; }
+  .ct-blbar .ct-tr{ min-width:0; }
+  .ct-blnote{ font-size:11.5px; }
+  .ct-blstrip .ct-todo-t .ct-l{ position:relative; display:inline-block; min-height:0; }
+  @media (pointer:coarse){ .ct-blstrip .ct-todo-t .ct-l::after{ content:''; position:absolute; inset:-14px -4px; } }      /* 44px to a finger, the sentence's lines as they are */
+  .ct-blsrc{ flex:1 1 100%; font-size:12px; color:var(--ink-soft); }
+  .ct-fig.is-bl{ background:#d4504a; color:#000; font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; letter-spacing:-.04em; }
+  .ct-gl:disabled{ cursor:default; }
+  /* your last 24 marked games: a column per game (one button), the letters' totals at the right */
+  .ct-scroll{ min-width:0; overflow-x:auto; }
+  .ct-g{ --ct-lw:112px; --ct-cw:18px; position:relative; display:grid; column-gap:2px; align-items:start; margin-top:4px; }
+  .ct-gc{ display:flex; flex-direction:column; align-items:stretch; min-width:0; }
+  .ct-gc > *{ height:24px; display:flex; align-items:center; justify-content:center; }
+  .ct-gc > .ct-gh{ height:20px; font-size:10.5px; font-weight:700; color:var(--ink-soft); white-space:nowrap; justify-content:flex-end; }
+  .ct-gc > .ct-gr{ height:14px; }
+  .ct-glab, .ct-gd0{ position:sticky; left:0; z-index:1; background:var(--surface); }      /* the dates slide under it too */
+  .ct-gl{ justify-content:flex-start !important; gap:8px; font:inherit; font-size:12.5px; font-weight:600; color:var(--ink); background:none; border:0; padding:0 6px 0 0; cursor:pointer; text-align:left; white-space:nowrap; }
+  @media (hover:hover){ .ct-gl:hover .ct-gl-n{ text-decoration:underline; text-underline-offset:2px; } }
+  .ct-grl{ justify-content:flex-start !important; font-size:11px; color:var(--ink-soft); }
+  .ct-gcol{ font:inherit; color:inherit; background:none; border:0; padding:0; border-radius:6px; cursor:pointer; }
+  @media (hover:hover){ .ct-gcol:hover{ background:color-mix(in srgb, var(--ink) 7%, transparent); } }
+  .ct-gcol:focus-visible{ outline:2px solid var(--focus); outline-offset:0; }
+  .ct-gcol.is-off{ cursor:default; }
+  .ct-ring{ box-sizing:border-box; width:12px; height:12px; border-radius:50%; border:1.5px solid color-mix(in srgb, var(--ink-soft) 35%, transparent); }
+  /* the result by shape as well as color: a solid bar won, a thin line drew, an outline lost */
+  .ct-gr i{ display:block; box-sizing:border-box; width:14px; height:2px; border-radius:1px; background:color-mix(in srgb, var(--ink-soft) 70%, transparent); }
+  .ct-gr i.is-win{ height:6px; border-radius:2px; background:var(--good); }
+  .ct-gr i.is-loss{ height:6px; border-radius:2px; background:none; border:1.5px solid var(--bad); }
+  .ct-gs > .ct-gv{ justify-content:flex-end; font:700 12.5px/1 "JetBrains Mono",monospace; font-variant-numeric:tabular-nums; }
+  .ct-gd{ height:16px; display:block; min-width:0; overflow:visible; white-space:nowrap; font:10.5px/16px "JetBrains Mono",monospace; color:var(--ink-soft); }
+  .ct-trend{ font:700 11.5px/1.2 "JetBrains Mono",monospace; padding:2px 6px; border-radius:6px; white-space:nowrap; background:var(--surface-2); color:color-mix(in srgb, var(--ink-soft) 45%, var(--ink)); }
+  .ct-trend.is-up{ background:var(--bad-soft); color:color-mix(in srgb, var(--bad) 60%, var(--ink)); }
+  .ct-trend.is-down{ background:var(--good-soft); color:color-mix(in srgb, var(--good) 60%, var(--ink)); }
+  .ct-foot{ font-size:11.5px; }
+  /* where they happen: each letter's marked moves by phase, color, speed and clock */
+  .ct-w{ border-collapse:separate; border-spacing:3px; width:100%; font-size:12.5px; }
+  .ct-w th{ padding:2px 3px; font-size:11px; font-weight:600; line-height:1.2; color:var(--ink-soft); text-align:center; white-space:nowrap; vertical-align:bottom; }
+  .ct-w th.ct-wclk{ white-space:normal; min-width:44px; }
+  .ct-w th.ct-wg{ font-family:"JetBrains Mono",monospace; font-size:10px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; border-bottom:1px solid var(--line); }
+  .ct-w th.ct-wr{ position:sticky; left:0; z-index:1; background:var(--surface); text-align:left; padding-right:6px; vertical-align:middle; }
+  .ct-wrn{ display:inline-flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600; color:var(--ink); }
+  .ct-w td{ height:30px; padding:0; text-align:center; border-radius:6px; background-clip:padding-box; font:600 13px/1 "JetBrains Mono",monospace; font-variant-numeric:tabular-nums; }
+  .ct-w .gs{ border-left:8px solid transparent; background-clip:padding-box; }
+  .ct-w td.z{ color:var(--ink-soft); font-weight:400; }
+  .ct-w td.max{ box-shadow:inset 0 0 0 2px var(--c); }
+  .ct-wc{ width:100%; height:100%; min-width:30px; font:inherit; color:var(--ink); background:none; border:0; border-radius:6px; cursor:pointer; }
+  @media (hover:hover){ .ct-wc:hover{ text-decoration:underline; text-underline-offset:2px; } }
+  /* moments: every marked move as a board, the move in its letter's color */
+  .ct-mom-h{ display:flex; flex-wrap:wrap; gap:8px 16px; align-items:flex-start; justify-content:space-between; }
+  .ct-mom-h > div:first-child{ flex:1 1 300px; min-width:0; }
+  .ct-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .ct-chip{ display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:12px; line-height:1.2; padding:3px 10px 3px 4px; border:1px solid var(--line); border-radius:999px; background:none; color:var(--ink-soft); cursor:pointer; }
+  .ct-chip.is-all, .ct-chip.is-b{ padding-left:10px; }
+  .ct-chip[aria-pressed="true"]{ color:var(--ink); border-color:var(--ink); font-weight:600; }
+  .ct-chip.is-b{ color:var(--ink); border-color:var(--ink); }
+  :root[data-skin="bauhaus"] .ct-chip{ border-radius:0; }
+  .ct-mgrid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(172px, 1fr)); gap:10px; }
+  .ct-m{ display:flex; flex-direction:column; gap:5px; min-width:0; padding:6px 6px 8px; border:1px solid var(--line); border-left:4px solid var(--c); border-radius:8px; background:var(--surface); color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+  @media (hover:hover){ .ct-m:hover{ border-color:var(--ink-soft); border-left-color:var(--c); } }
+  :root[data-skin="bauhaus"] .ct-m{ border-radius:0; }
+  .ct-mbd{ display:block; width:100%; }
+  .ct-mbd:empty::before{ content:''; display:block; padding-top:100%; background:var(--surface-2); border-radius:2px; }
+  .ct-m.is-off{ cursor:default; }
+  .ct-moff{ font-size:11.5px; line-height:1.3; color:var(--ink-soft); }
+  .ct-mmv{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; min-width:0; }
+  .ct-mlab{ font:700 12.5px/1.2 "JetBrains Mono",monospace; white-space:nowrap; }
+  .ct-mph{ margin-left:auto; padding:3px 6px; border-radius:5px; background:var(--surface-2); color:color-mix(in srgb, var(--ink-soft) 45%, var(--ink)); font:600 10px/1 "JetBrains Mono",monospace; letter-spacing:.05em; text-transform:uppercase; white-space:nowrap; }
+  .ct-mnt{ font-size:12px; line-height:1.35; font-style:italic; overflow-wrap:anywhere; }
+  .ct-mft{ font-size:11.5px; line-height:1.3; color:var(--ink-soft); }
+  .ct-mft b{ color:var(--ink); }
+  .ct-more{ align-self:flex-start; }
+  .ct-src{ margin:0 0 4px; padding:8px 12px; font-size:12px; line-height:1.45; color:var(--ink-soft); text-align:center; background:var(--surface); border:1px solid var(--line); border-radius:8px; box-shadow:var(--shadow); }      /* on its own card: readable on every wallpaper (as .gho-foot) */
+  /* the card's Period and View (2026-11-27): two chip rows on a strip of their own over the card, shared by Mine and Theirs */
+  .ct-flt{ display:flex; flex-wrap:wrap; gap:8px 22px; align-items:center; padding:8px 12px; background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); }
+  .ct-flt[hidden]{ display:none; }
+  :root[data-skin="bauhaus"] .ct-flt{ border-radius:0; border-width:2px; }
+  .ct-frow{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-width:0; }
+  .ct-frow > .ct-k{ margin-right:4px; }
+  .ct-fchip{ display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:12.5px; line-height:1.2; padding:5px 12px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink-soft); cursor:pointer; }
+  .ct-fchip.is-l{ padding:4px 12px 4px 4px; }
+  .ct-fchip[aria-pressed="true"]{ background:var(--ink); border-color:var(--ink); color:var(--surface); font-weight:600; }
+  .ct-fchip[aria-pressed="true"] .clamp-d{ box-shadow:0 0 0 1.5px var(--surface); }
+  .ct-fchip:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  :root[data-skin="bauhaus"] .ct-fchip{ border-radius:0; }
+  /* the card's two sides, yours and theirs in the same unit (slips), and the letters side by side */
+  .ct-duo{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; }
+  .ct-dcol{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+  .ct-dcol + .ct-dcol{ padding-left:18px; border-left:1px solid var(--line); }
+  .ct-dbig{ display:flex; align-items:center; gap:10px; margin-top:2px; }
+  .ct-dbig .clamp-d{ width:30px; height:30px; font-size:14px; border-width:3px; }
+  .ct-pbar{ display:flex; margin:6px 0 2px; max-width:320px; }
+  .ct-pbar i{ flex:0 0 auto; border-radius:0; }
+  /* a color each (2026-12-01): punished red, missed orange, not said gray; the letter keeps its own color on its disc */
+  .ct-pbar i.is-p{ background:var(--ga-lm); }
+  .ct-pbar i.is-m{ background:repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--surface) 35%, transparent) 3px 4px) var(--ga-lr); }
+  .ct-pbar i.is-n{ background:color-mix(in srgb, var(--ink-soft) 35%, transparent); }
+  .ct-dpun{ font-size:13px; font-weight:600; line-height:1.35; }
+  .ct-ltab{ display:flex; flex-direction:column; gap:2px; padding-top:10px; border-top:1px solid var(--line); }
+  .ct-lrow{ display:grid; grid-template-columns:minmax(120px,1.1fr) minmax(0,1fr) minmax(0,1fr); align-items:center; gap:12px; padding:3px 6px; font:inherit; font-size:12.5px; color:var(--ink); background:none; border:0; border-radius:6px; text-align:left; }
+  .ct-lrow.is-head{ padding-top:0; padding-bottom:0; }
+  button.ct-lrow{ cursor:pointer; }
+  @media (hover:hover){ button.ct-lrow:hover .ct-bar-n{ text-decoration:underline; text-underline-offset:2px; } }
+  .ct-lrow[aria-pressed="true"]{ background:color-mix(in srgb, var(--ink) 8%, transparent); font-weight:700; }
+  .ct-lrow:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+  .ct-lname{ display:inline-flex; align-items:center; gap:8px; min-width:0; white-space:nowrap; }
+  .ct-lcell{ display:grid; grid-template-columns:minmax(0,1fr) 30px; align-items:center; gap:6px; min-width:0; }
+  .ct-lcell b{ text-align:right; font:700 12.5px/1 "JetBrains Mono",monospace; font-variant-numeric:tabular-nums; }
+  .ct-lcell .ct-tr i{ background:var(--cw); }
+  .ct-lcell .ct-tr i.is-t{ background:none; box-shadow:inset 0 0 0 1.5px var(--cw); }      /* theirs: an outline, as their letters are rings */
+  /* the card's data (ck*, 2026-11-30): Made / Passed up under a side's count, the mechanisms card (a letter's view), the letters on the
+     same move (the Overview). Every number is a button that opens its moments */
+  .ct-dkind{ font-size:12.5px; line-height:1.5; color:var(--ink-soft); }
+  .ck-n{ font:700 12.5px/1.2 "JetBrains Mono",monospace; font-variant-numeric:tabular-nums; color:var(--ink); background:none; border:0; padding:1px 3px; border-radius:4px; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
+  .ck-n:focus-visible, .ck-sb:focus-visible, .ck-mxc:focus-visible, .ck-tr:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  @media (hover:hover){ .ck-n:hover{ background:color-mix(in srgb, var(--ink) 8%, transparent); } }
+  .ck-z{ font:400 12.5px/1.2 "JetBrains Mono",monospace; color:var(--ink-soft); padding:1px 3px; }
+  .ct-dpass{ font-size:13px; font-weight:600; line-height:1.35; }
+  .ck-mech, .ck-mx{ display:flex; flex-direction:column; gap:8px; min-width:0; padding-top:12px; border-top:1px solid var(--line); }
+  .ck-mhead{ display:flex; align-items:center; gap:12px; min-width:0; }
+  .ck-mhead .clamp-d.ck-md{ flex:0 0 auto; width:34px; height:34px; font-size:16px; border-width:3px; }
+  .ck-mt{ margin:0; font-size:15px; font-weight:800; line-height:1.3; }
+  .ck-msub{ margin:0; }
+  .ck-sw{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
+  .ck-seg{ display:inline-flex; border:1px solid var(--line); border-radius:999px; overflow:hidden; background:var(--surface); }
+  .ck-sb{ font:inherit; font-size:12.5px; line-height:1.2; padding:6px 14px; border:0; background:none; color:var(--ink-soft); cursor:pointer; white-space:nowrap; }
+  .ck-sb + .ck-sb{ border-left:1px solid var(--line); }
+  .ck-sb[aria-pressed="true"]{ background:var(--ink); color:var(--surface); font-weight:600; }
+  .ck-sb:focus-visible{ outline-offset:-3px; }
+  .ck-mscroll{ min-width:0; overflow-x:auto; }
+  .ck-mtab{ width:100%; border-collapse:collapse; font-size:12.5px; table-layout:fixed; }
+  .ck-mtab th, .ck-mtab td{ padding:5px 6px; text-align:center; vertical-align:middle; border-bottom:1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+  .ck-mtab thead th{ font-weight:600; color:var(--ink-soft); vertical-align:bottom; width:6.5em; }
+  .ck-mtab thead th.ck-c0{ width:auto; }
+  .ck-mtab thead th.ck-ct, .ck-mtab td.ck-ct{ width:9em; }
+  .ck-mtab th.ck-c0{ text-align:left; font-weight:600; color:var(--ink); overflow-wrap:anywhere; }
+  .ck-mtab thead th.ck-c0{ color:var(--ink-soft); }
+  .ck-th{ display:block; font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+  .ck-tg{ display:block; font-size:11px; font-weight:400; }
+  .ck-trend{ display:inline-block; font:700 11.5px/1.2 "JetBrains Mono",monospace; padding:2px 6px; border-radius:6px; white-space:nowrap; background:var(--surface-2); color:color-mix(in srgb, var(--ink-soft) 45%, var(--ink)); }
+  .ck-trend.is-up{ background:var(--bad-soft); color:color-mix(in srgb, var(--bad) 60%, var(--ink)); }
+  .ck-trend.is-down{ background:var(--good-soft); color:color-mix(in srgb, var(--good) 60%, var(--ink)); }
+  .ck-trend.is-none{ font-weight:500; font-family:inherit; white-space:normal; }
+  .ck-unseen, .ck-cant, .ck-nl{ margin:0; }
+  .ck-rate{ display:block; margin-top:1px; font-size:10.5px; line-height:1.2; font-weight:400; color:var(--ink-soft); font-variant-numeric:tabular-nums; }      /* slips a game, under a count (the trend's unit) */
+  .ck-fac{ margin:0; font-size:12.5px; line-height:1.6; color:var(--ink); }
+  .ck-fk{ font-weight:700; }
+  .ck-mxg{ display:grid; grid-template-columns:28px repeat(4, 46px); gap:4px; align-items:center; justify-items:center; }
+  .ck-mxl{ display:flex; align-items:center; justify-content:center; min-height:24px; }
+  .ck-mxc{ box-sizing:border-box; width:46px; height:38px; display:flex; align-items:center; justify-content:center; font:700 13px/1 "JetBrains Mono",monospace; font-variant-numeric:tabular-nums; border:1px solid var(--line); border-radius:6px; color:var(--ink); background:var(--surface); }
+  button.ck-mxc{ cursor:pointer; }
+  .ck-mxc.is-0{ border-style:dashed; color:var(--ink-soft); font-weight:400; }
+  .ck-mxc.is-1{ background:color-mix(in srgb, var(--ink) 8%, var(--surface)); }
+  .ck-mxc.is-2{ background:color-mix(in srgb, var(--ink) 18%, var(--surface)); }
+  .ck-mxc.is-3{ background:color-mix(in srgb, var(--ink) 30%, var(--surface)); }
+  .ck-mxc.is-4{ background:color-mix(in srgb, var(--ink) 78%, var(--surface)); color:var(--surface); border-color:var(--ink); }
+  @media (hover:hover){ button.ck-mxc:hover{ outline:2px solid color-mix(in srgb, var(--ink) 40%, transparent); outline-offset:1px; } }
+  .ck-train{ display:flex; flex-direction:column; gap:2px; align-items:flex-start; }
+  .ck-tr{ font:inherit; font-size:12.5px; line-height:1.4; color:var(--ink); background:none; border:0; padding:3px 0; text-align:left; cursor:pointer; }
+  .ck-tr b{ font-family:"JetBrains Mono",monospace; }
+  @media (hover:hover){ .ck-tr:hover{ text-decoration:underline; text-underline-offset:2px; } }
+  .ck-mm{ font-size:11.5px; line-height:1.3; font-weight:600; color:var(--ink); }
+  :root[data-skin="bauhaus"] .ck-seg, :root[data-skin="bauhaus"] .ck-mxc{ border-radius:0; }
+  @media (pointer:coarse){
+    .ck-mtab .ck-n{ display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:0 4px; }
+    /* a number inside a sentence keeps the sentence's lines: 44px to a finger round it, the way the card's other links do */
+    .ct-dkind .ck-n, .ck-fac .ck-n, .ck-cant .ck-n{ position:relative; display:inline-block; min-width:28px; text-align:center; }
+    .ct-dkind .ck-n::after, .ck-fac .ck-n::after, .ck-cant .ck-n::after{ content:''; position:absolute; inset:-14px -8px; }
+    .ck-sb{ min-height:44px; }
+    .ck-mxc{ width:46px; height:46px; }
+    .ck-tr{ min-height:44px; }
+  }
+  @media (max-width:520px){
+    .ck-sw{ flex-direction:column; align-items:stretch; }
+    .ck-seg{ display:flex; }
+    .ck-sb{ flex:1 1 0; padding:7px 8px; }
+    .ck-mtab{ font-size:12px; }
+    .ck-mtab th, .ck-mtab td{ padding:5px 3px; }
+    .ck-mtab thead th{ width:3.6em; }
+    .ck-mtab thead th.ck-ct, .ck-mtab td.ck-ct{ width:5.5em; }
+    .ck-rate{ font-size:9.5px; }
+    .ck-th{ font-size:9.5px; letter-spacing:.03em; }
+    .ck-tg{ font-size:10px; }
+    .ck-trend{ white-space:normal; }
+    .ck-mxg{ grid-template-columns:24px repeat(4, 44px); }
+    .ck-mxc{ width:44px; height:44px; }
+  }
+  @media (max-width:520px){
+    .ct-fn{ display:none; }
+    .ct-fchip.is-l{ padding:4px; }
+    .ct-frow{ gap:4px; }
+    .ct-frow > .ct-k{ flex:0 0 100%; }          /* a phone: each row's name over its chips, so the six View chips fit one line */
+    .ct-flt{ gap:8px 14px; padding:8px; }
+    .ct-fchip{ padding:5px 10px; }
+    .ct-duo{ gap:12px; }
+    .ct-dcol + .ct-dcol{ padding-left:12px; }
+    .ct-dcol .ct-big{ font-size:32px; }
+    .ct-lrow{ grid-template-columns:28px minmax(0,1fr) minmax(0,1fr); gap:10px; }
+    .ct-lname .ct-bar-n{ display:none; }
+  }
+  @media (pointer:coarse){ .ct-fchip{ min-height:44px; } .ct-fchip.is-l{ min-width:44px; justify-content:center; } .ct-lrow{ min-height:40px; } }
+  @media (max-width:640px){
+    .ct-two{ grid-template-columns:minmax(0,1fr); }
+    .ct-bars{ padding:12px 0 0; border-left:0; border-top:1px solid var(--line); }
+    .ct-card{ padding:12px 13px; }
+    .ct-fig{ width:68px; height:68px; font-size:32px; }
+    .ct-big{ font-size:38px; }
+  }
+  @media (max-width:520px){
+    .ct-mgrid{ grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
+    .ct-g{ --ct-lw:30px; }                                  /* a phone: the letters' discs only (their names read out), more games in view */
+    .ct-gl-n{ display:none !important; }
+    .ct-grl{ font-size:0; }                                 /* its word goes, its cell stays: the result row slides under it too */
+  }
+  @media (pointer:coarse){ .ct-l, .ct-chip{ min-height:44px; } .ct-l{ display:inline-flex; align-items:center; } .ct-bar{ min-height:40px; } }
+  @media (pointer:coarse), (max-width:520px){ .ct-g{ --ct-cw:24px; } }           /* a game's column: 24px at least to tap */
+  /* Analytics' drill-down chip (ga*): one pill, two sibling buttons (back to Analytics | take the filter off) */
+  .gh-ga-chip{ gap:2px; padding:0 2px 0 10px; color:var(--ink); }
+  .gh-ga-chip[hidden]{ display:none; }
+  .gh-ga-l, .gh-ga-x{ font:inherit; color:inherit; background:none; border:0; padding:4px 2px; cursor:pointer; text-align:left; }
+  .gh-ga-l{ text-decoration:underline; text-underline-offset:2px; }
+  .gh-ga-x{ padding:4px 8px; font-size:15px; line-height:1; }
+  .gh-ga-l:focus-visible, .gh-ga-x:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; border-radius:6px; }
+  @media (pointer:coarse){ .gh-ga-l, .gh-ga-x{ min-height:44px; } .gh-ga-x{ min-width:44px; } }
+  /* the Games view's CLAMP filter chip, its letter's disc first */
+  .gh-ck-chip .clamp-d{ width:16px; height:16px; font-size:8px; }
+  .gh-filters{ display:flex; flex-direction:column; gap:10px; }
+  .gh-fbar{ display:flex; align-items:center; gap:8px 14px; flex-wrap:wrap; }
+  .gh-filter-toggle{ display:none; align-items:center; gap:7px; padding:8px 14px; font-size:13.5px; }
+  .gh-count{ flex:1 1 auto; min-width:0; font-size:12.5px; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+  .gh-count-hint{ display:inline-block; }
+  .gh-count-hint::before{ content:"\00b7\00a0"; }
+  .gh-badge{
+    display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; padding:0 5px;
+    margin-left:6px; border-radius:9px; background:var(--ink); color:var(--surface);
+    font-family:"JetBrains Mono",monospace; font-size:11px; font-weight:800; line-height:1; letter-spacing:0;
+    text-transform:none; vertical-align:middle;
+  }
+  :root[data-skin="bauhaus"] .gh-badge{ border-radius:0; }
+  .gh-fprimary, .gh-fmore{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .gh-fmore{ display:none; margin-top:10px; }
+  .gh-fpanel.more-open .gh-fmore{ display:flex; }
+  .gh-more-toggle{ display:inline-flex; align-items:center; margin-top:10px; }
+  .gh-fpanel .select-input{ width:auto; flex:0 1 auto; min-width:0; max-width:220px; padding:7px 9px; font-size:12.5px; }
+  .gh-seg{ gap:4px; flex-wrap:nowrap; }
+  .gh-seg .toggle, .gh-chip{ padding:7px 11px; font-size:12.5px; white-space:nowrap; }
+  .gh-combo{ position:relative; flex:0 1 220px; min-width:0; }
+  .gh-combo-input{ padding:7px 30px 7px 9px; font-size:12.5px; }
+  .gh-combo-clear{
+    position:absolute; right:3px; top:50%; transform:translateY(-50%); width:28px; height:28px; padding:0;
+    background:none; border:none; cursor:pointer; color:var(--ink-soft); font-size:18px; line-height:1;
+  }
+  .gh-combo-clear:hover{ color:var(--ink); }
+  .gh-combo-list{
+    position:absolute; left:0; top:calc(100% + 4px); z-index:30; box-sizing:border-box;
+    min-width:100%; width:max-content; max-width:min(380px, calc(100vw - 32px)); max-height:280px; overflow-y:auto;
+    background:var(--surface); border:1px solid var(--line); border-radius:8px; box-shadow:var(--shadow); padding:4px;
+  }
+  .gh-opt{ display:flex; align-items:baseline; gap:8px; padding:7px 9px; border-radius:6px; cursor:pointer; color:var(--ink); font-size:13px; }
+  .gh-opt:hover, .gh-opt[aria-selected="true"]{ background:var(--surface-2); }
+  .gh-opt[aria-selected="true"]{ box-shadow:inset 0 0 0 1px var(--brass-soft); }
+  .gh-opt-l{ min-width:0; overflow-wrap:anywhere; }
+  .gh-opt-sub{ font-family:"JetBrains Mono",monospace; font-size:11px; color:var(--ink-soft); white-space:nowrap; }
+  .gh-opt-n{ margin-left:auto; padding-left:10px; font-family:"JetBrains Mono",monospace; font-size:11px; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+  .gh-opt-empty{ padding:7px 9px; font-size:12.5px; color:var(--ink-soft); }
+  @media (max-width:640px){
+    .history-row{ grid-template-columns:auto minmax(0,1fr) auto; column-gap:12px; row-gap:4px; align-items:start; }
+    .history-thumb{ grid-column:1; grid-row:1 / span 3; align-self:center; }
+    .history-main{ grid-column:2; grid-row:1; }
+    .gh-acts{ grid-column:3; grid-row:1; }
+    .gh-open{ grid-column:2 / span 2; grid-row:2; flex-direction:row; align-items:baseline; gap:6px; }
+    .gh-open-name{ -webkit-line-clamp:1; display:block; white-space:nowrap; text-overflow:ellipsis; min-width:0; }
+    .gh-open-eco{ flex:0 0 auto; }
+    .gh-when{ display:flex; grid-column:2 / span 2; grid-row:3; align-items:baseline; gap:8px; flex-wrap:wrap; }
+    .history-tc{ display:flex; align-items:baseline; gap:6px; text-align:left; }
+    .history-tc .history-my-rating::before{ content:"\00b7"; margin-right:6px; }      /* phones: after Rated */
+    .history-row .gh-myr-wide{ display:none; }                            /* phones: no extra line per row */
+    .history-row .history-tc .gh-myr-narrow{ display:block; }
+    .history-tc{ flex:0 1 auto; min-width:0; flex-wrap:wrap; }              /* never past the row's edge: "you ..." wraps instead */
+    .history-tc .gh-myr-narrow{ white-space:nowrap; }
+    @media (max-width:360px){                                               /* the smallest phones: a line of its own, no dot */
+      .history-tc .history-my-rating::before{ content:none; }
+      .history-tc .gh-myr-narrow{ flex-basis:100%; }
+    }
+    .gh-filter-toggle{ display:inline-flex; }
+    .gh-list{ padding:2px 12px; }
+    .gh-count-hint{ display:block; }
+    .gh-count-hint::before{ content:none; }
+    .gh-fpanel .select-input{ max-width:none; }
+    .gh-fpanel{ display:none; }
+    .gh-fpanel.open{ display:block; animation:gh-panel-in .16s ease-out; }
+    /* One control per row: at 16px (below that iOS zooms in) most filter
+       labels ("All time controls", "Rated 100+ above me", "Correspondence")
+       don't fit half a phone. .more-open, remembered from a wide screen, must
+       not turn the secondary filters back into the desktop's flex row. */
+    .gh-fprimary, .gh-fpanel .gh-fmore, .gh-fpanel.more-open .gh-fmore{ display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+    .gh-fpanel .gh-fmore{ margin-top:8px; }
+    .gh-more-toggle{ display:none; }
+    .gh-fpanel .select-input, .gh-combo{ width:100%; flex:none; }
+    .gh-seg .toggle{ flex:1 1 auto; min-width:0; padding-left:6px; padding-right:6px; }   /* by content: "Rated and casual" is the long one */
+    .gh-chip{ justify-self:start; }
+  }
+  @keyframes gh-panel-in{ from{ opacity:0; transform:translateY(-4px); } to{ opacity:1; transform:none; } }
+  /* Every row shares the list's column tracks (subgrid), so Opening, time
+     control and date start at the same x on every row. 641-820px (iPad
+     split view) folds time control and date into one column, so the
+     opponent and note line keep their room. */
+  @supports (grid-template-columns:subgrid){
+    @media (min-width:641px){
+      .history-list.gh-list{ display:grid; grid-template-columns:auto minmax(0,1fr) minmax(110px,180px) auto auto auto; column-gap:14px; }   /* over .panel's flex */
+      .gh-list > .history-row{ grid-column:1 / -1; grid-template-columns:subgrid; }
+    }
+    @media (pointer:coarse) and (min-width:821px){ .history-list.gh-list{ grid-template-columns:auto minmax(0,1fr) minmax(110px,196px) auto auto auto; } }      /* the letters and the ?? badge at a finger's size (2026-11-23) */
+  }
+  @media (min-width:641px) and (max-width:820px){
+    .history-row, .history-list.gh-list{ grid-template-columns:auto minmax(0,1fr) minmax(96px,150px) auto auto; }
+    .gh-when{ display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
+    .gh-acts{ flex-direction:column; gap:4px; }       /* one button wide: the opponent keeps its room */
+  }
+  /* the star (fv*, 2026-12-06; 2026-12-07: no row any taller, at any width): the first thing in the time and date's cell (.gh-when),
+     placed for each width where there was room already.
+     From 1024px that cell is two of the row's columns (display:contents) and the star a cell of its own in the buttons' column, the
+     first of them: the buttons step aside for it (their margin), so the column is as wide as with three buttons in a line.
+     821-1023px, where those 40-50px would come out of the opponent's column (and push a row whose analysis line wraps once more):
+     under the time control, in its column (a second line of the row's grid, the 14px between the two taken back by its margin),
+     30px, reaching 44 to a finger; the time control and the star are as tall as the mini board.
+     641-820px (the cell one column, the time control over the date): at the column's left edge, on the time control's line, the
+     date under both. The column was as wide as the date already (4px more for the widest time control), and the row as tall as its
+     two buttons, one over the other; to a finger it's 34px reaching 44.
+     Up to 640px: at the foot of the mini board's column, centered under it, the board at the column's top (a phone's row is as
+     tall as both already). */
+  @media (min-width:821px){
+    .history-row > .gh-when > .gh-fav{ grid-row:1; grid-column:-2 / -1; justify-self:start; align-self:center; position:relative; z-index:3; }
+    .history-row:has(> .gh-when > .gh-fav) > .gh-acts{ grid-row:1; grid-column:-2 / -1; margin-left:40px; }
+    @media (pointer:coarse){ .history-row:has(> .gh-when > .gh-fav) > .gh-acts{ margin-left:50px; } }
+  }
+  @media (min-width:821px) and (max-width:1023px){
+    .history-row:has(> .gh-when > .gh-fav) > :is(.history-thumb, .history-main, .gh-open, .gh-acts),
+    .history-row > .gh-when:has(> .gh-fav) > :is(.history-date, .gh-dsite){ grid-row:1 / span 2; }
+    .history-row:has(> .gh-when > .gh-fav) > .gh-acts{ margin-left:0; }
+    .history-row > .gh-when:has(> .gh-fav) > .history-tc{ grid-row:1; grid-column:4; align-self:end; }
+    .history-row > .gh-when > .gh-fav{ grid-row:2; grid-column:4; align-self:start; justify-self:end; margin-top:-11px; }
+    .history-row .gh-when > .gh-fav{ width:30px; height:30px; }
+    @media (pointer:coarse){ .gh-when > .gh-fav::after{ content:''; position:absolute; inset:-4px -7px -10px; } }
+  }
+  @media (min-width:641px) and (max-width:820px){
+    .gh-when:has(> .gh-fav){ display:grid; grid-template-columns:auto minmax(0,1fr); justify-items:end; align-items:center; gap:3px 6px; }
+    .gh-when > .gh-fav{ grid-row:1; grid-column:1; justify-self:start; position:relative; z-index:3; }       /* (at the column's left edge: one x on every row) */
+    .gh-when:has(> .gh-fav) > .history-tc{ grid-row:1; grid-column:2; }
+    .gh-when:has(> .gh-fav) > :is(.history-date, .gh-dsite){ grid-row:2; grid-column:1 / -1; }
+    @media (pointer:coarse){
+      .history-row .gh-when > .gh-fav{ width:34px; height:34px; }
+      .gh-when > .gh-fav::after{ content:''; position:absolute; inset:-5px; }
+      .gh-when:has(> .gh-fav){ row-gap:5px; }          /* (its reach stays clear of the date) */
+    }
+  }
+  @media (max-width:640px){
+    .history-row:has(> .gh-when > .gh-fav){ position:relative; min-height:118px; }
+    .history-row:has(> .gh-when > .gh-fav) > .history-thumb{ align-self:start; }
+    .gh-when > .gh-fav{ position:absolute; z-index:3; left:19px; bottom:10px; }
+    @media (pointer:coarse){ .history-row:has(> .gh-when > .gh-fav){ min-height:128px; } .gh-when > .gh-fav{ left:14px; } }
+  }

@@ -1,0 +1,261 @@
+  /* Installed (standalone/home-screen) mode has no browser chrome, so the
+     OS's own pull-to-refresh -- tied to dragging past the address bar --
+     never fires once the app is added to the home screen. This recreates
+     the gesture by hand (see initPullToRefresh near the end of the script,
+     armed only in standalone mode so it never doubles up with a real
+     browser tab's own native gesture): pull down past a threshold while
+     already scrolled to the top, release, and the app reloads. The badge
+     follows the pull the whole way and its arrow flips 180deg crossing the
+     release threshold -- the same "now let go" cue as the native gesture --
+     then switches to a continuous spin once a reload is actually underway. */
+  #pull-refresh-indicator{
+    position:fixed; top:-46px; left:50%; z-index:300;
+    width:36px; height:36px; border-radius:50%;
+    background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow);
+    color:var(--brass-text);
+    display:flex; align-items:center; justify-content:center;
+    opacity:0; pointer-events:none;
+    transition:opacity .15s ease;
+  }
+  #pull-refresh-indicator.visible{ opacity:1; }
+  #pull-refresh-icon{ display:flex; width:20px; height:20px; }
+  #pull-refresh-icon svg{ width:100%; height:100%; }
+  #pull-refresh-icon.spinning{ animation:pull-refresh-spin .7s linear infinite; }
+  @keyframes pull-refresh-spin{ to{ transform:rotate(360deg); } }
+
+  /* One global now-playing widget rather than a copy embedded in every
+     view that might want one -- bottom-center, per the user's own request,
+     rather than the two bottom corners (already claimed by the friends and
+     activity widgets) or squeezed between the home/settings fabs up top.
+     A higher z-index than those corner widgets (45 vs. their 40) so it
+     stays legible if a panel from either one happens to expand underneath
+     it. Reuses .spotify-card and its children completely unchanged from
+     when they lived in a side panel -- only this wrapper's own position is
+     new. Hidden whenever nothing is playing, exactly like the per-view
+     cards it replaces. */
+  .spotify-widget{
+    position:fixed; bottom:16px; left:50%; transform:translateX(-50%); z-index:45;
+    width:min(90vw, 320px);
+  }
+  /* touch-action:none stops iOS's native scroll/pan gesture recognizer
+     from competing with the custom pointer-drag below -- without it, a
+     touch-drag on this card reads as laggy/unresponsive/fighting-back,
+     since the browser is busy deciding whether the gesture is a page
+     scroll before the drag handler ever gets a clean run at it (the exact
+     gap already found and fixed for the Lichess activity widget's own
+     drag this same session -- this widget shipped before that lesson and
+     never got it). -webkit-touch-callout/-webkit-user-select:none stop
+     iOS's press-and-hold text-selection magnifier from triggering on the
+     track/artist text during a slower real-finger drag -- the same fix
+     already applied to the chess board (.sq/.board-frame) for the
+     identical "native UI fights a custom drag" symptom, just never
+     extended to this card when it was built. */
+  .spotify-widget .spotify-card{ margin-bottom:0; cursor:grab; position:relative; padding-right:26px; touch-action:none; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+  .spotify-widget .spotify-card:active{ cursor:grabbing; }
+  /* Dragging swaps the centered bottom:16px/transform default for an
+     explicit left/top the pointer handler writes directly -- once that
+     happens the widget stops fighting the page for space at all (see
+     spotifyReserveWidgetSpace), since the user just told it exactly where
+     they want it out of the way. */
+  .spotify-widget.dragging{ transition:none; }
+  .spotify-min-toggle{
+    position:absolute; top:4px; right:4px; flex:0 0 auto;
+    background:none; border:none; cursor:pointer; color:var(--ink-soft);
+    font-size:14px; line-height:1; padding:3px 5px; border-radius:4px;
+  }
+  .spotify-min-toggle:hover{ color:var(--ink); background:var(--surface-2); }
+  /* Minimized: everything but the album art (or its fallback) and the
+     restore toggle collapses away, leaving a small grabbable pill instead
+     of the full card -- the "get it out of the way" escape hatch, distinct
+     from hiding it outright (which only happens when nothing is playing). */
+  .spotify-widget.minimized{ width:auto; }
+  .spotify-widget.minimized .spotify-card{ padding:6px; gap:0; position:relative; }
+  .spotify-widget.minimized .spotify-info,
+  .spotify-widget.minimized .spotify-fav{ display:none; }
+  .spotify-widget.minimized .spotify-art{ width:32px; height:32px; }
+  .spotify-widget.minimized .spotify-min-toggle{ position:static; margin-left:4px; }
+
+  /* Friend activity: its own collapsible widget, separate from the
+     Friends-online one on purpose -- but open by default (unlike Friends),
+     since the whole point is glanceable without a click. The collapse
+     toggle just means it doesn't have to stay open forever if it's in
+     the way. */
+  .lichess-activity-widget{
+    position:fixed; left:16px; bottom:16px; z-index:40;
+    display:flex; flex-direction:column; align-items:flex-start;
+  }
+  .lichess-activity-widget.is-empty{ display:none; }
+  .lichess-activity-widget.open .activity-tab .friends-chevron{ transform:rotate(180deg); }
+  /* Draggable like the Spotify widget -- dragging swaps the default
+     left/bottom (or the JS-computed top/left on desktop) for an explicit
+     left/top the pointer handler writes directly. */
+  .lichess-activity-widget.dragging{ transition:none; }
+  .lichess-activity-widget .activity-tab{ cursor:grab; touch-action:none; }
+  .lichess-activity-widget .activity-tab:active{ cursor:grabbing; }
+  .activity-panel{
+    width:250px; max-height:360px; overflow-y:auto;
+    background:var(--surface); border:1px solid var(--line); border-radius:8px;
+    box-shadow:var(--shadow); margin-bottom:6px; padding:6px;
+  }
+  /* Desktop/iPad: top-left instead of bottom-left, below the header rather
+     than fighting the bottom edge where a wide screen has plenty of room
+     up top instead. The tab visually reorders above the panel (DOM order
+     stays the same as mobile -- only paint order changes) so it still
+     reads top-down as "label, then its content" rather than the mobile
+     drawer-from-the-bottom feel. `top` here is only a pre-JS fallback --
+     positionActivityWidget() below overrides it with the header's real
+     measured height, since that varies a lot by theme (Game Boy's pixel
+     font wraps very differently than Outer Space's condensed one) and by
+     viewport width, and a guessed constant clipped the title on several
+     combinations of the two. */
+  @media (min-width:768px){
+    .lichess-activity-widget{ top:70px; bottom:auto; left:16px; }
+    .lichess-activity-widget .activity-tab{ order:-1; margin-bottom:6px; }
+    .lichess-activity-widget .activity-panel{ margin-bottom:0; }
+  }
+
+  /* Friends-online widget: a lichess.org-style collapsible tab pinned to
+     the bottom-right corner, everywhere in the app. */
+  .friends-widget{
+    position:fixed; right:16px; bottom:16px; z-index:40;
+    display:flex; flex-direction:column; align-items:flex-end;
+  }
+  .friends-tab{
+    display:flex; align-items:center; gap:8px;
+    background:var(--surface); border:1px solid var(--line); border-radius:8px;
+    padding:8px 12px; box-shadow:var(--shadow); cursor:pointer;
+    font-size:12.5px; color:var(--ink-soft); font-family:"JetBrains Mono",monospace;
+  }
+  .friends-tab:hover{ border-color:var(--brass-soft); color:var(--ink); }
+  .friends-dot{ width:8px; height:8px; border-radius:50%; background:var(--good); flex:0 0 auto; }
+  .friends-tab .friends-dot.offline{ background:var(--ink-soft); }
+  .friends-chevron{ font-size:9px; transition:transform .15s ease; }
+  .friends-widget.open .friends-chevron{ transform:rotate(180deg); }
+  .friends-panel{
+    width:230px; max-height:280px; overflow-y:auto;
+    background:var(--surface); border:1px solid var(--line); border-radius:8px;
+    box-shadow:var(--shadow); margin-bottom:6px; padding:6px;
+  }
+  .friends-empty{ font-size:12px; color:var(--ink-soft); padding:8px; line-height:1.5; }
+  .friends-empty b{ color:var(--brass-text); }
+  .friend-row{
+    display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:6px;
+    font-size:13px; color:var(--ink);
+  }
+  .friend-row:hover{ background:var(--surface-2); }
+  .friend-playing{ color:var(--ink-soft); font-size:11px; }
+  /* Tournaments (public /api/tournament) and friend activity
+     (/api/user/{name}/activity per followed friend), bundled into the same
+     dropdown as the friends list -- a lichess.org sidebar in miniature. */
+  .friends-section-label{
+    font-size:10px; text-transform:uppercase; letter-spacing:.05em;
+    color:var(--ink-soft); padding:10px 8px 3px; font-family:"JetBrains Mono",monospace;
+  }
+  .activity-row{ padding:6px 8px; border-radius:6px; font-size:12px; line-height:1.4; color:var(--ink); }
+  .activity-row:hover{ background:var(--surface-2); }
+  .activity-time{ display:block; font-size:10.5px; color:var(--ink-soft); margin-top:1px; }
+
+  /* "Now playing" card -- shared markup for the one global widget
+     (#spotify-widget, see its own fixed-position rule further down). */
+  .spotify-card{
+    display:flex; align-items:center; gap:10px;
+    background:var(--surface); border:1px solid var(--line); border-radius:10px;
+    padding:10px; box-shadow:var(--shadow); margin-bottom:8px;
+  }
+  /* -webkit-user-drag:none belt-and-suspenders the draggable="false"
+     attribute on the element itself -- an <img> is draggable by the
+     browser's own native drag-and-drop by default, which fought the
+     widget's own custom pointer-based drag (this being the one part of
+     the card most likely to get pressed, being the biggest visual
+     target): a press-and-slight-move here could kick off a native image
+     drag instead of, or alongside, the intended widget drag, with a
+     ghost-image preview and drop targeting the browser controls instead
+     of this app -- confusing enough on its own to read as the whole
+     player breaking. */
+  .spotify-art{ width:44px; height:44px; border-radius:6px; flex:0 0 auto; background:var(--surface-2); object-fit:cover; -webkit-user-drag:none; user-drag:none; }
+  .spotify-info{ min-width:0; flex:1 1 auto; }
+  .spotify-track{ font-size:13px; font-weight:700; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .spotify-artist{ font-size:11.5px; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* Padding gives the actual pointer/touch target real height (a bare 3px
+     bar is too thin to reliably grab for scrubbing) without changing how
+     thin the visible fill reads -- background-clip keeps the track color
+     confined to the fill's own box instead of bleeding into the padding. */
+  .spotify-progress{
+    height:3px; padding:7px 0; background:var(--surface-2); background-clip:content-box;
+    border-radius:2px; margin-top:5px; box-sizing:content-box; cursor:pointer;
+  }
+  .spotify-progress-fill{ height:100%; background:var(--brass); width:0%; }
+  .spotify-controls{ display:flex; gap:6px; margin-top:6px; }
+  /* A playback action (play/pause/skip/play-track) can fail for reasons
+     that aren't "reconnect your account" -- most commonly Spotify has no
+     active device (nothing open on phone/desktop/web right now), which the
+     API reports as its own status rather than 401/403. Before this note
+     existed that case failed completely silently: the button click did
+     nothing visible at all, indistinguishable from the feature being
+     broken. Auto-hides itself a few seconds after appearing. */
+  .spotify-note{ font-size:11px; color:var(--bad); margin-top:5px; }
+  .spotify-ctrl{
+    background:var(--surface-2); border:1px solid var(--line); border-radius:6px;
+    width:26px; height:22px; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; color:var(--ink-soft); font-size:11px; padding:0; line-height:1;
+  }
+  .spotify-ctrl:hover{ color:var(--ink); border-color:var(--brass); }
+  .spotify-ctrl:active{ transform:scale(.92); }
+  .spotify-playlist-panel{
+    background:var(--surface); border:1px solid var(--line); border-radius:10px;
+    box-shadow:var(--shadow); margin:-4px 0 8px; padding:8px; max-height:220px;
+    overflow-y:auto;
+  }
+  /* The whole row reveals that playlist's tracks now -- there's no
+     separate "just play the first song" shortcut anymore, since that's
+     what the obvious, prominent > button used to do by accident: it was
+     the natural thing to tap, so browsing a playlist to actually choose a
+     song read as "clicking it just plays the first track" rather than the
+     hidden expand affordance it was supposed to be. Picking a specific
+     song now only ever happens from the revealed track list below it. */
+  .spotify-playlist-list{ display:flex; flex-direction:column; gap:2px; }
+  .spotify-playlist-row{ display:flex; align-items:center; gap:8px; padding:5px 4px; border-radius:6px; cursor:pointer; }
+  .spotify-playlist-row:hover{ background:var(--surface-2); }
+  .spotify-playlist-name{
+    flex:1 1 auto; min-width:0; font-size:12.5px; color:var(--ink);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .spotify-playlist-count{ font-size:10.5px; color:var(--ink-soft); flex:0 0 auto; }
+  .spotify-playlist-expand{
+    flex:0 0 auto; background:none; border:none; cursor:pointer; color:var(--ink-soft);
+    font-size:19px; font-weight:700; padding:2px 6px; line-height:1; transition:transform .15s ease;
+  }
+  .spotify-playlist-expand:hover{ color:var(--brass-text); }
+  .spotify-playlist-row.expanded .spotify-playlist-expand{ transform:rotate(90deg); }
+  .spotify-track-row{
+    display:flex; align-items:center; gap:8px; padding:5px 4px 5px 18px;
+    border-radius:6px; cursor:pointer; min-width:0;
+  }
+  .spotify-track-row:hover{ background:var(--surface-2); }
+  .spotify-track-row .spotify-track-title{
+    font-size:12px; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .spotify-track-row .spotify-track-by{
+    font-size:10.5px; color:var(--ink-soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .spotify-playlist-empty, .spotify-playlist-loading{ font-size:12px; color:var(--ink-soft); padding:6px 4px; }
+  .spotify-fav{
+    flex:0 0 auto; background:none; border:none; cursor:pointer;
+    font-size:18px; color:var(--ink-soft); line-height:1; padding:4px;
+  }
+  .spotify-fav:hover{ color:var(--bad); }
+  .spotify-fav.is-fav{ color:var(--bad); }
+  .spotify-fav.is-unknown{ opacity:.35; cursor:default; }
+  .spotify-fav.is-unknown:hover{ color:var(--ink-soft); }
+  .modal-overlay{
+    display:none; position:fixed; inset:0; z-index:50;
+    background:rgba(0,0,0,.5);
+    align-items:center; justify-content:center; padding:20px;
+  }
+  .modal-overlay.active{ display:flex; }
+  /* a new group (gpNewDialog) */
+  .gp-new-card{ max-width:400px; gap:14px; }
+  .gp-new-field{ display:flex; flex-direction:column; gap:6px; }
+  .gp-new-check{ display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--ink); cursor:pointer; }
+  .gp-new-check input{ width:16px; height:16px; accent-color:var(--brass); }
+  .gp-new-hint{ margin:-4px 0 0; font-size:12.5px; color:var(--ink-soft); }

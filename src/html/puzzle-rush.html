@@ -1,0 +1,117 @@
+  <!-- ============ SETUP: PUZZLE RUSH ============ -->
+  <section class="view" id="view-setup-rush">
+    <button class="back-link" data-nav="menu">&larr; All drills</button>
+    <div class="panel">
+      <div>
+        <div class="eyebrow">Drill 11 &#183; Arcade</div>
+        <h1 class="title" style="font-size:26px;">Puzzle Rush</h1>
+      </div>
+
+      <div class="field-hint" style="margin-top:-6px;">Solve as many puzzles as you can. They start easy and get harder with every one you finish &#8212; from under 1000 up past 2000. One wrong move is a strike and sends you straight on to the next puzzle, no retries; three strikes ends the rush. Puzzles come live from Lichess and never touch your Lichess puzzle rating.</div>
+
+      <div class="field">
+        <div class="field-label">Mode</div>
+        <div class="toggle-row" id="rush-mode-row">
+          <button class="toggle" data-val="3">3 Minute</button>
+          <button class="toggle active" data-val="5">5 Minute</button>
+          <button class="toggle" data-val="survival">Survival</button>
+        </div>
+        <div class="field-hint" id="rush-mode-hint">Five minutes on the clock. Three strikes and you're out.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Personal bests</div>
+        <div class="rush-bests" id="rush-bests"></div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="start-rush-drill">Start rush</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PLAY: PUZZLE RUSH ============ -->
+  <section class="view has-side" id="view-play-rush">
+    <div class="rush-turn-badge" id="rush-turn-badge">
+      <span class="rush-turn-king" id="rush-turn-king" aria-hidden="true"></span>
+      <div class="rush-turn-side" id="rush-turn-side">&#8212;</div>
+      <div class="rush-turn-label" id="rush-turn-label">Get ready</div>
+    </div>
+
+    <div class="hud">
+      <div class="hud-left">
+        <div class="hud-mode"><span class="side-dot w" id="rush-side-dot"></span><span id="rush-hud-mode-text">GET READY</span></div>
+        <div class="hud-round" id="rush-hud-round">Loading puzzles&#8230;</div>
+      </div>
+      <div class="rush-hud-stats">
+        <span class="rush-hud-score"><span class="rush-hud-score-ico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="rush-hud-score">0</span></span>
+        <span class="rush-strikes rush-hud-strikes" id="rush-hud-strikes"></span>
+        <div class="clock" id="rush-hud-clock">5:00</div>
+      </div>
+    </div>
+
+    <div class="anno-hint">
+      <span>Right-click-drag: arrow</span>
+      <span>&#183; plain right-click: highlight</span>
+      <span>&#183; hold <span class="kbd">Z</span><span class="pen-dot" style="background:#2ecc71;"></span><span class="kbd">R</span><span class="pen-dot" style="background:#e5534b;"></span><span class="kbd">F</span><span class="pen-dot" style="background:#3b9cff;"></span><span class="kbd">C</span><span class="pen-dot" style="background:#e8b339;"></span> for color</span>
+    </div>
+
+    <div class="board-frame" style="position:relative;">
+      <div class="board-col">
+        <div class="board-inner">
+          <div class="rank-labels" id="rush-rank-labels"></div>
+          <div class="board" id="rush-board"></div>
+        </div>
+        <div class="file-labels" id="rush-file-labels"></div>
+      </div>
+      <div class="announce" id="rush-announce"><span id="rush-announce-text"></span></div>
+    </div>
+
+    <button class="back-link" data-nav="setup-rush" id="rush-end-link">&larr; End rush</button>
+
+    <div class="side-panel">
+      <div class="rush-card rush-clock-card" id="rush-clock-card">
+        <div class="rush-lab" id="rush-mode-label">5 Minute</div>
+        <div class="rush-clock" id="rush-clock">5:00</div>
+        <div class="timer-track" id="rush-timer-track"><div class="timer-fill" id="rush-timer"></div></div>
+      </div>
+
+      <div class="rush-card rush-score-card" id="rush-score-card">
+        <div>
+          <div class="rush-lab">Score</div>
+          <div class="rush-score" id="rush-score">0</div>
+        </div>
+        <div>
+          <div class="rush-lab" style="text-align:right;">Strikes</div>
+          <div class="rush-strikes" id="rush-strikes" style="margin-top:6px;"></div>
+        </div>
+      </div>
+
+      <div class="arcade-prompt" id="rush-status">&nbsp;</div>
+
+      <div class="result-banner" id="rush-result-banner" style="display:none;">
+        <div class="result-line" id="rush-result-line">Rush over</div>
+        <div class="result-sub" id="rush-result-sub"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="rush-again">Play again</button>
+          <button class="btn btn-ghost" data-nav="setup-rush">Change mode</button>
+        </div>
+      </div>
+
+      <div class="result-banner" id="rush-error-banner" style="display:none;">
+        <div class="result-line" id="rush-error-line">Couldn't load puzzles</div>
+        <div class="result-sub" id="rush-error-sub"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="rush-retry">Try again</button>
+          <button class="btn btn-ghost" data-nav="setup-rush">Change mode</button>
+        </div>
+      </div>
+
+      <div class="rush-card rush-tiles-card">
+        <div class="rush-lab">Puzzles</div>
+        <div class="rush-tiles" id="rush-tiles"></div>
+        <div class="field-hint" id="rush-tiles-hint">Every puzzle you attempt lands here. Once the rush is over, tap any of them to open it on a board and see the answer.</div>
+      </div>
+    </div>
+  </section>
+

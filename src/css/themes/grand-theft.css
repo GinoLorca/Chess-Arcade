@@ -1,0 +1,576 @@
+  /* ============ NEON (skin 'neon', 2026-12-06) ============
+     An 80s Florida bayfront, drawn for this app (no game, show or brand: no names, logos, lettering or art of anyone's).
+     By day cream glass cards edged in a pink neon tube; by night plum glass cards in glowing pink. The page is one of the user's
+     three pictures of the bayfront (2026-12-07), washed to a vintage softness: Day the morning, Twilight the twilight,
+     Night the night; System by the real clock: morning, twilight round sunset and sunrise, night after dark (the
+     script's nnTime writes data-nn-time on the root; the Night appearance always shows the night picture). Painted once on the fixed layer; a new picture a few times a day. The board is teal and cream with palms printed on the squares (the full board's own
+     background, as Stained Glass's panes: the squares are clear over it), in a dark frame edged with a teal tube and
+     ringed in pink. The pieces are the Neon Palms Chess Set by default (its own section below, keyed on data-pset).
+     Glow is box-shadow and layered strokes only: nothing animates, nothing is drawn again per move. */
+  :root[data-skin="neon"]{
+    /* the pictures, each written once: morning (-m), twilight (-t), night (-n), picked below; the board (both) */
+    --nn-photo-m:url("data:image/webp;base64,@@b64:data/grand-theft/nn-photo-m.webp@@");
+    --nn-photo-t:url("data:image/webp;base64,@@b64:data/grand-theft/nn-photo-t.webp@@");
+    --nn-photo-n:url("data:image/webp;base64,@@b64:data/grand-theft/nn-photo-n.webp@@");
+    --nn-board:url("data:image/webp;base64,@@b64:data/grand-theft/nn-board.webp@@");
+  }
+  :root[data-skin="neon"]{
+    --bg:#e9b3ad; --surface:#fff6ef; --surface-2:#fbe6de;
+    --ink:#24132e; --ink-soft:#432f4a;
+    --brass:#c8166c; --brass-soft:#e0428b; --brass-ink:#ffffff; --brass-text:#7d0a42;
+    --line:#eec3c2;
+    --board-light:#f7e3c6; --board-dark:#167b80; --board-border:#1d0f2e;
+    --pw-white-fill:#fff4e2; --pw-black-fill:#1a1222; --pw-stroke:#1a1222;
+    --good:#0b4a30; --good-soft:#cfe9dc; --bad:#7c1629; --bad-soft:#f8d3da;
+    --partial:#6a3fa0; --partial-soft:#e6dcf4; --loose:#14707a; --hanging:#b4591a;
+    --shadow:0 1px 2px rgba(70,20,60,.16), 0 12px 26px -14px rgba(80,20,70,.45);
+    --focus:#0e8f93;
+    --glass-rgb:255 246 240; --glass-mult:.9; --glass-border:rgba(200,22,108,.22);
+    --glass-spec:rgba(255,255,255,.95); --glass-shade:rgba(60,20,50,.22);
+    --bg-scrim:rgba(233,179,173,.6);
+    /* the neon: tubes (a pale core, a colored glow), the cards' edge, the buttons, the frame and the board's ring */
+    --nn-pink:#ff3d9a; --nn-pink-core:#ff8cc6; --nn-teal:#16b9b4; --nn-teal-core:#8ff7f1;
+    --nn-card-edge:rgba(214,26,120,.5); --nn-card-ring:rgba(255,61,154,.16); --nn-card-glow:rgba(255,61,154,.22); --nn-card-in:rgba(255,255,255,.42);
+    --nn-btn-edge:#14a7a3; --nn-btn-glow:rgba(22,185,180,.28); --nn-btn-bg:#fffaf6;
+    --nn-frame:#1d0f2e; --nn-frame-edge:#3ff0e4; --nn-frame-glow:rgba(63,240,228,.30); --nn-ring:#ff6fb5; --nn-ring-glow:rgba(255,61,154,.45);
+    --nn-label:#ffd3ea; --nn-title:#960d4f; --nn-title-glow:rgba(255,61,154,.28);
+    /* the marks: the last move a sunset gold, the picked piece a pink tube, the dots pink with a cream halo, check */
+    --nn-lm:rgba(255,196,74,.40); --nn-lm-edge:#ffbf3c; --nn-pick:#ff2e8f; --nn-pick-glow:rgba(255,46,143,.75);
+    --nn-dot:#e8157f; --nn-dot-halo:rgba(255,246,232,.92); --nn-check:#ff2b5e; --nn-check-glow:rgba(255,36,90,.82);
+    --nn-wall:var(--nn-day-wall, var(--nn-photo-m)); --nn-sq-dark:#167b80;
+    --nn-card-bg:rgb(255 246 239 / var(--nn-glass-a, .45)); --nn-card-fx:blur(18px) saturate(1.25) brightness(var(--nn-glass-b, 1.18)); --nn-tile:rgb(253 232 224 / .55); --nn-sheen:linear-gradient(155deg, rgb(255 255 255 / .30) 0%, rgb(255 255 255 / .08) 26%, rgb(255 255 255 / 0) 50%); --nn-glass-hi:rgba(255,255,255,.75);
+  }
+  @media (prefers-color-scheme: dark){
+    :root[data-skin="neon"]:not([data-theme="light"]){
+      --bg:#140a26; --surface:#1c1031; --surface-2:#26173f;
+      --ink:#f8eaf6; --ink-soft:#bba7cb;
+      --brass:#d1166f; --brass-soft:#ea3b93; --brass-ink:#ffffff; --brass-text:#ff6cb4;
+      --line:#3b2558;
+      --board-light:#f7e3c6; --board-dark:#167b80; --board-border:#0d0719;
+      --pw-white-fill:#fff4e2; --pw-black-fill:#17111f; --pw-stroke:#120c18;
+      --good:#4fd39a; --good-soft:#123326; --bad:#ff6b8a; --bad-soft:#3d1424;
+      --partial:#c3a4ff; --partial-soft:#2d2248; --loose:#5fe0ea; --hanging:#ffae5c;
+      --shadow:0 1px 2px rgba(0,0,0,.5), 0 14px 30px -14px rgba(0,0,0,.8);
+      --focus:#3ff0e4;
+      --glass-rgb:255 255 255; --glass-mult:.16; --glass-border:rgba(255,61,154,.3);
+      --glass-spec:rgba(255,255,255,.3); --glass-shade:rgba(0,0,0,.6);
+      --bg-scrim:rgba(20,10,38,.7);
+      /* the neon: tubes (a pale core, a colored glow), the cards' edge, the buttons, the frame and the board's ring */
+      --nn-pink:#ff3d9a; --nn-pink-core:#ffa3d2; --nn-teal:#2ff3e8; --nn-teal-core:#b6fffa;
+      --nn-card-edge:#ff8cc8; --nn-card-ring:rgba(255,61,154,.5); --nn-card-glow:rgba(255,61,154,.4); --nn-card-in:rgba(255,61,154,.14);
+      --nn-btn-edge:#2fd9d0; --nn-btn-glow:rgba(47,243,232,.22); --nn-btn-bg:#1f1236;
+      --nn-frame:#150a24; --nn-frame-edge:#3ff0e4; --nn-frame-glow:rgba(63,240,228,.45); --nn-ring:#ff6fb5; --nn-ring-glow:rgba(255,61,154,.6);
+      --nn-label:#ffc2e2; --nn-title:#ffe4f2; --nn-title-glow:rgba(255,61,154,.75);
+      /* the marks: the last move a sunset gold, the picked piece a pink tube, the dots pink with a cream halo, check */
+      --nn-lm:rgba(255,196,74,.42); --nn-lm-edge:#ffc84a; --nn-pick:#ff3d9a; --nn-pick-glow:rgba(255,61,154,.85);
+      --nn-dot:#ff2e8f; --nn-dot-halo:rgba(255,244,232,.92); --nn-check:#ff2b5e; --nn-check-glow:rgba(255,36,90,.85);
+      --nn-wall:var(--nn-photo-n); --nn-sq-dark:#167b80;
+      --nn-card-bg:rgb(28 16 49 / .5); --nn-card-fx:blur(18px) saturate(1.4) brightness(.7); --nn-tile:rgb(10 4 22 / .38); --nn-sheen:linear-gradient(155deg, rgb(255 255 255 / .05) 0%, rgb(255 255 255 / .015) 24%, rgb(255 255 255 / 0) 45%); --nn-glass-hi:rgba(255,214,238,.22);
+    }
+  }
+  :root[data-skin="neon"][data-theme="dark"]{
+    --bg:#140a26; --surface:#1c1031; --surface-2:#26173f;
+    --ink:#f8eaf6; --ink-soft:#bba7cb;
+    --brass:#d1166f; --brass-soft:#ea3b93; --brass-ink:#ffffff; --brass-text:#ff6cb4;
+    --line:#3b2558;
+    --board-light:#f7e3c6; --board-dark:#167b80; --board-border:#0d0719;
+    --pw-white-fill:#fff4e2; --pw-black-fill:#17111f; --pw-stroke:#120c18;
+    --good:#4fd39a; --good-soft:#123326; --bad:#ff6b8a; --bad-soft:#3d1424;
+    --partial:#c3a4ff; --partial-soft:#2d2248; --loose:#5fe0ea; --hanging:#ffae5c;
+    --shadow:0 1px 2px rgba(0,0,0,.5), 0 14px 30px -14px rgba(0,0,0,.8);
+    --focus:#3ff0e4;
+    --glass-rgb:255 255 255; --glass-mult:.16; --glass-border:rgba(255,61,154,.3);
+    --glass-spec:rgba(255,255,255,.3); --glass-shade:rgba(0,0,0,.6);
+    --bg-scrim:rgba(20,10,38,.7);
+    /* the neon: tubes (a pale core, a colored glow), the cards' edge, the buttons, the frame and the board's ring */
+    --nn-pink:#ff3d9a; --nn-pink-core:#ffa3d2; --nn-teal:#2ff3e8; --nn-teal-core:#b6fffa;
+    --nn-card-edge:#ff8cc8; --nn-card-ring:rgba(255,61,154,.5); --nn-card-glow:rgba(255,61,154,.4); --nn-card-in:rgba(255,61,154,.14);
+    --nn-btn-edge:#2fd9d0; --nn-btn-glow:rgba(47,243,232,.22); --nn-btn-bg:#1f1236;
+    --nn-frame:#150a24; --nn-frame-edge:#3ff0e4; --nn-frame-glow:rgba(63,240,228,.45); --nn-ring:#ff6fb5; --nn-ring-glow:rgba(255,61,154,.6);
+    --nn-label:#ffc2e2; --nn-title:#ffe4f2; --nn-title-glow:rgba(255,61,154,.75);
+    /* the marks: the last move a sunset gold, the picked piece a pink tube, the dots pink with a cream halo, check */
+    --nn-lm:rgba(255,196,74,.42); --nn-lm-edge:#ffc84a; --nn-pick:#ff3d9a; --nn-pick-glow:rgba(255,61,154,.85);
+    --nn-dot:#ff2e8f; --nn-dot-halo:rgba(255,244,232,.92); --nn-check:#ff2b5e; --nn-check-glow:rgba(255,36,90,.85);
+    --nn-wall:var(--nn-photo-n); --nn-sq-dark:#167b80;
+    --nn-card-bg:rgb(28 16 49 / .5); --nn-card-fx:blur(18px) saturate(1.4) brightness(.7); --nn-tile:rgb(10 4 22 / .38); --nn-sheen:linear-gradient(155deg, rgb(255 255 255 / .05) 0%, rgb(255 255 255 / .015) 24%, rgb(255 255 255 / 0) 45%); --nn-glass-hi:rgba(255,214,238,.22);
+  }
+  /* the time of day (nnTime): the Day appearance's picture; the Night appearance keeps the night picture */
+  :root[data-skin="neon"][data-nn-time="twilight"]{ --nn-day-wall:var(--nn-photo-t); --nn-glass-a:.45; --nn-glass-b:1.6; }
+  :root[data-skin="neon"][data-nn-time="night"]{ --nn-day-wall:var(--nn-photo-n); --nn-glass-a:.56; --nn-glass-b:1.6; }
+  /* The page: the picture, painted once (on a tall screen the slice right of the middle: the sun, the skyline, the bay);
+     a photo background of the user's own replaces it. */
+  :root[data-skin="neon"]:not([data-custom-bg]) body::before{ background:var(--nn-wall) 68% 50% / cover no-repeat, var(--bg); }
+  /* Type: a neon-tube face for the page title, drill names and dialog titles (glowing by night); the app's own for the rest */
+  :root[data-skin="neon"] :is(h1.title,.drill-name,.modal-title){ font-family:"Tilt Neon","Jost",system-ui,sans-serif; font-weight:400; letter-spacing:.01em; color:var(--nn-title);
+    text-shadow:0 0 6px var(--nn-title-glow), 0 0 18px var(--nn-title-glow); }
+  :root[data-skin="neon"] :is(.drill-name,.modal-title){ text-transform:none; }
+  :root[data-skin="neon"] .eyebrow{ letter-spacing:.2em; }
+  /* The cards as glass (the user, 2026-12-07: "more glassy", the picture showing through, the reading kept; then the night
+     cards too, "so the light can reflect, the neon lighting can reflect"). Day: cream at 45% by morning and twilight, 56%
+     over the night picture, on an 18px blur of the picture lifted x1.18 by morning, x1.6 at twilight and night (dark text
+     keeps its contrast over the picture's darkest 5%), frost along the inside edge. Night: plum glass (the NIGHT tokens).
+     Both: a glint of light from the top left corner and a bright top edge. The tiles inside a card (--surface-2) are glass
+     too. Dialogs stay solid. */
+  :root[data-skin="neon"] :is(.drill-card,.panel,.plaque,.arcade-bar,.hv-head,.hv-card,.ol-player-row,.friends-tab){
+    background-color:var(--nn-card-bg); background-image:var(--nn-sheen); -webkit-backdrop-filter:var(--nn-card-fx); backdrop-filter:var(--nn-card-fx); --surface-2:var(--nn-tile); }
+  /* The cards: a pink neon tube at the edge (a pale core line, a soft glow round it); the cards keep their size */
+  :root[data-skin="neon"] :is(.drill-card,.panel,.plaque,.arcade-bar,.modal-card,.hv-head,.hv-card){ border-radius:12px; }
+  :root[data-skin="neon"] :is(.toggle,.btn,.verdict-btn,.history-cta){ border-radius:8px; }
+  :root[data-skin="neon"] .drill-card, :root[data-skin="neon"] .panel, :root[data-skin="neon"] .plaque, :root[data-skin="neon"] .arcade-bar, :root[data-skin="neon"] .modal-card, :root[data-skin="neon"] .hv-head, :root[data-skin="neon"] .hv-card, :root[data-skin="neon"] .ol-player-row{
+    border-color:var(--nn-card-edge);
+    box-shadow:0 0 0 1px var(--nn-card-ring), 0 0 14px var(--nn-card-glow), inset 0 1px 0 var(--nn-glass-hi), inset 0 0 12px var(--nn-card-in), var(--shadow);
+  }
+  :root[data-skin="neon"] .drill-card:hover:not(:disabled){ border-color:var(--nn-pink-core); box-shadow:0 0 0 1px var(--nn-pink), 0 0 20px var(--nn-card-glow), inset 0 1px 0 var(--nn-glass-hi), inset 0 0 12px var(--nn-card-in), var(--shadow); }
+  :root[data-skin="neon"] .history-opp-title{ color:var(--brass-ink); }
+  :root[data-skin="neon"] .phase-step.is-done i{ color:var(--surface); }
+  :root[data-skin="neon"] .rush-strike.on{ color:var(--surface); }
+  :root[data-skin="neon"] .announce span{ color:var(--brass-text); }
+  :root[data-skin="neon"] .vs-badge{ --vs-metal:#ff6fb5; }
+  /* Buttons: a teal tube round the plain ones; the pink one glows (the primary buttons, the picked toggle and Play it out) */
+  :root[data-skin="neon"] .btn-ghost{ background:var(--nn-btn-bg); border-color:var(--nn-btn-edge); }
+  :root[data-skin="neon"] .btn-ghost:hover:not(:disabled){ border-color:var(--nn-teal); box-shadow:0 0 0 1px var(--nn-btn-glow), 0 0 12px var(--nn-btn-glow); }
+  :root[data-skin="neon"] .btn-primary, :root[data-skin="neon"] .toggle.active, :root[data-skin="neon"] #hv-px-here, :root[data-skin="neon"] .ghp-px{
+    background:var(--brass); color:var(--brass-ink); border-color:var(--nn-pink-core);
+    box-shadow:0 0 0 1px rgba(255,61,154,.45), 0 0 16px rgba(255,61,154,.55);
+    text-shadow:0 0 6px rgba(255,255,255,.45);
+  }
+  :root[data-skin="neon"] .btn-primary:hover:not(:disabled), :root[data-skin="neon"] #hv-px-here:hover:not(:disabled), :root[data-skin="neon"] .ghp-px:hover:not(:disabled){
+    background:var(--brass-soft); box-shadow:0 0 0 1px rgba(255,61,154,.6), 0 0 22px rgba(255,61,154,.7); }
+
+  /* ---- The board (2026-12-07, the user's board picture): teal and cream squares printed with palms, city streets and a
+     skyline, in a navy frame edged with a pink neon tube, a pale pink line round the squares, white coordinates. The frame
+     keeps every theme's size and spacing (the user: the same sizing as the other boards).
+     The tube: a white core on the frame's edge in a pink body, a thin magenta line outside; it is always lit. Its glow is
+     its own layer (::after) that hums like a real sign: a slow swell and, once a cycle, a quick flicker. Opacity alone
+     animates, which the compositor runs by itself (nothing is painted again, nothing runs per move); with reduced
+     motion the glow stays still.
+     Glass (the user, 2026-12-07: "that same glassy, transparent look to the chessboard"; then "it does not look
+     transparent, glassy at all"): clear glass. The frame a light navy tint over a 2px blur of the picture (the palms and
+     the lights show through), each square a tile of glass in the board's picture (photos.py: 45% opaque in the middle,
+     denser toward the edges, a bright rim top and left, a dark one bottom and right), and a sheet's reflection across the
+     whole board: a broad glint from the top left and a narrow band across the middle, both with crisp edges. All of it
+     is the board's own background and the frame's backdrop: nothing extra per move.
+     Only full 8x8 boards: King's Ground's arena, the header's little preview and every mini board (lists, notes, Boards)
+     keep plain teal and cream. */
+  :root[data-skin="neon"] .board-frame{
+    position:relative; background:rgb(16 39 63 / .18); border-radius:14px;
+    -webkit-backdrop-filter:blur(2px) saturate(1.3); backdrop-filter:blur(2px) saturate(1.3);
+    box-shadow:inset 0 0 0 1.5px #fff1fb, inset 0 0 0 3.5px #d4067f, inset 0 0 0 4.5px rgba(212,6,127,.45),
+      0 0 0 2px #c8007a, 0 0 0 3px #ff2ee4, var(--shadow);
+  }
+  :root[data-skin="neon"] .board-frame::after{
+    content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    box-shadow:0 0 8px 2px rgba(255,46,196,.9), 0 0 24px 6px rgba(255,46,196,.5), 0 0 48px 10px rgba(255,46,196,.22), inset 0 0 9px 1px rgba(255,46,196,.6);
+    animation:nn-hum 7s ease-in-out infinite; will-change:opacity;
+  }
+  @keyframes nn-hum{
+    0%{ opacity:.74; } 38%{ opacity:1; } 50%{ opacity:.9; } 62%{ opacity:1; } 79%{ opacity:.84; }
+    80%{ opacity:.42; } 81%{ opacity:.96; } 82.4%{ opacity:.5; } 84%{ opacity:1; } 100%{ opacity:.74; }
+  }
+  @media (prefers-reduced-motion: reduce){ :root[data-skin="neon"] .board-frame::after{ animation:none; opacity:.92; } }
+  :root[data-skin="neon"] .board-frame > .board-col{ background:none; }
+  :root[data-skin="neon"] .board{ border-color:var(--board-border); box-shadow:0 0 0 2px #ffd8f4, 0 0 7px 1px rgba(255,60,200,.6); }
+  :root[data-skin="neon"] .board:not(.arena):not(.nb-board):not(.plaque-board){
+    background:linear-gradient(122deg, rgb(255 255 255 / .26) 0%, rgb(255 255 255 / .07) 24%, rgb(255 255 255 / 0) 24.3%, rgb(255 255 255 / 0) 55%, rgb(255 255 255 / .13) 55.3%, rgb(255 255 255 / .05) 64%, rgb(255 255 255 / 0) 64.3%), var(--nn-board) 0 0 / 100% 100% no-repeat;
+    --board-light:transparent; --board-dark:transparent;
+  }
+  :root[data-skin="neon"] :is(.rlabel,.flabel){ font-family:"Jost",system-ui,sans-serif; font-weight:600; font-size:14px; color:#fff; opacity:1; }
+
+  /* ---- Square states ----
+     last move: a sunset-gold wash and edge (the square the piece reached a little stronger); picked: a pink neon ring;
+     legal moves: pink dots in a cream halo (they read on teal and cream alike); capture targets: four pink corners;
+     check: a red-pink glow from the edges in. */
+  :root[data-skin="neon"] .sq.last-move{ box-shadow:inset 0 0 0 2px var(--nn-lm-edge), inset 0 0 0 999px var(--nn-lm); }
+  :root[data-skin="neon"] .sq.last-move:not(.lm-to){ box-shadow:inset 0 0 0 2px color-mix(in srgb, var(--nn-lm-edge) 70%, transparent), inset 0 0 0 999px color-mix(in srgb, var(--nn-lm) 70%, transparent); }
+  /* on a teal square a gold wash turns olive: there the mark is the gold tube, with only a breath of fill */
+  :root[data-skin="neon"] .sq.dark.last-move{ box-shadow:inset 0 0 0 3px var(--nn-lm-edge), inset 0 0 10px 3px rgba(255,196,74,.38), inset 0 0 0 999px rgba(255,214,120,.10); }
+  :root[data-skin="neon"] .sq.dark.last-move:not(.lm-to){ box-shadow:inset 0 0 0 2px color-mix(in srgb, var(--nn-lm-edge) 75%, transparent), inset 0 0 8px 2px rgba(255,196,74,.26), inset 0 0 0 999px rgba(255,214,120,.07); }
+  :root[data-skin="neon"] .sq.picked::after{ inset:3px; border:3px solid var(--nn-pick); border-radius:5px; box-shadow:0 0 8px var(--nn-pick-glow), inset 0 0 6px var(--nn-pick-glow); }
+  :root[data-skin="neon"] .sq.move-dot::after{ width:25%; height:25%; background:var(--nn-dot); opacity:1; box-shadow:0 0 0 2px var(--nn-dot-halo), 0 0 8px 2px var(--nn-pick-glow); }
+  :root[data-skin="neon"] .sq.move-dot.move-cap::after{ inset:0; width:auto; height:auto; border:0; border-radius:0; opacity:1; box-shadow:none;
+    background:
+      linear-gradient(135deg, var(--nn-dot) 0 14%, transparent 14%), linear-gradient(225deg, var(--nn-dot) 0 14%, transparent 14%),
+      linear-gradient(315deg, var(--nn-dot) 0 14%, transparent 14%), linear-gradient(45deg, var(--nn-dot) 0 14%, transparent 14%); }
+  :root[data-skin="neon"] .sq.in-check{ box-shadow:inset 0 0 0 2px var(--nn-check), inset 0 0 calc(var(--sq, 64px) * .34) var(--nn-check-glow); }
+  /* ---- The moving sky (round 6, 2026-12-07: the user's own layers) ----
+     The backdrop is the user's clean picture (no clouds, boat or sun); over it, in a box drawn exactly where the backdrop
+     is (cover, 68% 50%), the clouds drift right, the sun sits low behind the skyline at twilight, a boat comes out of the
+     distance now and then, a helicopter crosses high up now and then. The top of the backdrop with its sky cut away
+     (palms, buildings, the skyline) lies over them, so they pass behind everything that stands in front of the sky.
+     Composited motion only (transform, opacity): no script frame loop, nothing per move. It runs on every screen,
+     games, puzzles and drills too (2026-12-07, the user: "just allow it through all parts of the app"). With reduced
+     motion all of it holds still. A photo background of the user's own hides it. */
+  #nn-sky{ display:none; }
+  :root[data-skin="neon"]:not([data-custom-bg]) #nn-sky{ display:block; position:fixed; left:0; top:0; width:100%; height:100vh; height:100lvh;
+    z-index:-1; pointer-events:none; overflow:hidden; container-type:size; }
+  #nn-sky i{ position:absolute; display:block; background:no-repeat 0 0 / 100% 100%; }
+  #nn-sky .nn-box{ position:absolute; width:max(100cqw, 100cqh * 1.77654); aspect-ratio:2560 / 1441;
+    left:calc((100cqw - max(100cqw, 100cqh * 1.77654)) * .68); top:calc((100cqh - max(100cqw / 1.77654, 100cqh)) * .5); }
+  #nn-sky .nn-c1{ left:-26%; top:1.5%; width:26%; aspect-ratio:var(--a1); background-image:var(--c1); animation:nn-c1 480s linear -86.4s infinite; }
+  @keyframes nn-c1{ from{ transform:translateX(0); } to{ transform:translateX(484.62%); } }
+  #nn-sky .nn-c2{ left:-21%; top:12%; width:21%; aspect-ratio:var(--a2); background-image:var(--c2); animation:nn-c2 380s linear -197.6s infinite; }
+  @keyframes nn-c2{ from{ transform:translateX(0); } to{ transform:translateX(576.19%); } }
+  #nn-sky .nn-c3{ left:-17%; top:5.5%; width:17%; aspect-ratio:var(--a3); background-image:var(--c3); animation:nn-c3 420s linear -327.6s infinite; }
+  @keyframes nn-c3{ from{ transform:translateX(0); } to{ transform:translateX(688.24%); } }
+  #nn-sky .nn-c4{ left:-14%; top:19%; width:14%; aspect-ratio:var(--a4); background-image:var(--c4); animation:nn-c4 320s linear -112.0s infinite; }
+  @keyframes nn-c4{ from{ transform:translateX(0); } to{ transform:translateX(814.29%); } }
+  #nn-sky .nn-c5{ left:-22%; top:24.5%; width:22%; aspect-ratio:var(--a5); background-image:var(--c5); animation:nn-c5 280s linear -252.0s infinite; }
+  @keyframes nn-c5{ from{ transform:translateX(0); } to{ transform:translateX(554.55%); } }
+  #nn-sky .nn-c6{ left:-25%; top:26.5%; width:25%; aspect-ratio:var(--a6); background-image:var(--c6); animation:nn-c6 300s linear -186.0s infinite; }
+  @keyframes nn-c6{ from{ transform:translateX(0); } to{ transform:translateX(500.00%); } }
+  #nn-sky :is(.nn-sun,.nn-glow,.nn-rayw){ display:var(--sun-d, none); }
+  #nn-sky .nn-sun{ left:78.75%; top:42.95%; width:8.5%; aspect-ratio:1; background-image:var(--nn-sky-sun); }
+  #nn-sky .nn-glow{ left:69.4%; top:26.339%; width:27.2%; aspect-ratio:1; background:radial-gradient(closest-side, rgb(255 196 120 / .62), rgb(255 150 130 / .30) 42%, rgb(255 120 160 / 0)); }
+  #nn-sky .nn-glow{ animation:nn-glow 7s ease-in-out infinite alternate; }
+  @keyframes nn-glow{ from{ transform:scale(.94); opacity:.78; } to{ transform:scale(1.07); opacity:1; } }
+  #nn-sky .nn-rayw{ left:60.9%; top:11.238%; width:44.2%; height:49.262%; overflow:hidden; }
+  #nn-sky .nn-rays{ left:0; top:0; width:100%; aspect-ratio:1; opacity:.26; background-image:var(--nn-sky-rays); animation:nn-rays 120s linear infinite; }
+  @keyframes nn-rays{ from{ transform:rotate(0deg); } to{ transform:rotate(360deg); } }
+  #nn-sky .nn-fg{ left:0; top:0; width:100%; height:var(--fg-h); background-image:var(--fg); }
+  #nn-sky .nn-far{ display:var(--sun-d, none); left:70%; top:30%; width:27%; height:30.5%; background-image:var(--nn-sky-far); }
+  #nn-sky :is(.nn-wr,.nn-wg){ left:var(--wx); top:var(--wy); width:var(--ww); height:var(--wh); background-size:100% 100%; }
+  #nn-sky .nn-wr{ opacity:0; animation:nn-wr 2.4s linear infinite; }
+  #nn-sky .nn-wr1{ background-image:var(--wr1); animation-delay:-0.60s; }
+  #nn-sky .nn-wr2{ background-image:var(--wr2); animation-delay:-0.00s; }
+  #nn-sky .nn-wr3{ background-image:var(--wr3); animation-delay:-1.80s; }
+  #nn-sky .nn-wr4{ background-image:var(--wr4); animation-delay:-1.20s; }
+  @keyframes nn-wr{ 0%{ opacity:0; } 25.00%{ opacity:1; } 50.00%{ opacity:0; } 100%{ opacity:0; } }
+  #nn-sky .nn-wg{ background-image:var(--wg); animation:nn-wg 5s ease-in-out infinite alternate; }
+  @keyframes nn-wg{ from{ transform:translateX(-.4%); opacity:.3; } to{ transform:translateX(.4%); opacity:1; } }
+  #nn-sky .nn-lane{ display:var(--lane-d, none); left:46%; top:56.2%; width:54%; height:13.8%; background-image:var(--nn-sky-lane); }
+  #nn-sky:not([data-heli]) .nn-hw, #nn-sky:not([data-boat]) .nn-bw{ display:none; }
+  #nn-sky .nn-hw{ inset:0; animation:nn-hw 50s linear both; }
+  @keyframes nn-hw{ 0%{ transform:translate(0,0); animation-timing-function:ease-out; } 24%{ transform:translate(-21%, 3%); animation-timing-function:linear; } 64%{ transform:translate(-29%, 4.5%); animation-timing-function:ease-in; } 100%, 100%{ transform:translate(-120%, 7%); } }
+  #nn-sky .nn-heli{ left:108%; top:10%; width:6.5%; aspect-ratio:var(--heli-a); animation:nn-bob 3.2s ease-in-out infinite alternate; }
+  #nn-sky .nn-hb{ inset:0; background-image:var(--heli); }
+  #nn-sky .nn-beam{ display:var(--beam-d, none); left:-1.462%; top:70%; width:76.923%; aspect-ratio:0.1667; background-image:var(--nn-sky-beam); transform-origin:50% 0;
+    animation:nn-sweep 7.5s ease-in-out infinite alternate, nn-beam-on 50s linear both; }
+  #nn-sky .nn-glare{ display:var(--beam-d, none); left:37%; top:70%; width:22%; aspect-ratio:1; transform:translate(-50%, -50%);
+    background:radial-gradient(closest-side, rgb(240 248 255 / .95), rgb(178 214 255 / .55) 38%, rgb(178 214 255 / 0)); animation:nn-beam-on 50s linear both; }
+  @keyframes nn-sweep{ from{ transform:rotate(14deg); } to{ transform:rotate(-16deg); } }
+  @keyframes nn-beam-on{ 0%, 63.60%{ opacity:1; } 66.60%, 100%{ opacity:0; } }
+  @keyframes nn-bob{ from{ transform:translate(-50%, 0); } to{ transform:translate(-50%, 6%); } }
+  #nn-sky .nn-rotor{ inset:0; background-image:var(--rotor); transform-origin:51% 30%; animation:nn-rotor .14s steps(1) infinite; }
+  @keyframes nn-rotor{ 0%{ transform:scaleX(1); } 50%{ transform:scaleX(-1); } }
+  #nn-sky .nn-bw{ inset:0; animation:nn-bw 75s linear both; }
+  #nn-sky .nn-boat{ left:var(--bx); top:var(--by); width:2.6%; aspect-ratio:var(--boat-a); transform-origin:50% 100%; animation:nn-bs 75s linear both; }
+  @keyframes nn-bs{ 0%{ transform:translate(-50%, -100%) scale(0.50); opacity:0; } 9%{ opacity:1; } 100%{ transform:translate(-50%, -100%) scale(1); opacity:1; } }
+  #nn-sky .nn-brf{ left:3%; top:92%; width:94%; height:42%; background:radial-gradient(closest-side, var(--boat-rf), transparent); }
+  #nn-sky .nn-bwk{ right:58%; bottom:-9%; width:210%; height:30%; background:radial-gradient(farthest-side at 100% 50%, var(--wake), transparent); transform-origin:100% 50%; animation:nn-bwk 1.3s ease-in-out infinite alternate; }
+  @keyframes nn-bwk{ from{ transform:scaleX(.86); opacity:.55; } to{ transform:scaleX(1.06); opacity:.95; } }
+  #nn-sky .nn-bk{ inset:0; transform-origin:50% 100%; animation:nn-bk 2.9s ease-in-out infinite alternate; }
+  @keyframes nn-bk{ from{ transform:translateY(2%) rotate(-1.3deg); } to{ transform:translateY(-3%) rotate(1deg); } }
+  #nn-sky .nn-bh{ inset:0; background-image:var(--boat); }
+  #nn-sky .nn-bfm{ left:-4%; bottom:-5%; width:100%; height:13%; border-radius:50%; background:linear-gradient(to right, var(--wake), var(--wake) 62%, transparent); transform-origin:0 100%; transform:rotate(-2deg); animation:nn-bfm .8s ease-in-out infinite alternate; }
+  @keyframes nn-bfm{ from{ opacity:.45; } to{ opacity:.9; } }
+  @keyframes nn-bw{ 0%{ transform:translate(0,0); } 100%{ transform:translate(var(--bdx), var(--bdy)); } }
+  @media (prefers-reduced-motion: reduce){ #nn-sky i{ animation-play-state:paused !important; } }
+  /* the living backdrop: air */
+  #nn-sky .nn-ar-s1{ display:var(--ar-s-d, none); left:17.812%; top:0.833%; width:32.5%; height:18.945%; background:radial-gradient(circle closest-side, rgb(216 210 255 / 0.5) 15%, rgb(216 210 255 / 0)) 0.0% 5.49% / 0.4808% 1.4652% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.38) 15%, rgb(216 210 255 / 0)) 25.0% 91.21% / 0.4808% 1.4652% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.5) 15%, rgb(216 210 255 / 0)) 28.25% 0.0% / 0.4808% 1.4652% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.5) 15%, rgb(216 210 255 / 0)) 43.03% 43.22% / 0.4808% 1.4652% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.5) 15%, rgb(216 210 255 / 0)) 57.93% 25.64% / 0.4808% 1.4652% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.44) 15%, rgb(216 210 255 / 0)) 86.06% 100.0% / 0.4808% 1.4652% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.38) 15%, rgb(216 210 255 / 0)) 100.0% 0.0% / 0.4808% 1.4652% no-repeat;
+    animation:nn-ar-tw1 5.3s ease-in-out infinite; }
+  @keyframes nn-ar-tw1{ 0%,18%{ opacity:1; } 23%{ opacity:0.3; } 28%,63%{ opacity:1; } 68%{ opacity:0.4; } 73%,100%{ opacity:1; } }
+  #nn-sky .nn-ar-s2{ display:var(--ar-s-d, none); left:22.695%; top:0.902%; width:27.031%; height:15.475%; background:radial-gradient(circle closest-side, rgb(216 210 255 / 0.38) 15%, rgb(216 210 255 / 0)) 0.0% 46.19% / 0.5780% 1.7937% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.38) 15%, rgb(216 210 255 / 0)) 33.53% 100.0% / 0.5780% 1.7937% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.32) 15%, rgb(216 210 255 / 0)) 41.18% 0.0% / 0.5780% 1.7937% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.32) 15%, rgb(216 210 255 / 0)) 55.06% 95.96% / 0.5780% 1.7937% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.32) 15%, rgb(216 210 255 / 0)) 74.57% 17.04% / 0.5780% 1.7937% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.38) 15%, rgb(216 210 255 / 0)) 100.0% 67.26% / 0.5780% 1.7937% no-repeat;
+    animation:nn-ar-tw2 8.9s ease-in-out -6.23s infinite; }
+  @keyframes nn-ar-tw2{ 0%,10%{ opacity:1; } 14%{ opacity:0.28; } 18%,48%{ opacity:1; } 52%{ opacity:0.38; } 56%,100%{ opacity:1; } }
+  #nn-sky .nn-ar-s3{ display:var(--ar-s-d, none); left:51.367%; top:0.902%; width:29.648%; height:17.488%; background:radial-gradient(circle closest-side, rgb(216 210 255 / 0.5) 15%, rgb(216 210 255 / 0)) 0.0% 100.0% / 0.5270% 1.5873% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.38) 15%, rgb(216 210 255 / 0)) 16.47% 0.0% / 0.5270% 1.5873% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.38) 15%, rgb(216 210 255 / 0)) 26.75% 91.67% / 0.5270% 1.5873% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.5) 15%, rgb(216 210 255 / 0)) 53.36% 6.75% / 0.5270% 1.5873% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.44) 15%, rgb(216 210 255 / 0)) 61.26% 78.97% / 0.5270% 1.5873% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.38) 15%, rgb(216 210 255 / 0)) 85.9% 9.52% / 0.5270% 1.5873% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.32) 15%, rgb(216 210 255 / 0)) 100.0% 90.87% / 0.5270% 1.5873% no-repeat;
+    animation:nn-ar-tw3 7.1s ease-in-out -3.55s infinite; }
+  @keyframes nn-ar-tw3{ 0%,36.5%{ opacity:1; } 41%{ opacity:0.35; } 45.5%,78.5%{ opacity:1; } 83%{ opacity:0.25; } 87.5%,100%{ opacity:1; } }
+  #nn-sky .nn-ar-s4{ display:var(--ar-s-d, none); left:55.859%; top:0.833%; width:24.531%; height:18.876%; background:radial-gradient(circle closest-side, rgb(216 210 255 / 0.38) 15%, rgb(216 210 255 / 0)) 0.0% 72.43% / 0.6369% 1.4706% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.38) 15%, rgb(216 210 255 / 0)) 24.84% 27.57% / 0.6369% 1.4706% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.32) 15%, rgb(216 210 255 / 0)) 27.23% 100.0% / 0.6369% 1.4706% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.32) 15%, rgb(216 210 255 / 0)) 62.74% 0.0% / 0.6369% 1.4706% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.5) 15%, rgb(216 210 255 / 0)) 73.89% 68.38% / 0.6369% 1.4706% no-repeat, radial-gradient(circle closest-side, rgb(216 210 255 / 0.32) 15%, rgb(216 210 255 / 0)) 100.0% 38.6% / 0.6369% 1.4706% no-repeat;
+    animation:nn-ar-tw4 11.3s ease-in-out -4.52s infinite; }
+  @keyframes nn-ar-tw4{ 0%,29.5%{ opacity:1; } 33%{ opacity:0.4; } 36.5%,87.5%{ opacity:1; } 91%{ opacity:0.3; } 94.5%,100%{ opacity:1; } }
+  #nn-sky .nn-ar-n{ display:var(--ar-n-d, none); left:var(--ar-nx); top:var(--ar-ny); width:var(--ar-nw); height:var(--ar-nh); background-image:var(--ar-n);
+    opacity:0; animation:nn-ar-hum 5.3s ease-in-out infinite alternate; }
+  @keyframes nn-ar-hum{ 0%{ opacity:0; } 38%{ opacity:0.62; } 46%{ opacity:0.38; } 56%{ opacity:0.77; } 100%{ opacity:1; } }
+  /* the living backdrop: car */
+  /* ---- The car, running (round 7; alive_car.py) ----
+     The car itself, its mirror image on the wet road, the dark under it and its lights are in the backdrop. Over it, at
+     the top of the stack: the tail lights' glow with its red on the road (.nn-ca-tl: low at rest, up to full when the
+     driver's foot goes on the brake, a long press and a short tap a turn); a band of sky light that
+     travels over the glass and the paint that look up at it (.nn-ca-g1, sliding inside the still .nn-ca-gw, which is
+     cut to those faces); two highlights on the paint that come and go (.nn-ca-g2, 3: at night the shoulder's keeps the
+     neon's hum, at twilight the side's the sun's glow). Opacity and transform only; four animated elements; held with
+     reduced motion. */
+  #nn-sky .nn-ca-tl{ left:0%; top:71.409%; width:11.055%; height:28.591%; background-image:var(--nn-al-ca-tl); opacity:var(--ca-tl-o); animation:var(--ca-tl-a) 23s linear infinite; }
+  @keyframes nn-ca-tl-m{ 0%, 16.957%, 27.043%, 53.913%, 58.348%, 100%{ opacity:0.08; } 17.478%, 25.304%, 54.435%, 56.609%{ opacity:1; } }
+  @keyframes nn-ca-tl-t{ 0%, 16.957%, 27.043%, 53.913%, 58.348%, 100%{ opacity:0.15; } 17.478%, 25.304%, 54.435%, 56.609%{ opacity:1; } }
+  @keyframes nn-ca-tl-n{ 0%, 16.957%, 27.043%, 53.913%, 58.348%, 100%{ opacity:0.2; } 17.478%, 25.304%, 54.435%, 56.609%{ opacity:1; } }
+  #nn-sky .nn-ca-gw{ left:0%; top:65.441%; width:14.648%; height:10.687%; clip-path:polygon(-115.8% 40.9%, 14% 1%, 53.8% 1.4%, 76.1% 10.7%, 96% 42.1%, 99.4% 66.9%, 70.7% 53.3%, 70.4% 63%, 82.2% 90.1%, 66.9% 90.1%, 61.8% 79.7%, -49.6% 59.5%, 44% 57.6%, 53.4% 14.2%, -3.5% 11.8%, -3.5% 33.9%, 12.8% 33.2%, 20.4% 25.4%, 38.6% 24.6%, 25.5% 50.6%); }
+  #nn-sky .nn-ca-g1{ left:-66.667%; top:0; width:66.667%; height:100%; background-image:var(--ca-g1); opacity:var(--ca-g1-o); animation:nn-ca-g1 24s linear -12.5s infinite; }
+  @keyframes nn-ca-g1{ from{ transform:translateX(0); } to{ transform:translateX(250%); } }
+  #nn-sky .nn-ca-g2{ left:5.195%; top:65.579%; width:12.852%; height:26.648%; background-image:var(--nn-al-ca-g2); opacity:var(--ca-g2-o); animation:var(--ca-g2-a) var(--ca-g2-s) ease-in-out var(--ca-g2-d) infinite alternate; }
+  @keyframes nn-ca-g2-m{ from{ opacity:0.08; } to{ opacity:0.9; } }
+  @keyframes nn-ca-g2-t{ from{ opacity:0.08; } to{ opacity:0.9; } }
+  @keyframes nn-ca-g2-n{ 0%{ opacity:0.06; } 38%{ opacity:0.519; } 46%{ opacity:0.341; } 56%{ opacity:0.63; } 100%{ opacity:0.8; } }
+  #nn-sky .nn-ca-g3{ left:11.562%; top:70.09%; width:7.812%; height:23.109%; background-image:var(--nn-al-ca-g3); opacity:var(--ca-g3-o); animation:var(--ca-g3-a) var(--ca-g3-s) ease-in-out var(--ca-g3-d) infinite alternate; }
+  @keyframes nn-ca-g3-m{ from{ opacity:0.06; } to{ opacity:0.85; } }
+  @keyframes nn-ca-g3-t{ from{ opacity:0.1; } to{ opacity:1; } }
+  @keyframes nn-ca-g3-n{ from{ opacity:0.04; } to{ opacity:0.6; } }
+  /* the living backdrop: palms */
+  #nn-sky .nn-pm i{ inset:0; }
+  #nn-sky .nn-pmw1{ display:var(--pw-1-d); left:var(--pw-1-x); top:var(--pw-1-y); width:var(--pw-1-w); height:var(--pw-1-h); background-image:var(--pw-1-i); transform-origin:var(--pw-1-o); animation:var(--pw-1-a); }
+  #nn-sky .nn-pmw2{ display:var(--pw-2-d); left:var(--pw-2-x); top:var(--pw-2-y); width:var(--pw-2-w); height:var(--pw-2-h); background-image:var(--pw-2-i); transform-origin:var(--pw-2-o); animation:var(--pw-2-a); }
+  #nn-sky .nn-pmw3{ display:var(--pw-3-d); left:var(--pw-3-x); top:var(--pw-3-y); width:var(--pw-3-w); height:var(--pw-3-h); background-image:var(--pw-3-i); transform-origin:var(--pw-3-o); animation:var(--pw-3-a); }
+  #nn-sky .nn-pmw4{ display:var(--pw-4-d); left:var(--pw-4-x); top:var(--pw-4-y); width:var(--pw-4-w); height:var(--pw-4-h); background-image:var(--pw-4-i); transform-origin:var(--pw-4-o); animation:var(--pw-4-a); }
+  #nn-sky .nn-pm1{ display:var(--pm-1-d); left:var(--pm-1-x); top:var(--pm-1-y); width:var(--pm-1-w); height:var(--pm-1-h); transform-origin:var(--pm-1-o); animation:var(--pm-1-g); }
+  #nn-sky .nn-pm1 i{ transform-origin:var(--pm-1-o); animation:var(--pm-1-s); }
+  #nn-sky .nn-pm1 i i{ background-image:var(--pm-1-i); animation:var(--pm-1-f); }
+  #nn-sky .nn-pm2{ display:var(--pm-2-d); left:var(--pm-2-x); top:var(--pm-2-y); width:var(--pm-2-w); height:var(--pm-2-h); transform-origin:var(--pm-2-o); animation:var(--pm-2-g); }
+  #nn-sky .nn-pm2 i{ transform-origin:var(--pm-2-o); animation:var(--pm-2-s); }
+  #nn-sky .nn-pm2 i i{ background-image:var(--pm-2-i); animation:var(--pm-2-f); }
+  #nn-sky .nn-pm3{ display:var(--pm-3-d); left:var(--pm-3-x); top:var(--pm-3-y); width:var(--pm-3-w); height:var(--pm-3-h); transform-origin:var(--pm-3-o); animation:var(--pm-3-g); }
+  #nn-sky .nn-pm3 i{ transform-origin:var(--pm-3-o); animation:var(--pm-3-s); }
+  #nn-sky .nn-pm3 i i{ background-image:var(--pm-3-i); animation:var(--pm-3-f); }
+  #nn-sky .nn-pm4{ display:var(--pm-4-d); left:var(--pm-4-x); top:var(--pm-4-y); width:var(--pm-4-w); height:var(--pm-4-h); transform-origin:var(--pm-4-o); animation:var(--pm-4-g); }
+  #nn-sky .nn-pm4 i{ transform-origin:var(--pm-4-o); animation:var(--pm-4-s); }
+  #nn-sky .nn-pm4 i i{ background-image:var(--pm-4-i); animation:var(--pm-4-f); }
+  #nn-sky .nn-pm5{ display:var(--pm-5-d); left:var(--pm-5-x); top:var(--pm-5-y); width:var(--pm-5-w); height:var(--pm-5-h); transform-origin:var(--pm-5-o); animation:var(--pm-5-g); }
+  #nn-sky .nn-pm5 i{ transform-origin:var(--pm-5-o); animation:var(--pm-5-s); }
+  #nn-sky .nn-pm5 i i{ background-image:var(--pm-5-i); animation:var(--pm-5-f); }
+  #nn-sky .nn-pm6{ display:var(--pm-6-d); left:var(--pm-6-x); top:var(--pm-6-y); width:var(--pm-6-w); height:var(--pm-6-h); transform-origin:var(--pm-6-o); animation:var(--pm-6-g); }
+  #nn-sky .nn-pm6 i{ transform-origin:var(--pm-6-o); animation:var(--pm-6-s); }
+  #nn-sky .nn-pm6 i i{ background-image:var(--pm-6-i); animation:var(--pm-6-f); }
+  @keyframes nn-pm-gh10{ 0%,21%,33%,45%,61%,76%,100%{ transform:rotate(0deg); } 3.4%{ transform:rotate(-1deg); } 6.2%{ transform:rotate(-.72deg); } 9%{ transform:rotate(-.92deg); } 13.5%{ transform:rotate(-.08deg); } 16.5%{ transform:rotate(.1deg); } 36%{ transform:rotate(-.36deg); } 38.6%{ transform:rotate(-.22deg); } 41%{ transform:rotate(-.32deg); } 64.5%{ transform:rotate(-.55deg); } 68%{ transform:rotate(-.4deg); } 71%{ transform:rotate(-.5deg); } }
+  @keyframes nn-pm-gh8{ 0%,21%,33%,45%,61%,76%,100%{ transform:rotate(0deg); } 3.4%{ transform:rotate(-.85deg); } 6.2%{ transform:rotate(-.61deg); } 9%{ transform:rotate(-.78deg); } 13.5%{ transform:rotate(-.07deg); } 16.5%{ transform:rotate(.09deg); } 36%{ transform:rotate(-.31deg); } 38.6%{ transform:rotate(-.19deg); } 41%{ transform:rotate(-.27deg); } 64.5%{ transform:rotate(-.47deg); } 68%{ transform:rotate(-.34deg); } 71%{ transform:rotate(-.42deg); } }
+  @keyframes nn-pm-gs17{ 0%,21%,33%,45%,61%,76%,100%{ transform:rotate(0deg); } 3.4%{ transform:rotate(1.7deg); } 6.2%{ transform:rotate(1.22deg); } 9%{ transform:rotate(1.56deg); } 13.5%{ transform:rotate(.14deg); } 16.5%{ transform:rotate(-.17deg); } 36%{ transform:rotate(.61deg); } 38.6%{ transform:rotate(.37deg); } 41%{ transform:rotate(.54deg); } 64.5%{ transform:rotate(.94deg); } 68%{ transform:rotate(.68deg); } 71%{ transform:rotate(.85deg); } }
+  @keyframes nn-pm-gs20{ 0%,21%,33%,45%,61%,76%,100%{ transform:rotate(0deg); } 3.4%{ transform:rotate(2deg); } 6.2%{ transform:rotate(1.44deg); } 9%{ transform:rotate(1.84deg); } 13.5%{ transform:rotate(.16deg); } 16.5%{ transform:rotate(-.2deg); } 36%{ transform:rotate(.72deg); } 38.6%{ transform:rotate(.44deg); } 41%{ transform:rotate(.64deg); } 64.5%{ transform:rotate(1.1deg); } 68%{ transform:rotate(.8deg); } 71%{ transform:rotate(1deg); } }
+  @keyframes nn-pm-gs23{ 0%,21%,33%,45%,61%,76%,100%{ transform:rotate(0deg); } 3.4%{ transform:rotate(2.3deg); } 6.2%{ transform:rotate(1.66deg); } 9%{ transform:rotate(2.12deg); } 13.5%{ transform:rotate(.18deg); } 16.5%{ transform:rotate(-.23deg); } 36%{ transform:rotate(.83deg); } 38.6%{ transform:rotate(.51deg); } 41%{ transform:rotate(.74deg); } 64.5%{ transform:rotate(1.26deg); } 68%{ transform:rotate(.92deg); } 71%{ transform:rotate(1.15deg); } }
+  @keyframes nn-pm-s3{ 0%{ transform:rotate(-.3deg); } 100%{ transform:rotate(.3deg); } }
+  @keyframes nn-pm-s4{ 0%{ transform:rotate(-.4deg); } 100%{ transform:rotate(.4deg); } }
+  @keyframes nn-pm-s11{ 0%{ transform:rotate(-1.1deg); } 100%{ transform:rotate(1.1deg); } }
+  @keyframes nn-pm-s12{ 0%{ transform:rotate(-1.2deg); } 100%{ transform:rotate(1.2deg); } }
+  @keyframes nn-pm-f1{ 0%{ transform:rotate(-.2deg) skewX(-.45deg); } 100%{ transform:rotate(.2deg) skewX(.45deg); } }
+  @keyframes nn-pm-f2{ 0%{ transform:rotate(-.07deg) skewX(-.09deg); } 100%{ transform:rotate(.07deg) skewX(.09deg); } }
+  @keyframes nn-pm-w1{ 0%{ transform:rotate(-.15deg) skewX(.39deg); } 1.46%{ transform:rotate(-.05deg) skewX(.3deg); } 3.4%{ transform:rotate(.39deg) skewX(.06deg); } 5.06%{ transform:rotate(.47deg) skewX(.06deg); } 6.2%{ transform:rotate(.4deg) skewX(.09deg); } 9%{ transform:rotate(.28deg) skewX(.08deg); } 10.9%{ transform:rotate(.09deg) skewX(.17deg); } 13.5%{ transform:rotate(.04deg) skewX(.3deg); } 16.5%{ transform:rotate(.15deg) skewX(.33deg); } 21%{ transform:rotate(-.16deg) skewX(.34deg); } 24.37%{ transform:rotate(.17deg) skewX(-.32deg); } 29.34%{ transform:rotate(-.15deg) skewX(.41deg); } 33%{ transform:rotate(.1deg) skewX(.3deg); } 34.35%{ transform:rotate(.2deg) skewX(.24deg); } 36%{ transform:rotate(.24deg) skewX(.09deg); } 38.6%{ transform:rotate(.01deg) skewX(-.27deg); } 41%{ transform:rotate(0deg) skewX(-.43deg); } 45%{ transform:rotate(0deg) skewX(0deg); } 51%{ transform:rotate(0deg) skewX(0deg); } 55.85%{ transform:rotate(.16deg) skewX(-.35deg); } 61%{ transform:rotate(-.17deg) skewX(-.36deg); } 64.5%{ transform:rotate(.33deg) skewX(.04deg); } 66.1%{ transform:rotate(.38deg) skewX(.19deg); } 68%{ transform:rotate(.17deg) skewX(.19deg); } 69.98%{ transform:rotate(.01deg) skewX(.15deg); } 71%{ transform:rotate(.03deg) skewX(.11deg); } 76%{ transform:rotate(.19deg) skewX(-.37deg); } 80.01%{ transform:rotate(-.12deg) skewX(-.28deg); } 85.02%{ transform:rotate(.14deg) skewX(.35deg); } 90.46%{ transform:rotate(-.19deg) skewX(-.39deg); } 95.53%{ transform:rotate(.17deg) skewX(.32deg); } 100%{ transform:rotate(-.15deg) skewX(.39deg); } }
+  @keyframes nn-pm-w2{ 0%{ transform:rotate(-.16deg) skewX(-.39deg); } 1.31%{ transform:rotate(-.09deg) skewX(-.49deg); } 3.4%{ transform:rotate(.29deg) skewX(-.53deg); } 6.2%{ transform:rotate(.48deg) skewX(.15deg); } 7.33%{ transform:rotate(.54deg) skewX(.18deg); } 9%{ transform:rotate(.54deg) skewX(.02deg); } 13.5%{ transform:rotate(-.13deg) skewX(-.46deg); } 16.5%{ transform:rotate(-.11deg) skewX(-.17deg); } 21%{ transform:rotate(.17deg) skewX(.38deg); } 25.04%{ transform:rotate(-.18deg) skewX(-.56deg); } 32.04%{ transform:rotate(.19deg) skewX(.43deg); } 33%{ transform:rotate(.17deg) skewX(.41deg); } 36%{ transform:rotate(.11deg) skewX(-.16deg); } 38.6%{ transform:rotate(-.11deg) skewX(-.44deg); } 39.43%{ transform:rotate(-.11deg) skewX(-.47deg); } 41%{ transform:rotate(-.04deg) skewX(-.44deg); } 45%{ transform:rotate(0deg) skewX(0deg); } 51%{ transform:rotate(0deg) skewX(0deg); } 58.33%{ transform:rotate(.24deg) skewX(-.38deg); } 61%{ transform:rotate(.03deg) skewX(-.39deg); } 63.76%{ transform:rotate(.01deg) skewX(-.57deg); } 64.5%{ transform:rotate(.04deg) skewX(-.56deg); } 68%{ transform:rotate(.32deg) skewX(.26deg); } 69.03%{ transform:rotate(.36deg) skewX(.32deg); } 71%{ transform:rotate(.31deg) skewX(.29deg); } 74.88%{ transform:rotate(-.14deg) skewX(.44deg); } 76%{ transform:rotate(-.14deg) skewX(.46deg); } 82.37%{ transform:rotate(.22deg) skewX(.37deg); } 89.31%{ transform:rotate(-.21deg) skewX(.51deg); } 96.05%{ transform:rotate(.19deg) skewX(-.45deg); } 100%{ transform:rotate(-.16deg) skewX(-.39deg); } }
+  @keyframes nn-pm-w3{ 0%{ transform:rotate(.24deg) skewX(.52deg); } 3.4%{ transform:rotate(.33deg) skewX(.21deg); } 6.2%{ transform:rotate(.05deg) skewX(.33deg); } 9%{ transform:rotate(.32deg) skewX(.17deg); } 12.69%{ transform:rotate(.23deg) skewX(.35deg); } 13.5%{ transform:rotate(.18deg) skewX(.29deg); } 16.5%{ transform:rotate(-.2deg) skewX(-.47deg); } 21%{ transform:rotate(.2deg) skewX(.39deg); } 21.78%{ transform:rotate(.22deg) skewX(.43deg); } 29.12%{ transform:rotate(-.2deg) skewX(-.48deg); } 33%{ transform:rotate(.1deg) skewX(-.38deg); } 34.39%{ transform:rotate(.22deg) skewX(-.42deg); } 36%{ transform:rotate(.23deg) skewX(-.53deg); } 38.6%{ transform:rotate(-.09deg) skewX(-.6deg); } 40.02%{ transform:rotate(-.12deg) skewX(-.65deg); } 41%{ transform:rotate(-.09deg) skewX(-.62deg); } 45%{ transform:rotate(0deg) skewX(0deg); } 51%{ transform:rotate(0deg) skewX(0deg); } 56.8%{ transform:rotate(.22deg) skewX(-.59deg); } 61%{ transform:rotate(-.17deg) skewX(-.49deg); } 62.59%{ transform:rotate(-.15deg) skewX(-.56deg); } 64.5%{ transform:rotate(.08deg) skewX(-.65deg); } 68%{ transform:rotate(.37deg) skewX(-.53deg); } 71%{ transform:rotate(.19deg) skewX(-.63deg); } 73.05%{ transform:rotate(-.04deg) skewX(-.62deg); } 76%{ transform:rotate(.08deg) skewX(.31deg); } 77.57%{ transform:rotate(.17deg) skewX(.58deg); } 84.76%{ transform:rotate(-.17deg) skewX(.39deg); } 89.97%{ transform:rotate(.16deg) skewX(.57deg); } 94.59%{ transform:rotate(-.17deg) skewX(.57deg); } 100%{ transform:rotate(.24deg) skewX(.52deg); } }
+  @keyframes nn-pm-w4{ 0%{ transform:rotate(.06deg) skewX(.55deg); } 3.4%{ transform:rotate(.57deg) skewX(.2deg); } 6.2%{ transform:rotate(.27deg) skewX(-.3deg); } 9%{ transform:rotate(.19deg) skewX(-.91deg); } 13.5%{ transform:rotate(.16deg) skewX(.2deg); } 16.5%{ transform:rotate(.21deg) skewX(.58deg); } 21%{ transform:rotate(-.09deg) skewX(-.13deg); } 24.21%{ transform:rotate(-.24deg) skewX(-.45deg); } 29.24%{ transform:rotate(.23deg) skewX(.59deg); } 33%{ transform:rotate(.03deg) skewX(.52deg); } 36%{ transform:rotate(-.06deg) skewX(.3deg); } 37.41%{ transform:rotate(-.12deg) skewX(.32deg); } 38.6%{ transform:rotate(-.13deg) skewX(.32deg); } 41%{ transform:rotate(0deg) skewX(.11deg); } 45%{ transform:rotate(0deg) skewX(0deg); } 51%{ transform:rotate(0deg) skewX(0deg); } 58.29%{ transform:rotate(.23deg) skewX(-.43deg); } 61%{ transform:rotate(.12deg) skewX(-.23deg); } 64.5%{ transform:rotate(.04deg) skewX(.11deg); } 66.23%{ transform:rotate(-.03deg) skewX(.21deg); } 68%{ transform:rotate(.04deg) skewX(.04deg); } 71%{ transform:rotate(.39deg) skewX(-.59deg); } 76%{ transform:rotate(-.02deg) skewX(.16deg); } 79.93%{ transform:rotate(-.18deg) skewX(.59deg); } 86.87%{ transform:rotate(.25deg) skewX(.56deg); } 95.47%{ transform:rotate(-.17deg) skewX(.49deg); } 100%{ transform:rotate(.06deg) skewX(.55deg); } }
+  /* the living backdrop: far */
+  /* ---- The far skyline alive (alive_far.py, 2026-12-07; the user: the far buildings "look like they're just pasted there") ----
+     In the picture itself (baked): air between the far towers and us, and at twilight the low sun's light on them. Here,
+     over the skyline and under the palms, all small and quiet: at twilight the sun's light in front of the towers,
+     breathing with its glow; red beacons on the towers' masts and a few windows going dark and lit again (twilight,
+     night) and small lights of traffic along the bridge; in the morning a soft glint of sun on a glass tower now and then.
+     Composited only (opacity, transform); nothing bigger than what it shows. */
+  #nn-sky .nn-box .nn-far{ left:60%; top:29.979%; width:40%; height:30.534%; background-image:var(--nn-al-fr-cut); }
+  #nn-sky .nn-fr-w{ display:var(--fr-lt-d); opacity:0; }
+  #nn-sky .nn-fr-w1{ left:var(--fr-w1-x); top:var(--fr-w1-y); width:var(--fr-w1-w); height:var(--fr-w1-h); background-image:var(--fr-w1); animation:nn-fr-w1 47s linear -12s infinite; }
+  @keyframes nn-fr-w1{ 0%, 38%{ opacity:0; } 40.553%, 78%{ opacity:1; } 80.553%, 100%{ opacity:0; } }
+  #nn-sky .nn-fr-w2{ left:var(--fr-w2-x); top:var(--fr-w2-y); width:var(--fr-w2-w); height:var(--fr-w2-h); background-image:var(--fr-w2); animation:nn-fr-w2 61s linear -40s infinite; }
+  @keyframes nn-fr-w2{ 0%, 22%{ opacity:0; } 23.967%, 55%{ opacity:1; } 56.967%, 100%{ opacity:0; } }
+  #nn-sky .nn-fr-w3{ left:var(--fr-w3-x); top:var(--fr-w3-y); width:var(--fr-w3-w); height:var(--fr-w3-h); background-image:var(--fr-w3); animation:nn-fr-w3 83s linear -5s infinite; }
+  @keyframes nn-fr-w3{ 0%, 47%{ opacity:0; } 48.446%, 81%{ opacity:1; } 82.446%, 100%{ opacity:0; } }
+  #nn-sky .nn-fr-tr{ left:var(--fr-tr-x); top:var(--fr-tr-y); width:var(--fr-tr-w); height:var(--fr-tr-h); opacity:var(--fr-tr-o); transform-origin:0 50%; transform:rotate(var(--fr-tr-r));
+    clip-path:var(--fr-tr-c); }
+  #nn-sky .nn-fr-ts1{ left:var(--fr-ts1-l); top:0; width:var(--fr-ts1-w); height:100%; background-image:var(--fr-ts1-i); background-repeat:repeat-x; background-size:25% 100%; animation:nn-fr-ts1 19s linear infinite; }
+  @keyframes nn-fr-ts1{ from{ transform:translateX(0); } to{ transform:translateX(25%); } }
+  #nn-sky .nn-fr-ts2{ left:0; top:0; width:var(--fr-ts2-w); height:100%; background-image:var(--fr-ts2-i); background-repeat:repeat-x; background-size:25% 100%; animation:nn-fr-ts2 27s linear infinite; }
+  @keyframes nn-fr-ts2{ from{ transform:translateX(0); } to{ transform:translateX(-25%); } }
+  #nn-sky .nn-fr-b{ display:var(--fr-lt-d); opacity:.6; animation:nn-fr-b 1.7s ease-in-out infinite alternate; }
+  #nn-sky .nn-fr-b1{ left:var(--fr-b1-x); top:var(--fr-b1-y); width:var(--fr-b1-w); height:var(--fr-b1-h); background:var(--fr-b1); }
+  #nn-sky .nn-fr-b2{ left:var(--fr-b2-x); top:var(--fr-b2-y); width:var(--fr-b2-w); height:var(--fr-b2-h); background:var(--fr-b2); animation-duration:2.3s; animation-delay:-2.3s; }
+  @keyframes nn-fr-b{ from{ opacity:0.1; } to{ opacity:1; } }
+  #nn-sky .nn-fr-g{ display:var(--fr-gl-d); width:0.625%; aspect-ratio:1; background-image:var(--nn-al-fr-glint); opacity:0; animation:nn-fr-g 23s linear -9s infinite; }
+  #nn-sky .nn-fr-g1{ left:95.468%; top:33.445%; }
+  #nn-sky .nn-fr-g2{ left:90.287%; top:40.745%; animation-duration:37s; animation-delay:-20s; }
+  @keyframes nn-fr-g{ 0%, 88%{ opacity:0; transform:scale(0.5); } 92%{ opacity:1; transform:scale(1); } 94%{ opacity:0.9; transform:scale(1); } 100%{ opacity:0; transform:scale(0.7); } }
+  #nn-sky .nn-fr-bloom{ display:var(--fr-bl-d); left:69.414%; top:26.371%; width:27.187%; height:32.2%; background-image:var(--nn-al-fr-bloom); opacity:0.255; animation:nn-fr-bloom 7s ease-in-out infinite alternate; }
+  @keyframes nn-fr-bloom{ from{ opacity:0.255; } to{ opacity:0.463; } }
+  /* the living backdrop: road */
+  /* ---- The wet floor answering the light (2026-12-07, the user: "I want to make the floor react to the light,
+     because the floor is wet") ----
+     The floor's own reflections, lifted off the picture into layers of narrow upright strands (alive_road.py), breathe
+     each on its own period, nearly all the way out and back, with a hair of stretch from the top edge: neighboring
+     strands of one reflection brighten in turn, so the light on the wet road, the promenade and the sidewalk never
+     holds still. At twilight and night the first layer is the hotels' neon mirrored on the road: it keeps the hum's
+     own clock and keys (nn-rd-hum, written from the tubes'), so the tubes and their mirror image swell together.
+     In the morning the clouds' shadows glide to the right over the ground (two soft gradients on one element moved
+     inside a still box that ends at the floor's horizon: they fade out inside it, nothing is cut to a shape); at
+     twilight the low sun lays a warm sheen on the floor below it, breathing in step with its glow (nn-glow's clock).
+     Opacity and transform only: composited, nothing per move. No reflection lies on the car, the water, the curbs,
+     the trunks, the railing, the lanterns or the bollards. */
+  #nn-sky :is(.nn-rd1,.nn-rd2,.nn-rd3){ transform-origin:50% 0; opacity:.5; }
+  #nn-sky .nn-rd1{ inset:var(--rd-i1); background-image:var(--rd-1); animation:var(--rd-a1); }
+  #nn-sky .nn-rd2{ inset:var(--rd-i2); background-image:var(--rd-2); animation:var(--rd-a2); }
+  #nn-sky .nn-rd3{ inset:var(--rd-i3); background-image:var(--rd-3); animation:var(--rd-a3); }
+  @keyframes nn-rd-1{ from{ opacity:0.05; transform:scaleY(1); } to{ opacity:1; transform:scaleY(1.006); } }
+  @keyframes nn-rd-2{ from{ opacity:1; transform:scaleY(1.005); } to{ opacity:0.05; transform:scaleY(1); } }
+  @keyframes nn-rd-3{ from{ opacity:0.05; transform:scaleY(1.004); } to{ opacity:1; transform:scaleY(1); } }
+  @keyframes nn-rd-hum{ 0%{ opacity:0.08; } 38%{ opacity:0.65; } 46%{ opacity:0.43; } 56%{ opacity:0.788; } 100%{ opacity:1; } }
+  #nn-sky .nn-rdh{ display:var(--rd-sun-d); left:51.562%; top:71.964%; width:48.438%; height:28.036%; background-image:var(--nn-al-rd-sun); opacity:0.4;
+    animation:nn-rd-sun 7s ease-in-out infinite alternate; }
+  @keyframes nn-rd-sun{ from{ opacity:0.4; } to{ opacity:1; } }
+  #nn-sky .nn-rdw{ display:var(--rd-sh-d); left:0; top:60.4%; width:100%; height:39.6%; overflow:hidden; }
+  #nn-sky .nn-rds{ left:-95%; top:0; width:95%; height:100%;
+    background:radial-gradient(closest-side, rgb(46 38 104 / 0.15), rgb(46 38 104 / 0.093) 52%, rgb(46 38 104 / 0.033) 78%, rgb(46 38 104 / 0)) 0% -10% / 56% 130% no-repeat,
+      radial-gradient(closest-side, rgb(46 38 104 / 0.11), rgb(46 38 104 / 0.068) 52%, rgb(46 38 104 / 0.024) 78%, rgb(46 38 104 / 0)) 100% -20% / 50% 125% no-repeat;
+    animation:nn-rd-shade 320s linear -105.6s infinite; }
+  @keyframes nn-rd-shade{ from{ transform:translateX(0); } to{ transform:translateX(205.263%); } }
+  /* the living backdrop: water */
+  /* the water (alive_water.py): the swell comes toward you (three still pictures a third of a wave apart, each fading
+     on a sine: together the moving wave), its glints ride the crests (each picture carries its own dashes), a
+     fine glitter twinkles on its own clock, and the time of day has a layer of its own (the sun's path at twilight,
+     in step with the sun's glow; the city's columns at night; the daylight's field). Opacity only, but for the
+     path's breath and the columns' shiver (a small transform). */
+  #nn-sky :is(.nn-wt-f,.nn-wt-g){ left:var(--wt-x); top:var(--wt-y); width:var(--wt-w); height:var(--wt-h); background-size:100% 100%; }
+  #nn-sky .nn-wt-f{ animation:nn-wt-sw 2.8s cubic-bezier(0.37,0,0.63,1) infinite alternate; }
+  #nn-sky .nn-wt-f1{ background-image:var(--wt-f1); }
+  #nn-sky .nn-wt-f2{ background-image:var(--wt-f2); animation-delay:-1.87s; }
+  #nn-sky .nn-wt-f3{ background-image:var(--wt-f3); animation-delay:-3.73s; }
+  @keyframes nn-wt-sw{ from{ opacity:1; } to{ opacity:0; } }
+  #nn-sky .nn-wt-g{ background-image:var(--wt-g); animation:nn-wt-tw 2.0s ease-in-out infinite alternate; }
+  @keyframes nn-wt-tw{ from{ opacity:.12; } to{ opacity:1; } }
+  #nn-sky .nn-wt-o{ left:var(--wt-ox); top:var(--wt-oy); width:var(--wt-ow); height:var(--wt-oh); background-image:var(--wt-o); transform-origin:50% 0; animation:var(--wt-oa); }
+  @keyframes nn-wt-sun{ from{ opacity:.6; transform:scaleX(.95); } to{ opacity:1; transform:scaleX(1.04); } }
+  @keyframes nn-wt-shv{ from{ transform:translateX(-.1%); } to{ transform:translateX(.1%); } }
+  @keyframes nn-wt-flk{ from{ opacity:.45; } to{ opacity:1; } }
+  /* the morning's calm ring: the picture at rest round the trunks and the railing (the ripple pushed their edges
+     sideways past the overlay that covers them). It stands still. */
+  #nn-sky .nn-wt-c{ left:var(--wt-cx); top:var(--wt-cy); width:var(--wt-cw); height:var(--wt-ch); background-image:var(--wt-c); }
+  :root[data-skin="neon"]{
+    --nn-sky-m-c1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-m-c1.webp@@");
+    --nn-sky-m-c2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-m-c2.webp@@");
+    --nn-sky-m-c3:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-m-c3.webp@@");
+    --nn-sky-m-c4:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-m-c4.webp@@");
+    --nn-sky-m-c5:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-m-c5.webp@@");
+    --nn-sky-m-c6:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-m-c6.webp@@");
+    --nn-sky-m-fg:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-m-fg.webp@@");
+    --nn-sky-m-boat:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-m-boat.webp@@");
+    --nn-sky-m-heli:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-m-heli.webp@@");
+    --nn-sky-m-rotor:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-m-rotor.webp@@");
+    --nn-sky-m-wr1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-m-wr1.webp@@"); --nn-sky-m-wr2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-m-wr2.webp@@"); --nn-sky-m-wr3:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-m-wr3.webp@@"); --nn-sky-m-wr4:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-m-wr4.webp@@"); --nn-sky-m-wg:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-m-wg.webp@@");
+    --nn-sky-t-c1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-t-c1.webp@@");
+    --nn-sky-t-c2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-t-c2.webp@@");
+    --nn-sky-t-c3:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-t-c3.webp@@");
+    --nn-sky-t-c4:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-t-c4.webp@@");
+    --nn-sky-t-c5:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-t-c5.webp@@");
+    --nn-sky-t-c6:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-t-c6.webp@@");
+    --nn-sky-t-fg:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-t-fg.webp@@");
+    --nn-sky-t-boat:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-t-boat.webp@@");
+    --nn-sky-t-heli:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-t-heli.webp@@");
+    --nn-sky-t-rotor:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-t-rotor.webp@@");
+    --nn-sky-t-wr1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-t-wr1.webp@@"); --nn-sky-t-wr2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-t-wr2.webp@@"); --nn-sky-t-wr3:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-t-wr3.webp@@"); --nn-sky-t-wr4:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-t-wr4.webp@@"); --nn-sky-t-wg:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-t-wg.webp@@");
+    --nn-sky-n-c1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-n-c1.webp@@");
+    --nn-sky-n-c2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-n-c2.webp@@");
+    --nn-sky-n-c3:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-n-c3.webp@@");
+    --nn-sky-n-c4:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-n-c4.webp@@");
+    --nn-sky-n-c5:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-n-c5.webp@@");
+    --nn-sky-n-c6:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-n-c6.webp@@");
+    --nn-sky-n-fg:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-n-fg.webp@@");
+    --nn-sky-n-boat:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-n-boat.webp@@");
+    --nn-sky-n-heli:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-n-heli.webp@@");
+    --nn-sky-n-rotor:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-n-rotor.webp@@");
+    --nn-sky-n-wr1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-n-wr1.webp@@"); --nn-sky-n-wr2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-n-wr2.webp@@"); --nn-sky-n-wr3:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-n-wr3.webp@@"); --nn-sky-n-wr4:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-n-wr4.webp@@"); --nn-sky-n-wg:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-n-wg.webp@@");
+    --nn-sky-lane:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-lane.webp@@");
+    --nn-sky-sun:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-sun.webp@@");
+    --nn-sky-rays:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-rays.webp@@");
+    --nn-sky-far:none;
+    --nn-sky-beam:url("data:image/webp;base64,@@b64:data/grand-theft/nn-sky-beam.webp@@");
+    --nn-al-ar-n:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-ar-n.webp@@");
+    --nn-al-ar-t:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-ar-t.webp@@");
+    --nn-al-ca-b-m:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-ca-b-m.webp@@");
+    --nn-al-ca-b-n:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-ca-b-n.webp@@");
+    --nn-al-ca-b-t:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-ca-b-t.webp@@");
+    --nn-al-ca-g2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-ca-g2.webp@@");
+    --nn-al-ca-g3:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-ca-g3.webp@@");
+    --nn-al-ca-tl:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-ca-tl.webp@@");
+    --nn-al-pm-morning-a:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-morning-a.webp@@");
+    --nn-al-pm-morning-b:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-morning-b.webp@@");
+    --nn-al-pm-morning-c:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-morning-c.webp@@");
+    --nn-al-pm-morning-d:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-morning-d.webp@@");
+    --nn-al-pm-morning-p:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-morning-p.webp@@");
+    --nn-al-pm-morning-q:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-morning-q.webp@@");
+    --nn-al-pm-morning-r:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-morning-r.webp@@");
+    --nn-al-pm-morning-s:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-morning-s.webp@@");
+    --nn-al-pm-morning-tl:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-morning-tl.webp@@");
+    --nn-al-pm-morning-tr:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-morning-tr.webp@@");
+    --nn-al-pm-night-a:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-night-a.webp@@");
+    --nn-al-pm-night-b:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-night-b.webp@@");
+    --nn-al-pm-night-p:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-night-p.webp@@");
+    --nn-al-pm-night-tl:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-night-tl.webp@@");
+    --nn-al-pm-night-tr1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-night-tr1.webp@@");
+    --nn-al-pm-night-tr2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-night-tr2.webp@@");
+    --nn-al-pm-twilight-a:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-twilight-a.webp@@");
+    --nn-al-pm-twilight-b:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-twilight-b.webp@@");
+    --nn-al-pm-twilight-d:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-twilight-d.webp@@");
+    --nn-al-pm-twilight-p:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-twilight-p.webp@@");
+    --nn-al-pm-twilight-q:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-twilight-q.webp@@");
+    --nn-al-pm-twilight-tl:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-twilight-tl.webp@@");
+    --nn-al-pm-twilight-tr1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-twilight-tr1.webp@@");
+    --nn-al-pm-twilight-tr2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-pm-twilight-tr2.webp@@");
+    --nn-al-fr-bloom:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-fr-bloom.webp@@");
+    --nn-al-fr-cars-d1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-fr-cars-d1.webp@@");
+    --nn-al-fr-cars-d2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-fr-cars-d2.webp@@");
+    --nn-al-fr-cars-n1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-fr-cars-n1.webp@@");
+    --nn-al-fr-cars-n2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-fr-cars-n2.webp@@");
+    --nn-al-fr-cut:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-fr-cut.webp@@");
+    --nn-al-fr-glint:url("data:image/webp;base64,UklGRq4AAABXRUJQVlA4WAoAAAAQAAAADwAADwAAQUxQSFwAAAARBleRJClW7DEz832xAhR2jxQ/F8cKZiJCYdu2TfZO2jPgKSRwHKEYDpAie6YF3QUd6R1RolNWgK5I70BJhxUhVagNiH47fv/4W/pQJudw5pyXnA86/Yezf3oIAVZQOCAsAAAAsAEAnQEqEAAQAADAEiWkAUwLMYB2AAD+/trN24vRzBoMyRKLbSBlt47RAAA=");
+    --nn-al-fr-n-w1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-fr-n-w1.webp@@");
+    --nn-al-fr-n-w2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-fr-n-w2.webp@@");
+    --nn-al-fr-n-w3:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-fr-n-w3.webp@@");
+    --nn-al-fr-t-w1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-fr-t-w1.webp@@");
+    --nn-al-fr-t-w2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-fr-t-w2.webp@@");
+    --nn-al-fr-t-w3:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-fr-t-w3.webp@@");
+    --nn-al-rd-m1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-rd-m1.webp@@");
+    --nn-al-rd-m2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-rd-m2.webp@@");
+    --nn-al-rd-m3:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-rd-m3.webp@@");
+    --nn-al-rd-n1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-rd-n1.webp@@");
+    --nn-al-rd-n2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-rd-n2.webp@@");
+    --nn-al-rd-n3:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-rd-n3.webp@@");
+    --nn-al-rd-sun:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-rd-sun.webp@@");
+    --nn-al-rd-t1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-rd-t1.webp@@");
+    --nn-al-rd-t2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-rd-t2.webp@@");
+    --nn-al-rd-t3:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-rd-t3.webp@@");
+    --nn-al-wt-m-c:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-m-c.webp@@");
+    --nn-al-wt-m-f:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-m-f.webp@@");
+    --nn-al-wt-m-g1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-m-g1.webp@@");
+    --nn-al-wt-m-g2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-m-g2.webp@@");
+    --nn-al-wt-m-g3:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-m-g3.webp@@");
+    --nn-al-wt-m-o:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-m-o.webp@@");
+    --nn-al-wt-m-s1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-m-s1.webp@@");
+    --nn-al-wt-m-s2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-m-s2.webp@@");
+    --nn-al-wt-m-s3:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-m-s3.webp@@");
+    --nn-al-wt-n-f:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-n-f.webp@@");
+    --nn-al-wt-n-g1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-n-g1.webp@@");
+    --nn-al-wt-n-g2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-n-g2.webp@@");
+    --nn-al-wt-n-g3:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-n-g3.webp@@");
+    --nn-al-wt-n-o:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-n-o.webp@@");
+    --nn-al-wt-n-s1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-n-s1.webp@@");
+    --nn-al-wt-n-s2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-n-s2.webp@@");
+    --nn-al-wt-n-s3:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-n-s3.webp@@");
+    --nn-al-wt-t-f:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-t-f.webp@@");
+    --nn-al-wt-t-g1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-t-g1.webp@@");
+    --nn-al-wt-t-g2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-t-g2.webp@@");
+    --nn-al-wt-t-g3:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-t-g3.webp@@");
+    --nn-al-wt-t-o:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-t-o.webp@@");
+    --nn-al-wt-t-s1:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-t-s1.webp@@");
+    --nn-al-wt-t-s2:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-t-s2.webp@@");
+    --nn-al-wt-t-s3:url("data:image/webp;base64,@@b64:data/grand-theft/nn-al-wt-t-s3.webp@@");
+  }
+  :root[data-skin="neon"] #nn-sky{ --c1:var(--nn-sky-m-c1); --a1:2.5814; --c2:var(--nn-sky-m-c2); --a2:4.5210; --c3:var(--nn-sky-m-c3); --a3:3.4252; --c4:var(--nn-sky-m-c4); --a4:3.6162; --c5:var(--nn-sky-m-c5); --a5:7.5067; --c6:var(--nn-sky-m-c6); --a6:7.6190; --fg:var(--nn-sky-m-fg); --fg-h:34.5%; --boat:var(--nn-sky-m-boat); --boat-a:1.8519; --bx:50%; --by:58.2%; --bdx:56%; --bdy:3%; --wake:rgb(255 255 255 / .85); --boat-rf:rgb(20 70 110 / .34); --heli:var(--nn-sky-m-heli); --rotor:var(--nn-sky-m-rotor); --heli-a:2.1552; --wr1:var(--nn-sky-m-wr1); --wr2:var(--nn-sky-m-wr2); --wr3:var(--nn-sky-m-wr3); --wr4:var(--nn-sky-m-wr4); --wg:var(--nn-sky-m-wg); --wx:45.781%; --wy:56.211%; --ww:54.219%; --wh:25.538%; --lane-d:block; --sun-d:none; --beam-d:none; --ar-n:none; --ar-n-d:none; --ar-nh:0; --ar-nw:0; --ar-nx:0; --ar-ny:0; --ar-s-d:none; --ca-g1:var(--nn-al-ca-b-m); --ca-g1-o:0.55; --ca-g2-a:nn-ca-g2-m; --ca-g2-d:-5s; --ca-g2-o:0.08; --ca-g2-s:8s; --ca-g3-a:nn-ca-g3-m; --ca-g3-d:-2s; --ca-g3-o:0.06; --ca-g3-s:6s; --ca-tl-a:nn-ca-tl-m; --ca-tl-o:0.08; --pm-1-d:block; --pm-1-f:nn-pm-f2 1.15s ease-in-out -.2s infinite alternate; --pm-1-g:nn-pm-gh10 47s cubic-bezier(.42,0,.58,1) -23.45s infinite; --pm-1-h:13.671%; --pm-1-i:var(--nn-al-pm-morning-tl); --pm-1-o:44.393% -69.036%; --pm-1-s:nn-pm-s4 3.1s ease-in-out -.7s infinite alternate; --pm-1-w:8.359%; --pm-1-x:2.148%; --pm-1-y:-0.972%; --pm-2-d:block; --pm-2-f:nn-pm-f2 1.35s ease-in-out -.57s infinite alternate; --pm-2-g:nn-pm-gh8 47s cubic-bezier(.42,0,.58,1) -19.8s infinite; --pm-2-h:26.579%; --pm-2-i:var(--nn-al-pm-morning-tr); --pm-2-o:62.035% -35.509%; --pm-2-s:nn-pm-s3 3.7s ease-in-out -2s infinite alternate; --pm-2-w:19.961%; --pm-2-x:80.586%; --pm-2-y:-0.972%; --pm-3-d:block; --pm-3-f:nn-pm-f1 1.05s ease-in-out -.94s infinite alternate; --pm-3-g:nn-pm-gs23 47s cubic-bezier(.42,0,.58,1) -23.08s infinite; --pm-3-h:19.362%; --pm-3-i:var(--nn-al-pm-morning-a); --pm-3-o:42.857% 68.817%; --pm-3-s:nn-pm-s11 2.8s ease-in-out -3.3s infinite alternate; --pm-3-w:12.305%; --pm-3-x:9.492%; --pm-3-y:15.822%; --pm-4-d:block; --pm-4-f:nn-pm-f1 1.45s ease-in-out -1.31s infinite alternate; --pm-4-g:nn-pm-gs23 47s cubic-bezier(.42,0,.58,1) -20.54s infinite; --pm-4-h:27.481%; --pm-4-i:var(--nn-al-pm-morning-b); --pm-4-o:47.323% 63.384%; --pm-4-s:nn-pm-s11 4.2s ease-in-out -4.6s infinite alternate; --pm-4-w:18.242%; --pm-4-x:66.68%; --pm-4-y:17.141%; --pm-5-d:block; --pm-5-f:nn-pm-f1 1.25s ease-in-out -1.68s infinite alternate; --pm-5-g:nn-pm-gs20 47s cubic-bezier(.42,0,.58,1) -21.05s infinite; --pm-5-h:18.668%; --pm-5-i:var(--nn-al-pm-morning-c); --pm-5-o:51.737% 57.993%; --pm-5-s:nn-pm-s12 3.3s ease-in-out -5.9s infinite alternate; --pm-5-w:10.117%; --pm-5-x:57.969%; --pm-5-y:30.118%; --pm-6-d:block; --pm-6-f:nn-pm-f1 .95s ease-in-out -2.05s infinite alternate; --pm-6-g:nn-pm-gs17 47s cubic-bezier(.42,0,.58,1) -21.33s infinite; --pm-6-h:13.74%; --pm-6-i:var(--nn-al-pm-morning-d); --pm-6-o:52.451% 60.101%; --pm-6-s:nn-pm-s12 3.9s ease-in-out -7.2s infinite alternate; --pm-6-w:7.969%; --pm-6-x:52.188%; --pm-6-y:36.711%; --pw-1-a:nn-pm-w1 47s cubic-bezier(.42,0,.58,1) -23.6s infinite; --pw-1-d:block; --pw-1-h:15.545%; --pw-1-i:var(--nn-al-pm-morning-p); --pw-1-o:37.696% 54.911%; --pw-1-w:7.461%; --pw-1-x:-0.547%; --pw-1-y:26.509%; --pw-2-a:nn-pm-w2 47s cubic-bezier(.42,0,.58,1) -22.87s infinite; --pw-2-d:block; --pw-2-h:10.479%; --pw-2-i:var(--nn-al-pm-morning-q); --pw-2-o:44.785% 72.185%; --pw-2-w:6.367%; --pw-2-x:16.914%; --pw-2-y:35.461%; --pw-3-a:nn-pm-w3 47s cubic-bezier(.42,0,.58,1) -22.59s infinite; --pw-3-d:block; --pw-3-h:9.715%; --pw-3-i:var(--nn-al-pm-morning-r); --pw-3-o:47.973% 57.143%; --pw-3-w:5.781%; --pw-3-x:23.711%; --pw-3-y:38.446%; --pw-4-a:nn-pm-w4 47s cubic-bezier(.42,0,.58,1) -22.5s infinite; --pw-4-d:block; --pw-4-h:6.523%; --pw-4-i:var(--nn-al-pm-morning-s); --pw-4-o:42.574% 67.021%; --pw-4-w:3.945%; --pw-4-x:26.875%; --pw-4-y:43.65%; --fr-b1:none; --fr-b1-h:0%; --fr-b1-w:0%; --fr-b1-x:0%; --fr-b1-y:0%; --fr-b2:none; --fr-b2-h:0%; --fr-b2-w:0%; --fr-b2-x:0%; --fr-b2-y:0%; --fr-bl-d:none; --fr-gl-d:block; --fr-lt-d:none; --fr-tr-c:polygon(0% 44%, 18% 22%, 100% 0%, 100% 53%, 0% 53%); --fr-tr-h:1.249%; --fr-tr-o:1; --fr-tr-r:-5.913deg; --fr-tr-w:24.933%; --fr-tr-x:75.8%; --fr-tr-y:51.318%; --fr-ts1-i:var(--nn-al-fr-cars-d1); --fr-ts1-l:-61.415%; --fr-ts1-w:245.662%; --fr-ts2-i:var(--nn-al-fr-cars-d2); --fr-ts2-w:293.29%; --fr-w1:none; --fr-w1-h:0%; --fr-w1-w:0%; --fr-w1-x:0%; --fr-w1-y:0%; --fr-w2:none; --fr-w2-h:0%; --fr-w2-w:0%; --fr-w2-x:0%; --fr-w2-y:0%; --fr-w3:none; --fr-w3-h:0%; --fr-w3-w:0%; --fr-w3-x:0%; --fr-w3-y:0%; --rd-1:var(--nn-al-rd-m1); --rd-2:var(--nn-al-rd-m2); --rd-3:var(--nn-al-rd-m3); --rd-a1:nn-rd-1 1.9s ease-in-out -1.045s infinite alternate; --rd-a2:nn-rd-2 2.6s ease-in-out -0.52s infinite alternate; --rd-a3:nn-rd-3 3.3s ease-in-out -1.98s infinite alternate; --rd-i1:61.138% 1.016% 0% 12.969%; --rd-i2:61.138% 1.328% 0% 13.047%; --rd-i3:61.832% 1.797% 0% 12.969%; --rd-sh-d:block; --rd-sun-d:none; --wt-c:var(--nn-al-wt-m-c); --wt-ch:13.74%; --wt-cw:52.734%; --wt-cx:46.016%; --wt-cy:56.28%; --wt-f1:var(--nn-al-wt-m-g1), var(--nn-al-wt-m-s1); --wt-f2:var(--nn-al-wt-m-g2), var(--nn-al-wt-m-s2); --wt-f3:var(--nn-al-wt-m-g3), var(--nn-al-wt-m-s3); --wt-g:var(--nn-al-wt-m-f); --wt-h:24.566%; --wt-o:var(--nn-al-wt-m-o); --wt-oa:nn-wt-tw 3.7s ease-in-out -1.2s infinite alternate; --wt-oh:23.525%; --wt-ow:50.313%; --wt-ox:49.688%; --wt-oy:57.044%; --wt-w:54.023%; --wt-x:45.977%; --wt-y:57.044%; }
+  :root[data-skin="neon"][data-nn-time="twilight"] #nn-sky{ --c1:var(--nn-sky-t-c1); --a1:2.5814; --c2:var(--nn-sky-t-c2); --a2:4.5210; --c3:var(--nn-sky-t-c3); --a3:3.4252; --c4:var(--nn-sky-t-c4); --a4:3.6162; --c5:var(--nn-sky-t-c5); --a5:5.4660; --c6:var(--nn-sky-t-c6); --a6:7.6190; --fg:var(--nn-sky-t-fg); --fg-h:34.5%; --boat:var(--nn-sky-t-boat); --boat-a:1.8519; --bx:52%; --by:60.6%; --bdx:54%; --bdy:2.6%; --wake:rgb(255 232 240 / .75); --boat-rf:rgb(40 30 90 / .36); --heli:var(--nn-sky-t-heli); --rotor:var(--nn-sky-t-rotor); --heli-a:2.1552; --wr1:var(--nn-sky-t-wr1); --wr2:var(--nn-sky-t-wr2); --wr3:var(--nn-sky-t-wr3); --wr4:var(--nn-sky-t-wr4); --wg:var(--nn-sky-t-wg); --wx:39.805%; --wy:58.432%; --ww:60.195%; --wh:24.913%; --lane-d:none; --sun-d:block; --beam-d:block; --ar-n:var(--nn-al-ar-t); --ar-n-d:block; --ar-nh:46.079%; --ar-nw:22.305%; --ar-nx:0%; --ar-ny:9.022%; --ar-s-d:none; --ca-g1:var(--nn-al-ca-b-t); --ca-g1-o:0.46; --ca-g2-a:nn-ca-g2-t; --ca-g2-d:-5s; --ca-g2-o:0.08; --ca-g2-s:8s; --ca-g3-a:nn-ca-g3-t; --ca-g3-d:0s; --ca-g3-o:0.1; --ca-g3-s:7s; --ca-tl-a:nn-ca-tl-t; --ca-tl-o:0.15; --pm-1-d:block; --pm-1-f:nn-pm-f2 1.15s ease-in-out -.2s infinite alternate; --pm-1-g:nn-pm-gh10 47s cubic-bezier(.42,0,.58,1) -23.45s infinite; --pm-1-h:11.867%; --pm-1-i:var(--nn-al-pm-twilight-tl); --pm-1-o:47.321% -79.532%; --pm-1-s:nn-pm-s4 3.1s ease-in-out -.7s infinite alternate; --pm-1-w:8.75%; --pm-1-x:1.719%; --pm-1-y:-0.972%; --pm-2-d:block; --pm-2-f:nn-pm-f2 1.35s ease-in-out -.57s infinite alternate; --pm-2-g:nn-pm-gh10 47s cubic-bezier(.42,0,.58,1) -19.94s infinite; --pm-2-h:13.74%; --pm-2-i:var(--nn-al-pm-twilight-tr1); --pm-2-o:57.295% -63.636%; --pm-2-s:nn-pm-s4 3.7s ease-in-out -2s infinite alternate; --pm-2-w:10.977%; --pm-2-x:83.164%; --pm-2-y:-0.972%; --pm-3-d:block; --pm-3-f:nn-pm-f2 1.05s ease-in-out -.94s infinite alternate; --pm-3-g:nn-pm-gh10 47s cubic-bezier(.42,0,.58,1) -19.52s infinite; --pm-3-h:17.21%; --pm-3-i:var(--nn-al-pm-twilight-tr2); --pm-3-o:78.676% -46.774%; --pm-3-s:nn-pm-s4 2.8s ease-in-out -3.3s infinite alternate; --pm-3-w:5.312%; --pm-3-x:95.234%; --pm-3-y:-0.972%; --pm-4-d:block; --pm-4-f:nn-pm-f1 1.45s ease-in-out -1.31s infinite alternate; --pm-4-g:nn-pm-gs23 47s cubic-bezier(.42,0,.58,1) -22.99s infinite; --pm-4-h:23.109%; --pm-4-i:var(--nn-al-pm-twilight-a); --pm-4-o:49.5% 55.856%; --pm-4-s:nn-pm-s11 4.2s ease-in-out -4.6s infinite alternate; --pm-4-w:15.625%; --pm-4-x:9.062%; --pm-4-y:14.504%; --pm-5-d:block; --pm-5-f:nn-pm-f1 1.25s ease-in-out -1.68s infinite alternate; --pm-5-g:nn-pm-gs20 47s cubic-bezier(.42,0,.58,1) -22.47s infinite; --pm-5-h:13.879%; --pm-5-i:var(--nn-al-pm-twilight-b); --pm-5-o:43.644% 49%; --pm-5-s:nn-pm-s12 3.3s ease-in-out -5.9s infinite alternate; --pm-5-w:9.219%; --pm-5-x:25.352%; --pm-5-y:31.02%; --pm-6-d:block; --pm-6-f:nn-pm-f1 .95s ease-in-out -2.05s infinite alternate; --pm-6-g:nn-pm-gs17 47s cubic-bezier(.42,0,.58,1) -22.3s infinite; --pm-6-h:8.883%; --pm-6-i:var(--nn-al-pm-twilight-d); --pm-6-o:44.516% 49.219%; --pm-6-s:nn-pm-s12 3.9s ease-in-out -7.2s infinite alternate; --pm-6-w:6.055%; --pm-6-x:30.625%; --pm-6-y:43.511%; --pw-1-a:nn-pm-w1 47s cubic-bezier(.42,0,.58,1) -23.6s infinite; --pw-1-d:block; --pw-1-h:15.406%; --pw-1-i:var(--nn-al-pm-twilight-p); --pw-1-o:36.923% 55.405%; --pw-1-w:7.617%; --pw-1-x:-0.547%; --pw-1-y:26.509%; --pw-2-a:nn-pm-w2 47s cubic-bezier(.42,0,.58,1) -22.68s infinite; --pw-2-d:block; --pw-2-h:10.479%; --pw-2-i:var(--nn-al-pm-twilight-q); --pw-2-o:49.673% 61.589%; --pw-2-w:5.977%; --pw-2-x:21.328%; --pw-2-y:39.625%; --pw-3-a:none; --pw-3-d:none; --pw-3-h:0; --pw-3-i:none; --pw-3-o:0 0; --pw-3-w:0; --pw-3-x:0; --pw-3-y:0; --pw-4-a:none; --pw-4-d:none; --pw-4-h:0; --pw-4-i:none; --pw-4-o:0 0; --pw-4-w:0; --pw-4-x:0; --pw-4-y:0; --fr-b1:radial-gradient(closest-side, rgb(255 88 70 / .98), rgb(255 58 52 / .62) 30%, rgb(255 40 64 / 0)) 100% 0% / 7.453% 7.432% no-repeat, radial-gradient(closest-side, rgb(255 88 70 / .98), rgb(255 58 52 / .62) 30%, rgb(255 40 64 / 0)) 49.707% 56.715% / 7.453% 7.432% no-repeat, radial-gradient(closest-side, rgb(255 88 70 / .98), rgb(255 58 52 / .62) 30%, rgb(255 40 64 / 0)) 0% 100% / 7.453% 7.432% no-repeat; --fr-b1-h:10.271%; --fr-b1-w:5.766%; --fr-b1-x:91.27%; --fr-b1-y:29.653%; --fr-b2:radial-gradient(closest-side, rgb(255 88 70 / .98), rgb(255 58 52 / .62) 30%, rgb(255 40 64 / 0)) 100% 0% / 12.857% 24.523% no-repeat, radial-gradient(closest-side, rgb(255 88 70 / .98), rgb(255 58 52 / .62) 30%, rgb(255 40 64 / 0)) 0% 100% / 12.857% 24.523% no-repeat; --fr-b2-h:2.547%; --fr-b2-w:2.734%; --fr-b2-x:58.949%; --fr-b2-y:45.808%; --fr-bl-d:block; --fr-gl-d:none; --fr-lt-d:block; --fr-tr-c:polygon(0% 50%, 18% 24%, 100% 0%, 100% 100%, 18% 76%); --fr-tr-h:0.763%; --fr-tr-o:0.95; --fr-tr-r:-3.973deg; --fr-tr-w:35.886%; --fr-tr-x:64.8%; --fr-tr-y:57.877%; --fr-ts1-i:var(--nn-al-fr-cars-n1); --fr-ts1-l:-42.67%; --fr-ts1-w:170.678%; --fr-ts2-i:var(--nn-al-fr-cars-n2); --fr-ts2-w:203.769%; --fr-w1:var(--nn-al-fr-t-w1); --fr-w1-h:16.031%; --fr-w1-w:54.297%; --fr-w1-x:44.102%; --fr-w1-y:40.597%; --fr-w2:var(--nn-al-fr-t-w2); --fr-w2-h:13.879%; --fr-w2-w:45.82%; --fr-w2-x:47.93%; --fr-w2-y:43.026%; --fr-w3:var(--nn-al-fr-t-w3); --fr-w3-h:14.643%; --fr-w3-w:52.109%; --fr-w3-x:45.195%; --fr-w3-y:43.234%; --rd-1:var(--nn-al-rd-t1); --rd-2:var(--nn-al-rd-t2); --rd-3:var(--nn-al-rd-t3); --rd-a1:nn-rd-hum 5.3s ease-in-out infinite alternate; --rd-a2:nn-rd-2 2.1s ease-in-out -0.42s infinite alternate; --rd-a3:nn-rd-3 2.9s ease-in-out -1.74s infinite alternate; --rd-i1:71.825% 78.516% 0% 13.984%; --rd-i2:63.775% 0.703% 0% 12.969%; --rd-i3:63.775% 0.547% 0% 12.969%; --rd-sh-d:none; --rd-sun-d:block; --wt-c:none; --wt-ch:0%; --wt-cw:0%; --wt-cx:0%; --wt-cy:0%; --wt-f1:var(--nn-al-wt-t-g1), var(--nn-al-wt-t-s1); --wt-f2:var(--nn-al-wt-t-g2), var(--nn-al-wt-t-s2); --wt-f3:var(--nn-al-wt-t-g3), var(--nn-al-wt-t-s3); --wt-g:var(--nn-al-wt-t-f); --wt-h:23.456%; --wt-o:var(--nn-al-wt-t-o); --wt-oa:nn-wt-sun 7s ease-in-out infinite alternate; --wt-oh:19.292%; --wt-ow:11.836%; --wt-ox:78.555%; --wt-oy:60.305%; --wt-w:60%; --wt-x:40%; --wt-y:59.334%; }
+  :root[data-skin="neon"][data-nn-time="night"] #nn-sky{ --c1:var(--nn-sky-n-c1); --a1:2.5814; --c2:var(--nn-sky-n-c2); --a2:4.5210; --c3:var(--nn-sky-n-c3); --a3:3.4252; --c4:var(--nn-sky-n-c4); --a4:3.6162; --c5:var(--nn-sky-n-c5); --a5:7.5067; --c6:var(--nn-sky-n-c6); --a6:7.6190; --fg:var(--nn-sky-n-fg); --fg-h:34.5%; --boat:var(--nn-sky-n-boat); --boat-a:1.8519; --bx:52%; --by:61.4%; --bdx:54%; --bdy:2.6%; --wake:rgb(214 196 255 / .5); --boat-rf:rgb(8 4 30 / .5); --heli:var(--nn-sky-n-heli); --rotor:var(--nn-sky-n-rotor); --heli-a:2.1552; --wr1:var(--nn-sky-n-wr1); --wr2:var(--nn-sky-n-wr2); --wr3:var(--nn-sky-n-wr3); --wr4:var(--nn-sky-n-wr4); --wg:var(--nn-sky-n-wg); --wx:43.789%; --wy:59.403%; --ww:56.211%; --wh:26.926%; --lane-d:none; --sun-d:none; --beam-d:block; --ar-n:var(--nn-al-ar-n); --ar-n-d:block; --ar-nh:49.341%; --ar-nw:35.742%; --ar-nx:0.039%; --ar-ny:8.952%; --ar-s-d:block; --ca-g1:var(--nn-al-ca-b-n); --ca-g1-o:0.34; --ca-g2-a:nn-ca-g2-n; --ca-g2-d:0s; --ca-g2-o:0.06; --ca-g2-s:5.3s; --ca-g3-a:nn-ca-g3-n; --ca-g3-d:-2s; --ca-g3-o:0.04; --ca-g3-s:6s; --ca-tl-a:nn-ca-tl-n; --ca-tl-o:0.2; --pm-1-d:block; --pm-1-f:nn-pm-f2 1.15s ease-in-out -.2s infinite alternate; --pm-1-g:nn-pm-gh10 47s cubic-bezier(.42,0,.58,1) -23.37s infinite; --pm-1-h:13.255%; --pm-1-i:var(--nn-al-pm-night-tl); --pm-1-o:40.115% -71.204%; --pm-1-s:nn-pm-s4 3.1s ease-in-out -.7s infinite alternate; --pm-1-w:13.633%; --pm-1-x:2.344%; --pm-1-y:-0.972%; --pm-2-d:block; --pm-2-f:nn-pm-f2 1.35s ease-in-out -.57s infinite alternate; --pm-2-g:nn-pm-gh10 47s cubic-bezier(.42,0,.58,1) -19.99s infinite; --pm-2-h:17.141%; --pm-2-i:var(--nn-al-pm-night-tr1); --pm-2-o:49.329% -55.061%; --pm-2-s:nn-pm-s4 3.7s ease-in-out -2s infinite alternate; --pm-2-w:11.641%; --pm-2-x:82.539%; --pm-2-y:-0.972%; --pm-3-d:block; --pm-3-f:nn-pm-f2 1.05s ease-in-out -.94s infinite alternate; --pm-3-g:nn-pm-gh10 47s cubic-bezier(.42,0,.58,1) -19.6s infinite; --pm-3-h:20.472%; --pm-3-i:var(--nn-al-pm-night-tr2); --pm-3-o:58.659% -42.712%; --pm-3-s:nn-pm-s4 2.8s ease-in-out -3.3s infinite alternate; --pm-3-w:6.992%; --pm-3-x:93.555%; --pm-3-y:-0.972%; --pm-4-d:block; --pm-4-f:nn-pm-f1 1.45s ease-in-out -1.31s infinite alternate; --pm-4-g:nn-pm-gs23 47s cubic-bezier(.42,0,.58,1) -22.93s infinite; --pm-4-h:24.844%; --pm-4-i:var(--nn-al-pm-night-a); --pm-4-o:49.184% 63.966%; --pm-4-s:nn-pm-s11 4.2s ease-in-out -4.6s infinite alternate; --pm-4-w:16.758%; --pm-4-x:10.039%; --pm-4-y:16.308%; --pm-5-d:block; --pm-5-f:nn-pm-f1 1.25s ease-in-out -1.68s infinite alternate; --pm-5-g:nn-pm-gs20 47s cubic-bezier(.42,0,.58,1) -22.47s infinite; --pm-5-h:14.504%; --pm-5-i:var(--nn-al-pm-night-b); --pm-5-o:45.607% 62.679%; --pm-5-s:nn-pm-s12 3.3s ease-in-out -5.9s infinite alternate; --pm-5-w:9.336%; --pm-5-x:25.039%; --pm-5-y:35.461%; --pm-6-d:none; --pm-6-f:none; --pm-6-g:none; --pm-6-h:0; --pm-6-i:none; --pm-6-o:0 0; --pm-6-s:none; --pm-6-w:0; --pm-6-x:0; --pm-6-y:0; --pw-1-a:nn-pm-w1 47s cubic-bezier(.42,0,.58,1) -23.6s infinite; --pw-1-d:block; --pw-1-h:15.545%; --pw-1-i:var(--nn-al-pm-night-p); --pw-1-o:36.923% 54.911%; --pw-1-w:7.617%; --pw-1-x:-0.547%; --pw-1-y:26.509%; --pw-2-a:none; --pw-2-d:none; --pw-2-h:0; --pw-2-i:none; --pw-2-o:0 0; --pw-2-w:0; --pw-2-x:0; --pw-2-y:0; --pw-3-a:none; --pw-3-d:none; --pw-3-h:0; --pw-3-i:none; --pw-3-o:0 0; --pw-3-w:0; --pw-3-x:0; --pw-3-y:0; --pw-4-a:none; --pw-4-d:none; --pw-4-h:0; --pw-4-i:none; --pw-4-o:0 0; --pw-4-w:0; --pw-4-x:0; --pw-4-y:0; --fr-b1:radial-gradient(closest-side, rgb(255 88 70 / .98), rgb(255 58 52 / .62) 30%, rgb(255 40 64 / 0)) 100% 0% / 7.417% 5.936% no-repeat, radial-gradient(closest-side, rgb(255 88 70 / .98), rgb(255 58 52 / .62) 30%, rgb(255 40 64 / 0)) 41.661% 46.758% / 7.417% 5.936% no-repeat, radial-gradient(closest-side, rgb(255 88 70 / .98), rgb(255 58 52 / .62) 30%, rgb(255 40 64 / 0)) 0% 100% / 7.417% 5.936% no-repeat; --fr-b1-h:12.859%; --fr-b1-w:5.793%; --fr-b1-x:91.281%; --fr-b1-y:36.815%; --fr-b2:radial-gradient(closest-side, rgb(255 88 70 / .98), rgb(255 58 52 / .62) 30%, rgb(255 40 64 / 0)) 0 0 / 100% 100% no-repeat; --fr-b2-h:0.625%; --fr-b2-w:0.352%; --fr-b2-x:66.984%; --fr-b2-y:50%; --fr-bl-d:none; --fr-gl-d:none; --fr-lt-d:block; --fr-tr-c:polygon(0% 50%, 18% 24%, 100% 0%, 100% 100%, 18% 76%); --fr-tr-h:0.763%; --fr-tr-o:1; --fr-tr-r:-3.763deg; --fr-tr-w:35.877%; --fr-tr-x:64.8%; --fr-tr-y:58.316%; --fr-ts1-i:var(--nn-al-fr-cars-n1); --fr-ts1-l:-42.68%; --fr-ts1-w:170.721%; --fr-ts2-i:var(--nn-al-fr-cars-n2); --fr-ts2-w:203.819%; --fr-w1:var(--nn-al-fr-n-w1); --fr-w1-h:9.091%; --fr-w1-w:52.383%; --fr-w1-x:47.461%; --fr-w1-y:46.842%; --fr-w2:var(--nn-al-fr-n-w2); --fr-w2-h:13.116%; --fr-w2-w:52.031%; --fr-w2-x:47.539%; --fr-w2-y:43.928%; --fr-w3:var(--nn-al-fr-n-w3); --fr-w3-h:16.308%; --fr-w3-w:47.852%; --fr-w3-x:49.844%; --fr-w3-y:41.707%; --rd-1:var(--nn-al-rd-n1); --rd-2:var(--nn-al-rd-n2); --rd-3:var(--nn-al-rd-n3); --rd-a1:nn-rd-hum 5.3s ease-in-out infinite alternate; --rd-a2:nn-rd-2 1.9s ease-in-out -0.38s infinite alternate; --rd-a3:nn-rd-3 2.7s ease-in-out -1.62s infinite alternate; --rd-i1:65.441% 63.203% 0% 13.75%; --rd-i2:63.359% 0.938% 0% 13.125%; --rd-i3:63.359% 1.25% 0% 13.438%; --rd-sh-d:none; --rd-sun-d:none; --wt-c:none; --wt-ch:0%; --wt-cw:0%; --wt-cx:0%; --wt-cy:0%; --wt-f1:var(--nn-al-wt-n-g1), var(--nn-al-wt-n-s1); --wt-f2:var(--nn-al-wt-n-g2), var(--nn-al-wt-n-s2); --wt-f3:var(--nn-al-wt-n-g3), var(--nn-al-wt-n-s3); --wt-g:var(--nn-al-wt-n-f); --wt-h:25.33%; --wt-o:var(--nn-al-wt-n-o); --wt-oa:nn-wt-shv 1.9s ease-in-out infinite alternate, nn-wt-flk 3.1s ease-in-out -1s infinite alternate; --wt-oh:23.04%; --wt-ow:42.852%; --wt-ox:56.758%; --wt-oy:60.444%; --wt-w:56.016%; --wt-x:43.984%; --wt-y:60.444%; }
+  @media (prefers-color-scheme: dark){ :root[data-skin="neon"]:not([data-theme="light"]) #nn-sky{ --c1:var(--nn-sky-n-c1); --a1:2.5814; --c2:var(--nn-sky-n-c2); --a2:4.5210; --c3:var(--nn-sky-n-c3); --a3:3.4252; --c4:var(--nn-sky-n-c4); --a4:3.6162; --c5:var(--nn-sky-n-c5); --a5:7.5067; --c6:var(--nn-sky-n-c6); --a6:7.6190; --fg:var(--nn-sky-n-fg); --fg-h:34.5%; --boat:var(--nn-sky-n-boat); --boat-a:1.8519; --bx:52%; --by:61.4%; --bdx:54%; --bdy:2.6%; --wake:rgb(214 196 255 / .5); --boat-rf:rgb(8 4 30 / .5); --heli:var(--nn-sky-n-heli); --rotor:var(--nn-sky-n-rotor); --heli-a:2.1552; --wr1:var(--nn-sky-n-wr1); --wr2:var(--nn-sky-n-wr2); --wr3:var(--nn-sky-n-wr3); --wr4:var(--nn-sky-n-wr4); --wg:var(--nn-sky-n-wg); --wx:43.789%; --wy:59.403%; --ww:56.211%; --wh:26.926%; --lane-d:none; --sun-d:none; --beam-d:block; --ar-n:var(--nn-al-ar-n); --ar-n-d:block; --ar-nh:49.341%; --ar-nw:35.742%; --ar-nx:0.039%; --ar-ny:8.952%; --ar-s-d:block; --ca-g1:var(--nn-al-ca-b-n); --ca-g1-o:0.34; --ca-g2-a:nn-ca-g2-n; --ca-g2-d:0s; --ca-g2-o:0.06; --ca-g2-s:5.3s; --ca-g3-a:nn-ca-g3-n; --ca-g3-d:-2s; --ca-g3-o:0.04; --ca-g3-s:6s; --ca-tl-a:nn-ca-tl-n; --ca-tl-o:0.2; --pm-1-d:block; --pm-1-f:nn-pm-f2 1.15s ease-in-out -.2s infinite alternate; --pm-1-g:nn-pm-gh10 47s cubic-bezier(.42,0,.58,1) -23.37s infinite; --pm-1-h:13.255%; --pm-1-i:var(--nn-al-pm-night-tl); --pm-1-o:40.115% -71.204%; --pm-1-s:nn-pm-s4 3.1s ease-in-out -.7s infinite alternate; --pm-1-w:13.633%; --pm-1-x:2.344%; --pm-1-y:-0.972%; --pm-2-d:block; --pm-2-f:nn-pm-f2 1.35s ease-in-out -.57s infinite alternate; --pm-2-g:nn-pm-gh10 47s cubic-bezier(.42,0,.58,1) -19.99s infinite; --pm-2-h:17.141%; --pm-2-i:var(--nn-al-pm-night-tr1); --pm-2-o:49.329% -55.061%; --pm-2-s:nn-pm-s4 3.7s ease-in-out -2s infinite alternate; --pm-2-w:11.641%; --pm-2-x:82.539%; --pm-2-y:-0.972%; --pm-3-d:block; --pm-3-f:nn-pm-f2 1.05s ease-in-out -.94s infinite alternate; --pm-3-g:nn-pm-gh10 47s cubic-bezier(.42,0,.58,1) -19.6s infinite; --pm-3-h:20.472%; --pm-3-i:var(--nn-al-pm-night-tr2); --pm-3-o:58.659% -42.712%; --pm-3-s:nn-pm-s4 2.8s ease-in-out -3.3s infinite alternate; --pm-3-w:6.992%; --pm-3-x:93.555%; --pm-3-y:-0.972%; --pm-4-d:block; --pm-4-f:nn-pm-f1 1.45s ease-in-out -1.31s infinite alternate; --pm-4-g:nn-pm-gs23 47s cubic-bezier(.42,0,.58,1) -22.93s infinite; --pm-4-h:24.844%; --pm-4-i:var(--nn-al-pm-night-a); --pm-4-o:49.184% 63.966%; --pm-4-s:nn-pm-s11 4.2s ease-in-out -4.6s infinite alternate; --pm-4-w:16.758%; --pm-4-x:10.039%; --pm-4-y:16.308%; --pm-5-d:block; --pm-5-f:nn-pm-f1 1.25s ease-in-out -1.68s infinite alternate; --pm-5-g:nn-pm-gs20 47s cubic-bezier(.42,0,.58,1) -22.47s infinite; --pm-5-h:14.504%; --pm-5-i:var(--nn-al-pm-night-b); --pm-5-o:45.607% 62.679%; --pm-5-s:nn-pm-s12 3.3s ease-in-out -5.9s infinite alternate; --pm-5-w:9.336%; --pm-5-x:25.039%; --pm-5-y:35.461%; --pm-6-d:none; --pm-6-f:none; --pm-6-g:none; --pm-6-h:0; --pm-6-i:none; --pm-6-o:0 0; --pm-6-s:none; --pm-6-w:0; --pm-6-x:0; --pm-6-y:0; --pw-1-a:nn-pm-w1 47s cubic-bezier(.42,0,.58,1) -23.6s infinite; --pw-1-d:block; --pw-1-h:15.545%; --pw-1-i:var(--nn-al-pm-night-p); --pw-1-o:36.923% 54.911%; --pw-1-w:7.617%; --pw-1-x:-0.547%; --pw-1-y:26.509%; --pw-2-a:none; --pw-2-d:none; --pw-2-h:0; --pw-2-i:none; --pw-2-o:0 0; --pw-2-w:0; --pw-2-x:0; --pw-2-y:0; --pw-3-a:none; --pw-3-d:none; --pw-3-h:0; --pw-3-i:none; --pw-3-o:0 0; --pw-3-w:0; --pw-3-x:0; --pw-3-y:0; --pw-4-a:none; --pw-4-d:none; --pw-4-h:0; --pw-4-i:none; --pw-4-o:0 0; --pw-4-w:0; --pw-4-x:0; --pw-4-y:0; --fr-b1:radial-gradient(closest-side, rgb(255 88 70 / .98), rgb(255 58 52 / .62) 30%, rgb(255 40 64 / 0)) 100% 0% / 7.417% 5.936% no-repeat, radial-gradient(closest-side, rgb(255 88 70 / .98), rgb(255 58 52 / .62) 30%, rgb(255 40 64 / 0)) 41.661% 46.758% / 7.417% 5.936% no-repeat, radial-gradient(closest-side, rgb(255 88 70 / .98), rgb(255 58 52 / .62) 30%, rgb(255 40 64 / 0)) 0% 100% / 7.417% 5.936% no-repeat; --fr-b1-h:12.859%; --fr-b1-w:5.793%; --fr-b1-x:91.281%; --fr-b1-y:36.815%; --fr-b2:radial-gradient(closest-side, rgb(255 88 70 / .98), rgb(255 58 52 / .62) 30%, rgb(255 40 64 / 0)) 0 0 / 100% 100% no-repeat; --fr-b2-h:0.625%; --fr-b2-w:0.352%; --fr-b2-x:66.984%; --fr-b2-y:50%; --fr-bl-d:none; --fr-gl-d:none; --fr-lt-d:block; --fr-tr-c:polygon(0% 50%, 18% 24%, 100% 0%, 100% 100%, 18% 76%); --fr-tr-h:0.763%; --fr-tr-o:1; --fr-tr-r:-3.763deg; --fr-tr-w:35.877%; --fr-tr-x:64.8%; --fr-tr-y:58.316%; --fr-ts1-i:var(--nn-al-fr-cars-n1); --fr-ts1-l:-42.68%; --fr-ts1-w:170.721%; --fr-ts2-i:var(--nn-al-fr-cars-n2); --fr-ts2-w:203.819%; --fr-w1:var(--nn-al-fr-n-w1); --fr-w1-h:9.091%; --fr-w1-w:52.383%; --fr-w1-x:47.461%; --fr-w1-y:46.842%; --fr-w2:var(--nn-al-fr-n-w2); --fr-w2-h:13.116%; --fr-w2-w:52.031%; --fr-w2-x:47.539%; --fr-w2-y:43.928%; --fr-w3:var(--nn-al-fr-n-w3); --fr-w3-h:16.308%; --fr-w3-w:47.852%; --fr-w3-x:49.844%; --fr-w3-y:41.707%; --rd-1:var(--nn-al-rd-n1); --rd-2:var(--nn-al-rd-n2); --rd-3:var(--nn-al-rd-n3); --rd-a1:nn-rd-hum 5.3s ease-in-out infinite alternate; --rd-a2:nn-rd-2 1.9s ease-in-out -0.38s infinite alternate; --rd-a3:nn-rd-3 2.7s ease-in-out -1.62s infinite alternate; --rd-i1:65.441% 63.203% 0% 13.75%; --rd-i2:63.359% 0.938% 0% 13.125%; --rd-i3:63.359% 1.25% 0% 13.438%; --rd-sh-d:none; --rd-sun-d:none; --wt-c:none; --wt-ch:0%; --wt-cw:0%; --wt-cx:0%; --wt-cy:0%; --wt-f1:var(--nn-al-wt-n-g1), var(--nn-al-wt-n-s1); --wt-f2:var(--nn-al-wt-n-g2), var(--nn-al-wt-n-s2); --wt-f3:var(--nn-al-wt-n-g3), var(--nn-al-wt-n-s3); --wt-g:var(--nn-al-wt-n-f); --wt-h:25.33%; --wt-o:var(--nn-al-wt-n-o); --wt-oa:nn-wt-shv 1.9s ease-in-out infinite alternate, nn-wt-flk 3.1s ease-in-out -1s infinite alternate; --wt-oh:23.04%; --wt-ow:42.852%; --wt-ox:56.758%; --wt-oy:60.444%; --wt-w:56.016%; --wt-x:43.984%; --wt-y:60.444%; } }
+  :root[data-skin="neon"][data-theme="dark"] #nn-sky{ --c1:var(--nn-sky-n-c1); --a1:2.5814; --c2:var(--nn-sky-n-c2); --a2:4.5210; --c3:var(--nn-sky-n-c3); --a3:3.4252; --c4:var(--nn-sky-n-c4); --a4:3.6162; --c5:var(--nn-sky-n-c5); --a5:7.5067; --c6:var(--nn-sky-n-c6); --a6:7.6190; --fg:var(--nn-sky-n-fg); --fg-h:34.5%; --boat:var(--nn-sky-n-boat); --boat-a:1.8519; --bx:52%; --by:61.4%; --bdx:54%; --bdy:2.6%; --wake:rgb(214 196 255 / .5); --boat-rf:rgb(8 4 30 / .5); --heli:var(--nn-sky-n-heli); --rotor:var(--nn-sky-n-rotor); --heli-a:2.1552; --wr1:var(--nn-sky-n-wr1); --wr2:var(--nn-sky-n-wr2); --wr3:var(--nn-sky-n-wr3); --wr4:var(--nn-sky-n-wr4); --wg:var(--nn-sky-n-wg); --wx:43.789%; --wy:59.403%; --ww:56.211%; --wh:26.926%; --lane-d:none; --sun-d:none; --beam-d:block; --ar-n:var(--nn-al-ar-n); --ar-n-d:block; --ar-nh:49.341%; --ar-nw:35.742%; --ar-nx:0.039%; --ar-ny:8.952%; --ar-s-d:block; --ca-g1:var(--nn-al-ca-b-n); --ca-g1-o:0.34; --ca-g2-a:nn-ca-g2-n; --ca-g2-d:0s; --ca-g2-o:0.06; --ca-g2-s:5.3s; --ca-g3-a:nn-ca-g3-n; --ca-g3-d:-2s; --ca-g3-o:0.04; --ca-g3-s:6s; --ca-tl-a:nn-ca-tl-n; --ca-tl-o:0.2; --pm-1-d:block; --pm-1-f:nn-pm-f2 1.15s ease-in-out -.2s infinite alternate; --pm-1-g:nn-pm-gh10 47s cubic-bezier(.42,0,.58,1) -23.37s infinite; --pm-1-h:13.255%; --pm-1-i:var(--nn-al-pm-night-tl); --pm-1-o:40.115% -71.204%; --pm-1-s:nn-pm-s4 3.1s ease-in-out -.7s infinite alternate; --pm-1-w:13.633%; --pm-1-x:2.344%; --pm-1-y:-0.972%; --pm-2-d:block; --pm-2-f:nn-pm-f2 1.35s ease-in-out -.57s infinite alternate; --pm-2-g:nn-pm-gh10 47s cubic-bezier(.42,0,.58,1) -19.99s infinite; --pm-2-h:17.141%; --pm-2-i:var(--nn-al-pm-night-tr1); --pm-2-o:49.329% -55.061%; --pm-2-s:nn-pm-s4 3.7s ease-in-out -2s infinite alternate; --pm-2-w:11.641%; --pm-2-x:82.539%; --pm-2-y:-0.972%; --pm-3-d:block; --pm-3-f:nn-pm-f2 1.05s ease-in-out -.94s infinite alternate; --pm-3-g:nn-pm-gh10 47s cubic-bezier(.42,0,.58,1) -19.6s infinite; --pm-3-h:20.472%; --pm-3-i:var(--nn-al-pm-night-tr2); --pm-3-o:58.659% -42.712%; --pm-3-s:nn-pm-s4 2.8s ease-in-out -3.3s infinite alternate; --pm-3-w:6.992%; --pm-3-x:93.555%; --pm-3-y:-0.972%; --pm-4-d:block; --pm-4-f:nn-pm-f1 1.45s ease-in-out -1.31s infinite alternate; --pm-4-g:nn-pm-gs23 47s cubic-bezier(.42,0,.58,1) -22.93s infinite; --pm-4-h:24.844%; --pm-4-i:var(--nn-al-pm-night-a); --pm-4-o:49.184% 63.966%; --pm-4-s:nn-pm-s11 4.2s ease-in-out -4.6s infinite alternate; --pm-4-w:16.758%; --pm-4-x:10.039%; --pm-4-y:16.308%; --pm-5-d:block; --pm-5-f:nn-pm-f1 1.25s ease-in-out -1.68s infinite alternate; --pm-5-g:nn-pm-gs20 47s cubic-bezier(.42,0,.58,1) -22.47s infinite; --pm-5-h:14.504%; --pm-5-i:var(--nn-al-pm-night-b); --pm-5-o:45.607% 62.679%; --pm-5-s:nn-pm-s12 3.3s ease-in-out -5.9s infinite alternate; --pm-5-w:9.336%; --pm-5-x:25.039%; --pm-5-y:35.461%; --pm-6-d:none; --pm-6-f:none; --pm-6-g:none; --pm-6-h:0; --pm-6-i:none; --pm-6-o:0 0; --pm-6-s:none; --pm-6-w:0; --pm-6-x:0; --pm-6-y:0; --pw-1-a:nn-pm-w1 47s cubic-bezier(.42,0,.58,1) -23.6s infinite; --pw-1-d:block; --pw-1-h:15.545%; --pw-1-i:var(--nn-al-pm-night-p); --pw-1-o:36.923% 54.911%; --pw-1-w:7.617%; --pw-1-x:-0.547%; --pw-1-y:26.509%; --pw-2-a:none; --pw-2-d:none; --pw-2-h:0; --pw-2-i:none; --pw-2-o:0 0; --pw-2-w:0; --pw-2-x:0; --pw-2-y:0; --pw-3-a:none; --pw-3-d:none; --pw-3-h:0; --pw-3-i:none; --pw-3-o:0 0; --pw-3-w:0; --pw-3-x:0; --pw-3-y:0; --pw-4-a:none; --pw-4-d:none; --pw-4-h:0; --pw-4-i:none; --pw-4-o:0 0; --pw-4-w:0; --pw-4-x:0; --pw-4-y:0; --fr-b1:radial-gradient(closest-side, rgb(255 88 70 / .98), rgb(255 58 52 / .62) 30%, rgb(255 40 64 / 0)) 100% 0% / 7.417% 5.936% no-repeat, radial-gradient(closest-side, rgb(255 88 70 / .98), rgb(255 58 52 / .62) 30%, rgb(255 40 64 / 0)) 41.661% 46.758% / 7.417% 5.936% no-repeat, radial-gradient(closest-side, rgb(255 88 70 / .98), rgb(255 58 52 / .62) 30%, rgb(255 40 64 / 0)) 0% 100% / 7.417% 5.936% no-repeat; --fr-b1-h:12.859%; --fr-b1-w:5.793%; --fr-b1-x:91.281%; --fr-b1-y:36.815%; --fr-b2:radial-gradient(closest-side, rgb(255 88 70 / .98), rgb(255 58 52 / .62) 30%, rgb(255 40 64 / 0)) 0 0 / 100% 100% no-repeat; --fr-b2-h:0.625%; --fr-b2-w:0.352%; --fr-b2-x:66.984%; --fr-b2-y:50%; --fr-bl-d:none; --fr-gl-d:none; --fr-lt-d:block; --fr-tr-c:polygon(0% 50%, 18% 24%, 100% 0%, 100% 100%, 18% 76%); --fr-tr-h:0.763%; --fr-tr-o:1; --fr-tr-r:-3.763deg; --fr-tr-w:35.877%; --fr-tr-x:64.8%; --fr-tr-y:58.316%; --fr-ts1-i:var(--nn-al-fr-cars-n1); --fr-ts1-l:-42.68%; --fr-ts1-w:170.721%; --fr-ts2-i:var(--nn-al-fr-cars-n2); --fr-ts2-w:203.819%; --fr-w1:var(--nn-al-fr-n-w1); --fr-w1-h:9.091%; --fr-w1-w:52.383%; --fr-w1-x:47.461%; --fr-w1-y:46.842%; --fr-w2:var(--nn-al-fr-n-w2); --fr-w2-h:13.116%; --fr-w2-w:52.031%; --fr-w2-x:47.539%; --fr-w2-y:43.928%; --fr-w3:var(--nn-al-fr-n-w3); --fr-w3-h:16.308%; --fr-w3-w:47.852%; --fr-w3-x:49.844%; --fr-w3-y:41.707%; --rd-1:var(--nn-al-rd-n1); --rd-2:var(--nn-al-rd-n2); --rd-3:var(--nn-al-rd-n3); --rd-a1:nn-rd-hum 5.3s ease-in-out infinite alternate; --rd-a2:nn-rd-2 1.9s ease-in-out -0.38s infinite alternate; --rd-a3:nn-rd-3 2.7s ease-in-out -1.62s infinite alternate; --rd-i1:65.441% 63.203% 0% 13.75%; --rd-i2:63.359% 0.938% 0% 13.125%; --rd-i3:63.359% 1.25% 0% 13.438%; --rd-sh-d:none; --rd-sun-d:none; --wt-c:none; --wt-ch:0%; --wt-cw:0%; --wt-cx:0%; --wt-cy:0%; --wt-f1:var(--nn-al-wt-n-g1), var(--nn-al-wt-n-s1); --wt-f2:var(--nn-al-wt-n-g2), var(--nn-al-wt-n-s2); --wt-f3:var(--nn-al-wt-n-g3), var(--nn-al-wt-n-s3); --wt-g:var(--nn-al-wt-n-f); --wt-h:25.33%; --wt-o:var(--nn-al-wt-n-o); --wt-oa:nn-wt-shv 1.9s ease-in-out infinite alternate, nn-wt-flk 3.1s ease-in-out -1s infinite alternate; --wt-oh:23.04%; --wt-ow:42.852%; --wt-ox:56.758%; --wt-oy:60.444%; --wt-w:56.016%; --wt-x:43.984%; --wt-y:60.444%; }
+  /* ---- The stamp (2026-12-07, the user's word: "Wasted") ----
+     A Play Online game on this theme that ends in checkmate: WASTED in crimson when you are mated, CHECKMATE in hot pink
+     when you mate, stamped across the final board with a flash of the ink round the screen; after a few seconds it fades
+     away (the user, 2026-12-07: so the final position shows), and nnStamp takes it off the board. */
+  .nn-stamp, #nn-ink{ display:none; }
+  :root[data-skin="neon"] #ol-board:has(> .nn-stamp){ position:relative; }
+  :root[data-skin="neon"] .nn-stamp{ display:block; position:absolute; left:50%; top:50%; z-index:40; pointer-events:none; width:74%;
+    aspect-ratio:867 / 299; background:url("data:image/webp;base64,@@b64:data/grand-theft/picture.webp@@") center / 100% 100% no-repeat; transform:translate(-50%, -50%) rotate(-9deg);
+    filter:drop-shadow(0 2px 4px rgba(16, 0, 24, .45)); animation:nn-slam .5s cubic-bezier(.3, .9, .35, 1) .18s both, nn-unstamp 1.2s ease-in 3.6s forwards; }
+  :root[data-skin="neon"] .nn-stamp.nn-mate{ width:88%; aspect-ratio:1228 / 299; background-image:url("data:image/webp;base64,@@b64:data/grand-theft/nn-mate.webp@@"); }
+  @keyframes nn-slam{
+    0%{ opacity:0; transform:translate(-50%, -50%) rotate(-15deg) scale(2.3); }
+    55%{ opacity:1; transform:translate(-50%, -50%) rotate(-8deg) scale(.93); }
+    75%{ transform:translate(-50%, -50%) rotate(-9.5deg) scale(1.03); }
+    100%{ opacity:1; transform:translate(-50%, -50%) rotate(-9deg) scale(1); } }
+  @keyframes nn-unstamp{ from{ opacity:1; } to{ opacity:0; } }
+  :root[data-skin="neon"] #nn-ink{ display:block; position:fixed; inset:0; z-index:150; pointer-events:none;
+    background:radial-gradient(ellipse 72% 68% at 50% 50%, transparent 52%, rgba(150, 0, 28, .34) 80%, rgba(110, 0, 20, .62) 100%);
+    animation:nn-ink 2.4s ease-out .4s both; }
+  :root[data-skin="neon"] #nn-ink.nn-mate{ background:radial-gradient(ellipse 72% 68% at 50% 50%, transparent 52%, rgba(255, 46, 140, .22) 80%, rgba(200, 20, 110, .42) 100%); }
+  @keyframes nn-ink{ 0%{ opacity:0; } 8%{ opacity:1; } 40%{ opacity:.85; } 100%{ opacity:0; } }
+  @media (prefers-reduced-motion: reduce){ :root[data-skin="neon"] .nn-stamp{ animation:nn-unstamp 1.2s ease-in 3.6s forwards; } :root[data-skin="neon"] #nn-ink{ display:none; } }
+  :root:not([data-skin="neon"]) #dn-row [data-val="twilight"]{ display:none; }     /* Grand Theft only */

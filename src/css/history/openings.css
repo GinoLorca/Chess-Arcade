@@ -1,0 +1,530 @@
+  /* ---- Game History: Games | Openings (gho*). The Openings view: your
+     games by your Repertoire Lab repertoire (or Lichess's names when
+     you're signed out). Everything sits on a surface (Felt and the Uptown
+     map are textured). Tokens only; Bauhaus corners square. A wide grid
+     from 960px (the page widens to 1180px for it), a folded one from
+     641px, cards on a phone. ---- */
+  @media (min-width:960px){ .wrap:has(#view-history.active.is-gho){ max-width:1180px; } }
+  .history-head > .gh-view{ align-self:center; }
+  #gh-view .toggle{ min-width:0; }             /* seven tabs from 641px (Positions, 2026-11-23): as wide as their words, one row, so the title keeps its room beside them */
+  #gh-view .toggle.active{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  /* a tab's own views (Games: All games | Groups | Favorites; Openings: Overview | Variations; Positions: Pawn structures | Find a
+     position): a quieter row under the site tabs, shown only on its tab */
+  .gh-sub{ display:flex; flex-wrap:wrap; gap:2px 6px; margin:2px 0 0; }
+  .gh-sub[hidden]{ display:none; }
+  .gh-sub-b{ appearance:none; -webkit-appearance:none; background:none; border:0; border-bottom:2px solid transparent; border-radius:0;
+    padding:6px 10px 5px; font:inherit; font-size:13.5px; color:var(--ink-soft); cursor:pointer; }
+  .gh-sub-b:hover{ color:var(--ink); }
+  .gh-sub-b.is-on{ color:var(--ink); border-bottom-color:var(--ink); font-weight:600; }
+  .gh-sub-b:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  .gh-rep-chip{ display:inline-flex; align-items:center; gap:7px; min-width:0; max-width:100%; text-align:left; }
+  .gh-rep-l{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .gh-rep-x{ flex:0 0 auto; font-size:16px; line-height:1; font-weight:700; }
+  .gh-rep-chip.is-idle .gh-rep-l{ font-style:italic; }
+  .gh-rep-chip:disabled{ cursor:default; }
+  .gh-combo.is-off{ opacity:.6; }
+  .gh-open.is-rep{ border-left:2px solid var(--brass-soft); padding-left:7px; }
+  .gh-rp-part{ display:inline-block; max-width:100%; }
+  /* Phone: the path gets its own line (two at most) and the ECO + prep depth
+     the next, so the chapter isn't cut to "Jobava Lo..." beside them. */
+  @media (max-width:640px){
+    .gh-open.is-rep{ flex-wrap:wrap; row-gap:2px; }
+    .gh-open.is-rep .gh-open-name{ flex:1 1 100%; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; }
+    .gh-open.is-rep .gh-open-eco{ flex:1 1 100%; min-width:0; overflow-wrap:anywhere; }
+  }
+  /* Phone: the CLAMP letters get a line of their own under the opening name and ECO (2026-11-02). A grid keeps the
+     name and ECO side by side as the flex row did (the name cut short first); a path's rows wrap as before. */
+  @media (max-width:640px){
+    .gh-open:not(.is-rep){ display:grid; grid-template-columns:minmax(0, max-content) minmax(0, 1fr); column-gap:6px; row-gap:2px; align-items:baseline; }
+    .gh-open:not(.is-rep) > .gh-clamp{ grid-column:1 / -1; justify-self:start; }
+    .gh-open.is-rep > .gh-clamp{ flex:0 0 auto; }
+    .gh-open:not(.is-rep) > .gh-ps-l{ grid-column:1 / -1; }
+    .gh-open.is-rep > .gh-ps-l{ flex:1 1 100%; }
+  }
+  .gho{ display:flex; flex-direction:column; gap:14px; }
+  .gho-note, .gho-status, .gho-tools, .gho-foot{
+    background:var(--surface); border:1px solid var(--line); border-radius:8px; color:var(--ink); box-shadow:var(--shadow);
+  }
+  .gho-note{ display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; padding:10px 14px; border-left:3px solid var(--brass-soft); font-size:13px; line-height:1.4; }
+  .gho-note > span{ flex:1 1 260px; min-width:0; }
+  .gho-note .btn{ padding:8px 14px; font-size:13px; }
+  .gho-status{ padding:8px 12px; font-size:12.5px; line-height:1.45; }
+  .gho-status.is-error{ border-left:3px solid var(--bad); }
+  .gho-status-btn{ margin-left:2px; }
+  .gho-status-btn, .gho-out-all{ color:var(--ink); }   /* --brass-text is 3:1 on Hustler light */
+  .gho-ins{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; }
+  /* the daily brief (step 2, 2026-10-31; the user: "a big number with a graphic", cycling through the telling ones, in a
+     corner beside the cards, the supporting facts under them, not packed). Your last 7 days. */
+  .gho-top{ display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+  .gho-top.has-brief{ grid-template-columns:minmax(260px, 1fr) minmax(0, 2fr); align-items:start; }
+  .gho-top.has-brief .gho-ins{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .gho-brief{ min-width:0; display:flex; flex-direction:column; gap:10px; padding:14px 16px 12px; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); }
+  .gho-brief[hidden]{ display:none; }
+  :root[data-skin="bauhaus"] .gho-brief, :root[data-skin="bauhaus"] .gho-facts{ border-radius:0; border-width:2px; }
+  .gho-brief-head{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .gho-brief-k{ font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-soft); }
+  .gho-brief-n{ font-size:12px; color:var(--ink-soft); text-align:right; }
+  .gho-brief-hero{ display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto 1fr; column-gap:16px; row-gap:2px; align-items:start; min-height:128px; }
+  .gho-brief-fig{ grid-row:1 / span 3; width:92px; height:92px; }
+  .gho-brief-fig svg{ display:block; width:100%; height:100%; overflow:visible; }
+  .gho-brief-fig{ position:relative; }
+  .gho-brief-mid{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font:800 30px/1 "JetBrains Mono",monospace; }      /* CLAMP: its top letter, in its color */
+  .gho-brief-big{ font-size:46px; font-weight:800; line-height:1; letter-spacing:-.02em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  .gho-brief-what{ font-size:14px; font-weight:700; line-height:1.3; }
+  .gho-brief-vs{ font-size:12.5px; line-height:1.4; color:var(--ink-soft); }
+  .gho-brief-dots{ display:flex; flex-wrap:wrap; gap:6px; }
+  .gho-brief-dot{ font:inherit; font-size:12px; line-height:1.2; padding:4px 10px; border:1px solid var(--line); border-radius:999px; background:none; color:var(--ink-soft); cursor:pointer; }
+  /* Work on next (ghw*): under the brief's number, one chapter per color */
+  .gho-work{ display:flex; flex-direction:column; gap:7px; margin-top:2px; padding-top:11px; border-top:1px solid var(--line); }
+  .gho-work[hidden]{ display:none; }
+  .gho-work-k{ margin:0; font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-soft); }
+  .gho-work-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px; }
+  .gho-work-i{ display:flex; flex-direction:column; gap:1px; min-width:0; }
+  .gho-work-ctx{ display:flex; align-items:center; gap:6px; font-size:11.5px; line-height:1.3; color:var(--ink-soft); overflow-wrap:anywhere; }
+  .gho-work-t{ font-size:14px; font-weight:700; line-height:1.3; overflow-wrap:anywhere; }
+  .gho-work-d{ font-size:12px; line-height:1.4; color:var(--ink-soft); }
+  .gho-work-ls{ display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:4px; }
+  .gho-brief-dot[aria-pressed="true"]{ color:var(--ink); border-color:var(--ink); font-weight:600; }
+  .gho-brief-dot:focus-visible, .gho-fact-go:focus-visible, .gho-fact-l:focus-visible, .gho-facts-more:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  :root[data-skin="bauhaus"] .gho-brief-dot{ border-radius:0; }
+  .gho-brief-hero.is-in{ animation:ghoBriefIn .35s ease-out; }
+  @keyframes ghoBriefIn{ from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:none; } }
+  @media (prefers-reduced-motion:reduce){ .gho-brief-hero.is-in{ animation:none; } }
+  .gho-facts{ list-style:none; margin:0; padding:4px 14px; display:flex; flex-direction:column; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); }
+  .gho-facts[hidden]{ display:none; }
+  .gho-fact{ display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; padding:8px 0; border-top:1px solid var(--line); }
+  .gho-fact:first-child{ border-top:0; }
+  .gho-fact-tag{ flex:0 0 auto; font-family:"JetBrains Mono",monospace; font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:2px 7px; border-radius:6px; background:var(--surface-2); color:var(--ink); }
+  .gho-fact-tag.is-bad{ background:var(--bad-soft); color:color-mix(in srgb, var(--bad) 55%, var(--ink)); }
+  .gho-fact-tag.is-you{ background:var(--partial-soft); color:color-mix(in srgb, var(--partial) 45%, var(--ink)); }
+  .gho-fact-tag.is-bl{ color:#000; }               /* on the ?? badge's red (inline), as the badge */
+  .gho-fact-tag.is-clamp{ color:#fff; }            /* on its letter's color (inline): 4.5:1 or more on each */
+  .gho-fact-t{ flex:1 1 280px; min-width:0; font-size:13px; line-height:1.4; overflow-wrap:anywhere; }
+  .gho-fact-t b{ font-family:"JetBrains Mono",monospace; font-weight:700; }
+  .gho-fact-ls{ display:flex; flex-wrap:wrap; gap:4px 12px; flex:0 0 auto; }
+  .gho-fact-go, .gho-fact-l, .gho-facts-more{ font:inherit; font-size:12.5px; color:var(--ink); background:none; border:0; padding:0; cursor:pointer; text-decoration:underline; text-underline-offset:2px; white-space:nowrap; }
+  .gho-facts-more{ align-self:flex-start; margin:2px 0 8px; }
+  @media (max-width:959px){ .gho-top.has-brief{ grid-template-columns:minmax(0,1fr); } }
+  @media (pointer:coarse){ .gho-brief-dot, .gho-fact-go, .gho-fact-l, .gho-facts-more{ min-height:44px; } .gho-fact-l{ display:inline-flex; align-items:center; } }
+  /* prep gaps (step 2, 2026-10-31): every place games left your lines, two lists, most often first; each opens its games
+     on the move, and Repertoire Lab on the chapter (your opponents' moves) or the line (yours) */
+  .gho-gaps{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+  .gho-gaps[hidden]{ display:none; }
+  .gho-gap-col{ min-width:0; display:flex; flex-direction:column; gap:2px; padding:11px 13px 8px; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); }
+  :root[data-skin="bauhaus"] .gho-gap-col{ border-radius:0; border-width:2px; }
+  .gho-gap-h{ margin:0; font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-soft); }
+  .gho-gap-sub{ margin:0 0 4px; font-size:12px; line-height:1.35; color:var(--ink-soft); }
+  .gho-gap-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; }
+  .gho-gap{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; padding:7px 0; border-top:1px solid var(--line); }
+  .gho-gap-go{ flex:1 1 220px; min-width:0; display:flex; flex-direction:column; gap:1px; text-align:left; font:inherit; color:var(--ink); background:none; border:0; padding:0; cursor:pointer; }
+  .gho-gap-go:focus-visible, .gho-gap-l:focus-visible, .gho-gap-more:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; border-radius:3px; }
+  .gho-gap-t{ font-size:13.5px; line-height:1.3; overflow-wrap:anywhere; }
+  .gho-gap-t b{ font-family:"JetBrains Mono",monospace; font-weight:700; }
+  .gho-gap-d{ font-size:12px; line-height:1.35; color:var(--ink-soft); overflow-wrap:anywhere; }
+  @media (hover:hover){ .gho-gap-go:hover .gho-gap-t{ text-decoration:underline; text-underline-offset:2px; } }
+  .gho-gap-ls{ display:flex; gap:12px; flex:0 0 auto; }
+  .gho-gap-l{ font-size:12px; color:var(--ink); text-decoration:underline; text-underline-offset:2px; white-space:nowrap; }
+  button.gho-gap-l{ background:none; border:0; padding:0; font:inherit; font-size:12px; cursor:pointer; }
+  .gho-gap-mores{ display:flex; flex-wrap:wrap; gap:4px 16px; }
+  .gho-gap-more{ align-self:flex-start; margin-top:4px; font:inherit; font-size:12.5px; color:var(--ink); background:none; border:0; padding:4px 0; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+  .gho-gap-none{ font-size:12.5px; color:var(--ink-soft); padding:6px 0 2px; border-top:1px solid var(--line); }
+  @media (max-width:760px){ .gho-gaps{ grid-template-columns:minmax(0,1fr); } }
+  /* Same mistake again (agn*, 2026-11-25), under Forgot your line: folded under its sentence, then a board a move */
+  .gho-same{ display:flex; flex-direction:column; gap:2px; margin-top:8px; padding-top:10px; border-top:1px solid var(--line); }
+  .gho-same[hidden]{ display:none; }
+  .gho-same-st{ margin:0; font-size:13.5px; line-height:1.4; overflow-wrap:anywhere; }
+  .gho-same-st b{ font-family:"JetBrains Mono",monospace; font-weight:700; }
+  .gho-same-acts{ display:flex; flex-wrap:wrap; gap:2px 16px; }
+  .gho-same-acts:empty{ display:none; }
+  .gho-same-wide{ grid-column:1 / -1; }            /* opened: the moves, across both cards (two side by side from 1024px) */
+  .gho-same-wide[hidden]{ display:none; }
+  .gho-same-g{ margin-top:6px; padding:10px 0 6px; font-size:12.5px; line-height:1.35; overflow-wrap:anywhere; }
+  .gho-same-g b{ font-weight:700; }
+  @media (max-width:760px){ .gho-same-wide > .gho-gap-h{ display:none; } .gho-same-wide .gho-same-g:first-child{ margin-top:0; padding-top:2px; } }
+  @media (min-width:1024px){ .gho-same-wide .gho-gap-list{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); column-gap:28px; } .gho-same-wide .gho-same-g, .gho-same-wide .gho-gap-mores{ grid-column:1 / -1; } }
+  .gho-same-r{ --bw:128px; --bg:12px; }
+  .gho-same-go{ flex:1 1 100%; display:grid; grid-template-columns:var(--bw) minmax(0,1fr); column-gap:var(--bg); align-items:start; }
+  .gho-same-bd{ display:block; width:var(--bw); }
+  .gho-same-bd:empty::before{ content:''; display:block; padding-top:100%; background:var(--surface-2); border-radius:2px; }
+  .gho-same-tx{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .gho-same-back{ font-size:12px; line-height:1.35; font-weight:700; color:var(--ink); overflow-wrap:anywhere; }
+  .gho-same-r .gho-gap-ls{ flex:1 1 100%; flex-wrap:wrap; gap:2px 16px; padding-left:calc(var(--bw) + var(--bg)); }
+  @media (pointer:coarse){ .gho-same-acts .gho-gap-more, .gho-same-wide .gho-gap-more{ min-height:44px; } .gho-same-wide .gho-gap-l{ min-width:44px; } }
+  @media (max-width:420px){ .gho-same-r{ --bw:104px; --bg:10px; } }
+  @media (max-width:340px){ .gho-same-r{ --bw:84px; } }
+  /* who you met: under a row's numbers, and By opponent (2026-11-09) */
+  .gho-who{ font-size:12px; line-height:1.35; color:var(--ink-soft); overflow-wrap:anywhere; }
+  .gho-opps{ display:flex; flex-direction:column; gap:2px; padding:11px 13px 8px; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); }
+  .gho-opp{ display:flex; flex-direction:column; gap:4px; padding:7px 0; border-top:1px solid var(--line); }
+  .gho-opp-go{ display:flex; flex-direction:column; gap:1px; text-align:left; font:inherit; color:var(--ink); background:none; border:0; padding:0; cursor:pointer; }
+  .gho-opp-go:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; border-radius:3px; }
+  .gho-opp-t{ font-size:13.5px; line-height:1.3; }
+  .gho-opp-t::before{ content:"\25B8"; display:inline-block; width:1.1em; color:var(--ink-soft); transition:transform .15s ease; }
+  .gho-opp.is-open .gho-opp-t::before{ transform:rotate(90deg); }
+  .gho-opp-r{ font-family:"JetBrains Mono",monospace; font-size:12px; color:var(--ink-soft); }
+  .gho-opp-what{ font-size:12.5px; line-height:1.35; overflow-wrap:anywhere; padding-left:1.1em; display:flex; flex-wrap:wrap; gap:3px 18px; }
+  .gho-opp-w{ display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; }
+  .gho-opp-g .gho-gap-l{ margin-left:2px; }
+  .gho-opp-go .gho-gap-d{ padding-left:1.1em; }
+  .gho-opp-games{ list-style:none; margin:2px 0 0 1.1em; padding:0; display:flex; flex-direction:column; gap:2px; }
+  .gho-opp-g{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; font-size:12.5px; line-height:1.35; padding:4px 0; border-top:1px dashed var(--line); }
+  .gho-opp-gt{ flex:1 1 240px; min-width:0; overflow-wrap:anywhere; }
+  /* where your games end up (step 2, 2026-10-31): per color, how many games reach an endgame and which kinds */
+  .gho-ends{ display:flex; flex-direction:column; gap:6px; padding:11px 13px 10px; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); }
+  .gho-ends[hidden]{ display:none; }
+  :root[data-skin="bauhaus"] .gho-ends{ border-radius:0; border-width:2px; }
+  .gho-ends-cols{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px 24px; }
+  .gho-ends-col[hidden]{ display:none; }
+  .gho-ends-col h4{ margin:0; font-size:14px; font-weight:800; }
+  .gho-ends-sum{ margin:2px 0 6px; font-size:12.5px; line-height:1.4; color:var(--ink-soft); }
+  .gho-ends-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; }
+  .gho-end-b{ width:100%; display:grid; grid-template-columns:minmax(0,1fr) 92px 64px; align-items:center; gap:10px; padding:6px 0; border:0; border-top:1px solid var(--line); background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+  .gho-end-b:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  @media (hover:hover){ .gho-end-b:hover .gho-end-k{ text-decoration:underline; text-underline-offset:2px; } }
+  .gho-end-k{ font-size:13px; line-height:1.3; overflow-wrap:anywhere; }
+  .gho-end-v{ font-family:"JetBrains Mono",monospace; font-size:12px; color:var(--ink-soft); text-align:right; white-space:nowrap; }
+  .gho-end-b.is-thin .gho-end-v{ font-style:italic; }
+  .gho-end-b.is-thin .gho-bar{ opacity:.6; }
+  .gho-lev{ margin-bottom:8px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+  .gho-lev[hidden]{ display:none; }
+  .gho-lev .gho-gap-sub{ margin:0 0 6px; }
+  .gho-lev-n{ font-family:"JetBrains Mono",monospace; font-size:12px; color:var(--ink-soft); white-space:nowrap; }
+  .gho-end-b.gho-lev-t{ grid-template-columns:minmax(0,1fr) auto; }
+  .gho-lev h4 + .gho-ends-list{ margin-top:6px; }
+  .gho-lev-b:disabled{ cursor:default; }
+  .gho-lev-b:disabled .gho-end-k{ text-decoration:none; }
+  .gho-lev .btn-link, .ghb-sum .btn-link{ padding:0; color:var(--ink); text-transform:none; letter-spacing:0; font-size:12.5px; line-height:1.4; text-align:left; }
+  .gho-lev .btn-link:focus-visible, .ghb-sum .btn-link:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; border-radius:3px; }
+  @media (pointer:coarse){ .gho-lev .btn-link, .ghb-sum .btn-link{ min-height:44px; min-width:44px; display:inline-flex; align-items:center; } }
+  .gho-oj-sub{ grid-column:1 / -1; margin-top:-2px; font-size:12px; line-height:1.35; color:var(--ink-soft); }
+  .gho-oj-note{ margin:6px 0 0; font-size:12px; line-height:1.4; color:var(--ink-soft); }
+  .gho-c-job .gho-share{ display:block; }
+  /* Openings -> Variations (ghv*): one card, the controls on top, then the ranked list; a row opens its games under it */
+  .gho.is-var > :not(.gho-note):not(.gho-status):not(.gho-speed):not(.ghv):not(.gho-foot){ display:none !important; }
+  .gho-speed{ display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; }
+  .gho-speed[hidden]{ display:none; }
+  .ghv{ display:flex; flex-direction:column; gap:12px; padding:14px 16px 10px; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); }
+  .ghv[hidden]{ display:none; }
+  :root[data-skin="bauhaus"] .ghv{ border-radius:0; border-width:2px; }
+  .ghv-ctl{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 22px; }
+  .ghv-g{ display:flex; flex-direction:column; gap:5px; min-width:0; }
+  .ghv-k{ font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-soft); }
+  .ghv-chips{ gap:4px; }
+  .ghv-chips .toggle{ padding:7px 10px; font-size:12.5px; white-space:nowrap; }
+  .ghv-chip-n{ margin-left:6px; font-family:"JetBrains Mono",monospace; font-size:11px; font-weight:500; opacity:.75; font-variant-numeric:tabular-nums; }
+  .ghv-sum{ margin:0; font-size:12.5px; line-height:1.4; color:var(--ink-soft); }
+  .ghv-sum:empty{ display:none; }
+  .ghv-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; }
+  .ghv-item{ border-top:1px solid var(--line); }
+  .ghv-row{ width:100%; display:grid; grid-template-columns:28px minmax(0,1fr) 64px minmax(90px,170px) 52px; grid-template-areas:"rk nm n bar v" "rk meta meta meta meta";
+    align-items:center; gap:3px 14px; padding:11px 6px 10px 2px; border:0; border-radius:6px; background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+  .ghv-row:focus-visible{ outline:2px solid var(--focus); outline-offset:-2px; }
+  @media (hover:hover){ .ghv-row:hover .ghv-t{ text-decoration:underline; text-underline-offset:2px; } }
+  .ghv-rk{ grid-area:rk; align-self:start; padding-top:15px; font-family:"JetBrains Mono",monospace; font-size:13px; font-weight:700; color:var(--ink-soft); text-align:right; font-variant-numeric:tabular-nums; }
+  .ghv-nm{ grid-area:nm; display:flex; flex-direction:column; gap:1px; min-width:0; }
+  .ghv-ctx{ display:flex; align-items:center; gap:6px; font-size:11.5px; line-height:1.3; color:var(--ink-soft); overflow-wrap:anywhere; }
+  .ghv-dot{ flex:none; width:9px; height:9px; border-radius:2px; border:1px solid var(--ink-soft); }
+  .ghv-dot.is-w{ background:#f6f4ee; }
+  .ghv-dot.is-b{ background:#1c1c1e; }
+  .ghv-t{ font-size:14.5px; font-weight:700; line-height:1.3; overflow-wrap:anywhere; }
+  .ghv-pre{ font-family:"JetBrains Mono",monospace; font-size:11px; line-height:1.35; color:var(--ink-soft); overflow-wrap:anywhere; }
+  .ghv-n{ grid-area:n; text-align:right; font-size:11px; line-height:1.2; color:var(--ink-soft); white-space:nowrap; }
+  .ghv-n b{ display:block; font-size:14.5px; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .ghv-bar{ grid-area:bar; display:flex; min-width:0; }
+  .ghv-v{ grid-area:v; text-align:right; font-family:"JetBrains Mono",monospace; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .ghv-meta{ grid-area:meta; font-family:"JetBrains Mono",monospace; font-size:11px; line-height:1.4; color:var(--ink-soft); }
+  .ghv-item.is-thin .ghv-v{ font-style:italic; font-weight:600; color:var(--ink-soft); }
+  .ghv-item.is-thin .gho-bar{ opacity:.6; }
+  .ghv-item.is-open > .ghv-row{ background:var(--surface-2); }
+  .ghv-lbl{ padding:16px 4px 7px; border-top:1px solid var(--line); font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-soft); }
+  .ghv-games{ display:flex; flex-direction:column; gap:8px; padding:6px 0 16px 42px; }
+  .ghv-acts{ display:flex; flex-wrap:wrap; gap:6px 18px; }
+  .ghv-act{ font-size:13px; }
+  @media (pointer:coarse){ .ghv-act{ min-height:44px; display:inline-flex; align-items:center; } }
+  .ghv-glist{ margin-top:0; }
+  .ghv-glist .gh-open .gh-open-name, .ghv-glist .gh-open.is-rep .gh-open-name{ display:none; }      /* every game here is in the row's chapter: its ECO and prep depth stay (beats the phone's -webkit-box) */
+  .ghv-more{ align-self:flex-start; padding:7px 14px; font-size:12.5px; }
+  .ghv-note{ margin:2px 0 0; font-size:12px; line-height:1.45; color:var(--ink-soft); }
+  .ghv-note[hidden]{ display:none; }
+  .ghv-empty{ padding:14px 4px; border-top:1px solid var(--line); font-size:13px; color:var(--ink-soft); }
+  @media (max-width:679px){
+    .ghv{ padding:12px 12px 8px; }
+    .ghv-ctl{ gap:10px; }
+    .ghv-g{ flex:1 1 100%; }
+    .ghv-seg .toggle{ flex:1 1 0; }
+    #ghv-rank{ flex-wrap:wrap; }
+    #ghv-rank .toggle{ flex:1 1 40%; }      /* two by two: four words don't fit one row */
+    .ghv-row{ grid-template-columns:22px minmax(0,1fr) auto; grid-template-areas:"rk nm v" "rk bar n" "rk meta meta"; gap:5px 10px; padding:11px 2px 10px 0; }
+    .ghv-rk{ padding-top:14px; }
+    .ghv-n b{ display:inline; font-size:12px; }
+    .ghv-games{ padding-left:0; }
+  }
+  .gho-c-job.is-thin .gho-v{ color:var(--ink-soft); font-style:italic; }
+  @media (max-width:760px){ .gho-ends-cols{ grid-template-columns:minmax(0,1fr); } }
+  @media (pointer:coarse){ .gho-end-b{ min-height:44px; } }
+  @media (pointer:coarse){ .gho-gap-go, .gho-gap-l, .gho-gap-more{ min-height:44px; } .gho-gap-l{ display:inline-flex; align-items:center; } }
+  .gho-lp{ white-space:nowrap; }
+  /* From 680px "Left first" is three columns of counts under the header's
+     "you / opp / end" (always on screen, touch screens included); the words
+     stay in each cell for screen readers. A card (up to 679px) writes them out. */
+  @media (min-width:680px){
+    .gho-c-left .gho-v{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); column-gap:3px; font-size:11.5px; }
+    .gho-c-left .gho-lp{ min-width:0; }
+    .gho-ls{ display:none; }
+    .gho-lw{ position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); border:0; }
+    .gho-head .gho-c-left{ display:flex; flex-direction:column; align-items:stretch; gap:1px; }
+    .gho-hl{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); column-gap:3px; font-size:9.5px; font-weight:600; letter-spacing:0; text-transform:none; }
+  }
+  .gho-card{
+    display:flex; flex-direction:column; align-items:flex-start; gap:3px; min-width:0; padding:11px 13px; cursor:pointer; text-align:left; font:inherit;
+    background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);
+  }
+  @media (hover:hover){ .gho-card:hover{ border-color:var(--brass-soft); } }
+  .gho-card:focus-visible, .gho-dis:focus-visible, .gho-name:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  .gho-card-k{ font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-soft); }
+  .gho-card-t{ font-size:14px; font-weight:800; line-height:1.25; overflow-wrap:anywhere; }
+  .gho-card-d{ font-size:12px; line-height:1.35; color:var(--ink-soft); overflow-wrap:anywhere; }
+  .gho-tools{ align-self:stretch; display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:5px 6px; }
+  .gho-tools .field-label{ margin:0; padding-left:6px; flex:none; white-space:nowrap; }
+  /* Sort by keeps to the right, and shares a line with the count on a phone (it shrinks before it wraps) */
+  .gho-sortw{ flex:1 1 0; min-width:0; display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+  .gho-tools .select-input{ width:auto; padding:6px 9px; font-size:12.5px; }
+  /* the search box (left of Sort by): the rows whose names, or whose games' opening names, hold every word */
+  .gho-q{ position:relative; flex:0 1 340px; min-width:0; }
+  .gho-q-in{ padding:6px 32px 6px 9px; font-size:12.5px; -webkit-appearance:none; appearance:none; }
+  .gho-q-in::-webkit-search-cancel-button, .gho-q-in::-webkit-search-decoration{ -webkit-appearance:none; appearance:none; }
+  .gho-q-n{ font-size:12px; color:var(--ink-soft); white-space:nowrap; }
+  .gho-q-n:empty{ display:none; }
+  @media (min-width:680px){
+    .gho-tools{ flex-wrap:nowrap; }
+    .gho-q{ min-width:140px; }
+    .gho-q-n{ flex:none; }
+    .gho-sortw{ flex:0 0 auto; margin-left:auto; }
+  }
+  /* the tint as an image over a plain colour: a browser without color-mix keeps the colour and the underline */
+  .gho-mk{ color:inherit; background-color:var(--surface-2); background-image:linear-gradient(color-mix(in srgb, var(--brass-soft) 34%, transparent), color-mix(in srgb, var(--brass-soft) 34%, transparent));
+    box-shadow:inset 0 -2px 0 var(--brass-soft); border-radius:2px; }
+  .gho-side{ gap:10px; padding:16px 18px; }
+  .gho-h{ margin:0; font-size:18px; font-weight:800; line-height:1.2; color:var(--ink); }
+  .gho-sum{ font-size:12.5px; color:var(--ink-soft); font-variant-numeric:tabular-nums; margin-top:-4px; }
+  .gho-sum2{ font-size:12.5px; color:var(--ink-soft); margin-top:-6px; }
+  .gho-empty{ font-size:13px; color:var(--ink); }
+  .gho-tree{ display:flex; flex-direction:column; min-width:0; }
+  .gho-row{
+    display:grid; grid-template-columns:minmax(0,1fr) 62px 118px 44px 66px 50px 96px 42px 70px 50px; column-gap:8px; align-items:center;
+    padding:6px 2px; border-bottom:1px solid var(--line); font-size:12.5px; color:var(--ink); min-width:0;
+  }
+  .gho.is-lichess .gho-row{ grid-template-columns:minmax(0,1fr) 62px 118px 44px 66px 42px 70px 50px; }
+  .gho-tree > .gho-row:last-child{ border-bottom:none; }
+  .gho-head{ padding-top:2px; padding-bottom:5px; font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); }
+  .gho-head .gho-c{ cursor:default; }
+  .gho-c{ min-width:0; font-family:"JetBrains Mono",monospace; font-variant-numeric:tabular-nums; text-align:right; }
+  .gho-c-name{ font-family:inherit; text-align:left; padding-left:calc(var(--lvl, 0) * 14px); }
+  .gho-head .gho-c-name{ font-family:"JetBrains Mono",monospace; padding-left:30px; }
+  .gho-head .gho-c-score{ text-align:left; }
+  .gho-nm{ display:flex; align-items:center; flex-wrap:wrap; gap:2px 6px; min-width:0; }
+  .gho-dis, .gho-dis-sp{ flex:0 0 auto; width:24px; height:24px; }
+  .gho-dis{ position:relative; padding:0; margin:0; cursor:pointer; background:none; border:1px solid transparent; border-radius:6px; color:var(--ink); }
+  @media (hover:hover){ .gho-dis:hover{ border-color:var(--line); } }
+  .gho-dis::before{
+    content:""; position:absolute; left:50%; top:50%; width:6px; height:6px; margin:-4px 0 0 -4px;
+    border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(-45deg); transition:transform .12s ease;
+  }
+  .gho-dis[aria-expanded="true"]::before{ transform:rotate(45deg); margin-left:-3px; margin-top:-5px; }
+  .gho-name{
+    min-width:0; padding:2px 0; margin:0; background:none; border:none; cursor:pointer; text-align:left;
+    font:inherit; font-size:13px; font-weight:700; line-height:1.3; color:var(--ink); overflow-wrap:anywhere;
+  }
+  @media (hover:hover){ .gho-name:hover{ text-decoration:underline; text-underline-offset:3px; } .gho-name.is-plain:hover{ text-decoration:none; } }
+  .gho-name.is-plain{ cursor:default; }
+  /* The name starts where the padding ends (the disclosure button is pulled
+     into it), so a wrapped "small sample" tag lines up with the name and the
+     line under it, not under the button. */
+  .gho-nm{ position:relative; min-height:24px; padding-left:30px; }
+  /* out of the flow: a long name wraps inside its own box instead of
+     dropping to a second line under the disclosure (an empty line above it) */
+  .gho-nm > .gho-dis, .gho-nm > .gho-dis-sp{ position:absolute; left:0; top:0; margin:0; }
+  .gho-t-o > .gho-c-name .gho-name{ font-size:14px; font-weight:800; }
+  .gho-t-l .gho-name, .gho-t-s .gho-name, .gho-t-lv .gho-name, .gho-t-x .gho-name{ font-weight:600; }
+  .gho-t-f > .gho-c-name .gho-name, .gho-t-k > .gho-c-name .gho-name{ font-weight:800; }
+  .gho-t-t .gho-name{ font-style:italic; }
+  .gho-tag{
+    flex:0 0 auto; padding:1px 6px; border:1px solid var(--line); border-radius:999px; cursor:help;
+    font-family:"JetBrains Mono",monospace; font-size:10px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-soft);
+  }
+  .gho-sub, .gho-pre, .gho-mid{ margin-left:30px; font-size:12px; line-height:1.35; color:var(--ink-soft); overflow-wrap:anywhere; }
+  .gho-pre{ font-family:"JetBrains Mono",monospace; font-size:11px; }
+  .gho-mid{ display:none; font-family:"JetBrains Mono",monospace; font-size:11px; }
+  .gho-row.is-none .gho-name{ color:var(--ink-soft); font-weight:600; }
+  .gho-v{ color:var(--ink); }
+  .gho-lab{ display:none; }
+  .gho-c-n{ display:flex; flex-direction:column; align-items:flex-end; line-height:1.2; }
+  .gho-c-n .gho-v{ font-weight:700; }
+  .gho-share, .gho-vs{ font-size:10.5px; color:var(--ink-soft); }
+  .gho-c-perf{ display:flex; flex-direction:column; align-items:flex-end; line-height:1.2; }
+  .gho-c-score{ display:flex; align-items:center; gap:7px; }
+  .gho-bar{ flex:1 1 auto; display:flex; gap:1px; height:8px; min-width:30px; }
+  .gho-seg{ display:block; min-width:2px; flex:1 1 0; }
+  .gho-seg-w{ background:var(--gho-win, var(--good)); }
+  /* Game Boy light: its green is 2.6:1 on the screen colour; a darker one for the bar */
+  :root[data-skin="gameboy"]{ --gho-win:#22753a; }
+  @media (prefers-color-scheme: dark){ :root[data-skin="gameboy"]:not([data-theme="light"]){ --gho-win:var(--good); } }
+  :root[data-skin="gameboy"][data-theme="dark"]{ --gho-win:var(--good); }
+  .gho-seg-d{ background:var(--ink-soft); }
+  .gho-pct{ flex:0 0 34px; text-align:right; font-weight:700; }
+  /* a row's bar: each colour opens those games (a taller target than the bar itself) */
+  .gho-bar.is-live .gho-seg{ position:relative; padding:0; border:0; margin:0; font:inherit; cursor:pointer; }
+  .gho-bar.is-live .gho-seg::before{ content:''; position:absolute; left:0; right:0; top:-7px; bottom:-7px; }
+  @media (hover:hover){ .gho-bar.is-live .gho-seg:hover{ box-shadow:0 0 0 2px var(--ink); z-index:1; } }
+  .gho-wdl{ display:none; }
+  .gho-xr{ display:block; margin-top:1px; font-size:11px; color:var(--ink-soft); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  /* the losses, a color each (2026-12-01, the category-colors rule): in 25 moves or fewer orange, on time after that purple (as in
+     How do my games end?), later red; a faint pattern stays as a second cue (striped, dotted) */
+  .gho-bar{ --gho-kp:color-mix(in srgb, var(--surface) 35%, transparent); }
+  .gho-seg-l{ background:var(--ga-lm); }
+  .gho-seg-lq{ background:repeating-linear-gradient(135deg, transparent 0 3px, var(--gho-kp) 3px 4px) var(--ga-lr); }
+  .gho-seg-lt{ background:radial-gradient(circle, var(--gho-kp) .8px, transparent 1.2px) 0 0 / 4px 4px var(--ga-lt); }
+  /* how far into your line, under Prep */
+  .gho-reach{ display:block; height:3px; margin:3px 0 0 auto; width:min(48px, 100%); background:var(--surface-2); border-radius:2px; overflow:hidden; box-shadow:inset 0 0 0 1px var(--line); }
+  .gho-reach-f{ display:block; height:100%; background:var(--ink-soft); }
+  /* an opened line's results by opponent and by speed */
+  .gho-splits{ display:flex; flex-wrap:wrap; gap:6px 18px; padding:8px 12px 10px calc(12px + var(--lvl, 1) * 18px); border-top:1px dashed var(--line); }
+  .gho-sp-g{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .gho-sp-h{ font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-soft); margin-right:2px; }
+  .gho-sp{ display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border:1px solid var(--line); border-radius:7px; background:var(--surface); color:var(--ink); font:inherit; font-size:12px; cursor:pointer; }
+  .gho-sp .gho-bar{ flex:none; width:46px; height:6px; min-width:0; }
+  .gho-sp-v{ font-variant-numeric:tabular-nums; color:var(--ink-soft); }
+  .gho-sp.is-thin{ border-style:dashed; }
+  .gho-sp.is-thin .gho-sp-k{ color:var(--ink-soft); }
+  .gho-sp.is-thin .gho-bar{ opacity:.6; }
+  @media (hover:hover){ .gho-sp:hover{ border-color:var(--brass-soft); } }
+  .gho-sp:focus-visible, .gho-more:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  .gho-more{ grid-column:1 / -1; justify-self:start; font-size:12.5px; background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:6px 12px; color:var(--ink); box-shadow:var(--shadow); text-decoration:none; }
+  @media (hover:hover){ .gho-more:hover{ color:var(--ink); border-color:var(--brass-soft); } }
+  :root[data-skin="bauhaus"] .gho-more{ border-radius:0; }
+  :root[data-skin="bauhaus"] .gho-sp{ border-radius:0; }
+  .gho-xr.is-thin{ font-style:italic; }
+  /* a card's bar, with your usual score for the colour marked */
+  .gho-card-res{ display:flex; align-items:center; gap:8px; width:100%; margin-top:4px; }
+  .gho-card-barw{ position:relative; flex:1 1 auto; display:flex; min-width:0; }
+  .gho-tick{ position:absolute; top:-3px; bottom:-3px; width:2px; margin-left:-1px; background:var(--ink); border-radius:1px; box-shadow:0 0 0 1px var(--surface); }
+  .gho-card-pct{ flex:none; font-size:12.5px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .gho-row.is-small .gho-pct, .gho-row.is-small .gho-c-win .gho-v, .gho-row.is-small .gho-share{ color:var(--ink-soft); }
+  .gho-c-form{ display:flex; justify-content:flex-end; }
+  .gho-form{ display:inline-flex; gap:2px; }
+  .gho-fq{
+    display:inline-flex; align-items:center; justify-content:center; width:12px; height:14px; border-radius:2px;
+    font-size:9.5px; font-weight:800; line-height:1; color:var(--ink);
+  }
+  .gho-fq-w{ background:var(--good-soft); }
+  .gho-fq-d{ background:var(--surface-2); }
+  .gho-fq-l{ background:var(--bad-soft); }
+  .gho-lbl{
+    padding:9px 2px 3px calc(var(--lvl, 0) * 14px + 30px); border-bottom:1px solid var(--line);
+    font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft);
+  }
+  .gho-lbl.is-note{ padding-top:5px; padding-bottom:5px; text-transform:none; letter-spacing:0; font-weight:600; font-size:11.5px; }
+  .gho-out{ display:flex; flex-direction:column; gap:6px; margin-top:6px; padding-top:12px; border-top:1px dashed var(--line); }
+  .gho-oh{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:0; font-size:15px; font-weight:800; color:var(--ink); }
+  .gho-oh-n{ font-size:12px; font-weight:600; color:var(--ink-soft); }
+  .gho-out-sub{ margin-left:0; }
+  .gho-out-all{ align-self:flex-start; }
+  .gho-foot{ padding:8px 12px; font-size:12px; line-height:1.45; color:var(--ink-soft); }
+  :root[data-skin="bauhaus"] .gho-note, :root[data-skin="bauhaus"] .gho-status, :root[data-skin="bauhaus"] .gho-tools, :root[data-skin="bauhaus"] .gho-foot,
+  :root[data-skin="bauhaus"] .gho-card, :root[data-skin="bauhaus"] .gho-tag, :root[data-skin="bauhaus"] .gho-fq, :root[data-skin="bauhaus"] .gho-dis, :root[data-skin="bauhaus"] .gho-mk{ border-radius:0; }
+  @media (pointer:coarse){
+    .gho-q-in{ font-size:16px; padding-right:42px; }    /* iOS zooms into anything smaller */
+  }
+  /* 641-959px: Win, Acc. and Last fold into a line under the name */
+  @media (max-width:959px){
+    .gho-row{ grid-template-columns:minmax(0,1fr) 48px 100px 56px 40px 86px 72px; column-gap:8px; }
+    .gho.is-lichess .gho-row{ grid-template-columns:minmax(0,1fr) 48px 100px 56px 72px; }
+    .gho-ins{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .gho-c-win, .gho-c-acc, .gho-c-last{ display:none; }
+    .gho-mid{ display:block; }
+  }
+  /* a phone (and a narrow split view up to 679px): every row is a card */
+  @media (max-width:679px){
+    .gho-side{ padding:14px 12px; }
+    .gho-head{ display:none; }
+    .gho-row, .gho.is-lichess .gho-row{
+      grid-template-columns:repeat(3, minmax(0,1fr)); grid-template-areas:"name name n" "score score score" "win perf prep" "left left acc" "last form form";
+      row-gap:7px; column-gap:10px; padding:10px 2px 10px calc(var(--lvl, 0) * 10px + 2px); align-items:start;
+    }
+    .gho.is-lichess .gho-row{ grid-template-areas:"name name n" "score score score" "win perf acc" "last form form"; }
+    .gho-row.is-none{ grid-template-areas:"name name n"; }
+    .gho-c-name{ grid-area:name; padding-left:0; }
+    .gho-c-n{ grid-area:n; }
+    .gho-c-score{ grid-area:score; }
+    .gho-c-win{ grid-area:win; display:block; }
+    .gho-c-perf{ grid-area:perf; }
+    .gho-c-prep{ grid-area:prep; }
+    .gho-c-left{ grid-area:left; }
+    .gho-c-acc{ grid-area:acc; display:block; }
+    .gho-c-form{ grid-area:form; }
+    .gho-c-last{ grid-area:last; display:block; }
+    .gho-c-empty{ grid-area:n; }
+    .gho-c{ text-align:left; }
+    .gho-c-n, .gho-c-perf{ align-items:flex-start; }
+    .gho-c-n{ align-items:flex-end; text-align:right; }
+    .gho-c-form{ justify-content:flex-start; flex-direction:column; gap:3px; }
+    .gho-lab{ display:block; font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:2px; }
+    .gho-c-score .gho-lab{ display:none; }
+    .gho-c-n .gho-lab{ order:3; margin:1px 0 0; }
+    .gho-lw{ display:inline; color:var(--ink-soft); }
+    .gho-reach{ margin-left:0; }
+    .gho-xr{ white-space:normal; }
+    .gho-mid{ display:none; }
+    .gho-sub, .gho-pre{ margin-left:30px; }
+    .gho-lbl{ padding-left:calc(var(--lvl, 0) * 10px + 32px); }
+    .gho-bar{ height:10px; }
+    .gho-fq{ width:16px; height:18px; font-size:10.5px; }
+    .gho-ins{ grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
+    .gho-card{ padding:10px 11px; }
+    .gho-card-t{ font-size:13.5px; }
+    .gho-tools{ align-self:stretch; justify-content:space-between; min-width:0; }
+    .gho-q{ flex:1 1 100%; }
+    .gho-tools .select-input{ flex:0 1 auto; min-width:0; max-width:100%; }    /* 320px: the longest option would push the page sideways */
+    .gho-c-left .gho-v{ white-space:normal; }
+  }
+  @media (max-width:640px){
+    .history-head > .gh-view{ width:100%; }
+    .history-head > .gh-view .toggle{ flex:1 1 0; }
+    /* the tabs across the phone, as a grid */
+    #view-history .gh-view{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); }      /* seven tabs: their rows are set below */
+    .gh-sub{ gap:0; }
+    .gh-sub-b{ flex:1 1 0; min-width:0; padding:8px 4px 7px; }
+    #view-history .gh-view .toggle{ min-width:0; }
+  }
+  @media (pointer:coarse){
+    .gho-dis, .gho-dis-sp{ width:44px; height:44px; }
+    .gho-nm{ min-height:44px; }
+    .gho-name:not(.is-plain){ min-height:44px; }
+    .gho-sub, .gho-pre, .gho-mid{ margin-left:28px; }
+    #gho-sort{ min-height:44px; font-size:16px; }
+    #gh-view .toggle, .gh-rep-chip, .gh-sub-b{ min-height:44px; }
+    .gho-status-btn, .gho-out-all{ min-height:44px; }
+    .gho-bar.is-live .gho-seg::before{ top:-10px; bottom:-10px; }
+    .gho-c-score{ flex-wrap:wrap; }
+    .gho-wdl{ display:block; flex-basis:100%; font-size:11.5px; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+    .gho-sp, .gho-more{ min-height:40px; }
+    .gho-note .btn{ min-height:44px; }
+  }
+  @media (max-width:679px), (pointer:coarse){
+    .gho-nm{ padding-left:34px; }
+    .gho-nm > .gho-dis, .gho-nm > .gho-dis-sp{ left:-10px; }   /* the 44px button keeps its place (-10px) */
+    .gho-sub, .gho-pre, .gho-mid{ margin-left:34px; }
+  }
+  /* the title block takes the room beside Games | Openings: a long subtitle (two sites, two names)
+     wraps inside it instead of pushing the switch under the title */
+  #view-history .history-head > div:first-child{ flex:1 1 240px; min-width:0; }
+  /* five tabs beside the title (Analytics, 2026-11-20): from 800px the subtitle takes the head's full width under the title and
+     the tabs, so the wider tab row never pushes it (or a long account name) to two lines on any Game History view */
+  @media (min-width:800px){
+    #view-history .history-head{ display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:16px; row-gap:0; align-items:center; }
+    #view-history .history-head > div:first-child{ display:contents; }
+    #view-history .history-head .eyebrow{ grid-column:1; grid-row:1; }
+    #view-history .history-head .title{ grid-column:1; grid-row:2; }
+    #view-history .history-head > .gh-view{ grid-column:2; grid-row:1 / span 2; align-self:center; }
+    #view-history #history-subtitle{ grid-column:1 / -1; grid-row:3; }
+  }

@@ -1,0 +1,138 @@
+  <!-- ============ SETUP ============ -->
+  <section class="view" id="view-setup">
+    <button class="back-link" data-nav="menu">&larr; All drills</button>
+    <div class="panel">
+      <div>
+        <div class="eyebrow">Drill 08</div>
+        <h1 class="title" style="font-size:26px;">Spot the Loose Piece</h1>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Side to move</div>
+        <div class="toggle-row" id="side-row">
+          <button class="toggle" data-val="white">White to move</button>
+          <button class="toggle" data-val="black">Black to move</button>
+          <button class="toggle active" data-val="random">Random</button>
+        </div>
+        <div class="field-hint">Only the side NOT on move has anything to find &#8212; you're hunting for what they've left hanging. The board turns to face whoever's moving.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">How to tag</div>
+        <div class="hotkey-grid">
+          <div class="hotkey-item">
+            <span class="kbd">&#8984;</span><span class="kbd-plus">+</span><span class="kbd">Right-click</span>
+            <span class="hotkey-desc">Tag <b style="color:var(--loose);">loose</b> &#8212; undefended, not under fire yet</span>
+          </div>
+          <div class="hotkey-item">
+            <span class="kbd">&#8997;</span><span class="kbd-plus">+</span><span class="kbd">Right-click</span>
+            <span class="hotkey-desc">Tag <b style="color:var(--hanging);">hanging</b> &#8212; undefended and attacked right now</span>
+          </div>
+        </div>
+        <div class="field-hint">Right-click the same combo on a tagged square to untag it. Kings are never targets.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Position complexity</div>
+        <div class="toggle-row" id="diff-row">
+          <button class="toggle" data-val="easy">Easy</button>
+          <button class="toggle active" data-val="medium">Medium</button>
+          <button class="toggle" data-val="hard">Hard</button>
+        </div>
+        <div class="field-hint">More pieces on the board, more relationships to track.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Clock</div>
+        <div class="toggle-row" id="time-row">
+          <button class="toggle" data-val="15">15s</button>
+          <button class="toggle active" data-val="30">30s</button>
+          <button class="toggle" data-val="45">45s</button>
+          <button class="toggle" data-val="60">60s</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Reveal marker</div>
+        <div class="toggle-row" id="reveal-row">
+          <button class="toggle active" data-val="fill">Solid fill</button>
+          <button class="toggle" data-val="ring">Corner ring</button>
+        </div>
+        <div class="field-hint">How tagged squares are marked once a round ends. Missed pieces always show as a dashed outline.</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="start-drill">Start drill</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PLAY ============ -->
+  <section class="view has-side" id="view-play">
+    <button class="back-link" data-nav="setup">&larr; Change settings</button>
+
+    <div class="hud">
+      <div class="hud-left">
+        <div class="hud-mode" id="hud-mode"><span class="side-dot w" id="side-dot"></span><span id="hud-mode-text">WHITE TO MOVE</span></div>
+        <div class="hud-round" id="hud-round">Find Black's loose pieces &middot; Round 1</div>
+      </div>
+      <div class="clock" id="clock">0:30</div>
+    </div>
+
+    <div class="hotkey-strip">
+      <span><span class="kbd">&#8984;</span>+Right-click &rarr; loose</span>
+      <span><span class="kbd">&#8997;</span>+Right-click &rarr; hanging</span>
+    </div>
+    <div class="anno-hint">
+      <span>Right-click-drag: arrow</span>
+      <span>&#183; plain right-click: highlight</span>
+      <span>&#183; hold <span class="kbd">Z</span><span class="pen-dot" style="background:#2ecc71;"></span><span class="kbd">R</span><span class="pen-dot" style="background:#e5534b;"></span><span class="kbd">F</span><span class="pen-dot" style="background:#3b9cff;"></span><span class="kbd">C</span><span class="pen-dot" style="background:#e8b339;"></span> for color</span>
+      <span>&#183; left-click: clear</span>
+    </div>
+
+    <div class="board-frame">
+      <div class="board-col">
+        <div class="file-labels" id="file-labels-top" style="display:none;"></div>
+        <div class="board-inner">
+          <div class="rank-labels" id="rank-labels"></div>
+          <div class="board" id="board"></div>
+        </div>
+        <div class="file-labels" id="file-labels"></div>
+      </div>
+    </div>
+
+    <div class="side-panel">
+      <div class="controls">
+        <div class="selected-count" id="sel-count">0 tagged</div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" id="clear-sel">Clear</button>
+          <button class="btn btn-primary" id="submit-round">Submit</button>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span><i class="swatch correct"></i> caught</span>
+        <span><i class="swatch partial"></i> mislabeled</span>
+        <span><i class="swatch wrong"></i> false alarm</span>
+        <span><i class="swatch missed-loose"></i> missed loose</span>
+        <span><i class="swatch missed-hanging"></i> missed hanging</span>
+      </div>
+
+      <div class="result-banner" id="result-banner" style="display:none;">
+        <div class="result-line" id="result-line">Round complete</div>
+        <div class="result-sub" id="result-sub"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="next-round">Next position</button>
+          <button class="btn btn-ghost" data-nav="setup">Change settings</button>
+        </div>
+      </div>
+
+      <div class="scoreboard">
+        <div class="stat"><div class="stat-val" id="stat-rounds">0</div><div class="stat-label">Rounds</div></div>
+        <div class="stat"><div class="stat-val" id="stat-acc">&mdash;</div><div class="stat-label">Accuracy</div></div>
+        <div class="stat"><div class="stat-val" id="stat-streak">0</div><div class="stat-label">Streak</div></div>
+        <div class="stat"><div class="stat-val" id="stat-best">0</div><div class="stat-label">Best streak</div></div>
+      </div>
+    </div>
+  </section>
+

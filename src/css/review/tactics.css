@@ -1,0 +1,174 @@
+  /* ---- Tactics (2026-11-03): the review's marks (the board, the move list, the pill, the card, the box) and the Tactics
+     tab. The tactic color is magenta (--tac: white text on it 5.7:1), clear of the engine's, the pens', CLAMP's and the
+     phases' colors; the user's 31 icons keep their own teal (data: URI images, --ic), on a neutral ground wherever
+     they sit on a color. Layers on the board: squares and pieces < the tactic's arrows and rings (z 2) < the move's badge,
+     CLAMP's discs and the icon (z 3) < the engine's arrows (z 4) < the step numbers (z 4, later) < your pens (z 5). ---- */
+  :root{ --tac:#c2187a; }
+  .tx-ic{ display:inline-block; flex:0 0 auto; width:20px; height:20px; background:var(--ic) center / contain no-repeat; vertical-align:middle; }
+  /* on a colored ground (the pill, a picked chip): the badges' white ring round the disc, under the outcome mark */
+  .tx-ic.is-ring{ position:relative; background:none; }
+  .tx-ic.is-ring::before{ content:''; position:absolute; inset:4.4%; border-radius:50%; box-shadow:0 0 0 1.5px #fff; }
+  .tx-ic.is-ring::after{ content:''; position:absolute; inset:0; background:var(--ic) center / contain no-repeat; }
+  /* the board's icon: ON the top-left corner of its key square, 12% out (a piece's head stays clear); inside on the board's
+     top or left edge; inside at 34% when a neighbor's badge or disc is where it would overhang. 42% of a square, 16-32 px */
+  .hv-sq-tac{ position:absolute; top:calc(var(--sq) * -.12); left:calc(var(--sq) * -.12); z-index:3; width:clamp(16px, calc(var(--sq) * .42), 32px); aspect-ratio:1; pointer-events:none; }
+  .hv-sq-tac.is-edge-t{ top:3%; }
+  .hv-sq-tac.is-edge-l{ left:3%; }
+  .hv-sq-tac.is-in{ top:3%; left:3%; width:clamp(14px, calc(var(--sq) * .34), 28px); }
+  .hv-sq-tac::before{ content:''; position:absolute; inset:4.4%; border-radius:50%; box-shadow:0 0 0 1.5px rgba(255,255,255,.95), 0 1px 3px rgba(0,0,0,.45); }
+  .hv-sq-tac::after{ content:''; position:absolute; inset:0; background:var(--ic) center / contain no-repeat; }
+  .hv-sq-tac.is-pick::before{ box-shadow:0 0 0 1.5px #fff, 0 0 0 4px var(--tac), 0 1px 3px rgba(0,0,0,.45); }
+  .tx-pop{ animation:tx-pop .32s cubic-bezier(.2,1.4,.4,1) 1; }
+  @keyframes tx-pop{ 0%{ transform:scale(.6); opacity:0; } 100%{ transform:scale(1); opacity:1; } }
+  .hv-tac-svg{ position:absolute; inset:0 0 auto 0; width:100%; height:auto; aspect-ratio:1 / 1; pointer-events:none; z-index:2; overflow:visible; }      /* the squares' grid (.hv-eng-svg) */
+  .hv-tac-num{ position:absolute; inset:0 0 auto 0; width:100%; height:auto; aspect-ratio:1 / 1; pointer-events:none; z-index:4; overflow:visible; }
+  .hv-tac-svg.is-anim .tx-ring{ animation:tx-ring .5s ease-out 1; transform-box:fill-box; transform-origin:center; }
+  @keyframes tx-ring{ 0%{ transform:scale(1.18); opacity:0; } 60%{ opacity:1; } 100%{ transform:scale(1); } }
+  @keyframes tx-arrow{ from{ opacity:0; } to{ opacity:1; } }
+  /* a tactic arrow's arrival (2026-11-22): from nothing to its group's own faded opacity (arrowOp; no end keyframe) */
+  @keyframes tx-arrow-in{ from{ opacity:0; } }
+  /* the pill on the board frame's top edge (hvTacPillPlace): never on the squares, never over the top strip's words */
+  .tx-pill{ position:absolute; z-index:8; display:inline-flex; align-items:center; gap:8px; max-width:calc(100% - 16px); box-sizing:border-box;
+    padding:5px 12px 5px 9px; border-radius:999px; background:var(--tac); color:#fff; font:700 13px/1.2 "Helvetica Neue",Helvetica,Arial,sans-serif;
+    white-space:nowrap; box-shadow:0 0 0 2px #fff, 0 3px 10px rgba(0,0,0,.35); pointer-events:auto; cursor:default; }
+  .tx-pill-n{ overflow:hidden; text-overflow:ellipsis; }
+  .tx-pill-w{ font-weight:500; padding-left:8px; border-left:1px solid rgba(255,255,255,.55); overflow:hidden; text-overflow:ellipsis; flex-shrink:0; }
+  .tx-pill-plus{ font:700 11px/1 "JetBrains Mono",monospace; padding:3px 5px; border-radius:999px; background:rgba(255,255,255,.22); }
+  .tx-pill.is-mark{ background:var(--surface); color:var(--ink); font-weight:600; box-shadow:0 0 0 2px var(--tac), 0 3px 10px rgba(0,0,0,.25); }
+  .tx-pill.is-tight{ font-size:11.5px; gap:5px; padding:2px 9px 2px 7px; }
+  .tx-pill.is-tight .tx-pill-w{ padding-left:5px; }
+  .tx-pill .tx-ic{ width:22px; height:22px; margin:-3px -1px -3px -4px; }
+  .tx-pill.is-tight .tx-ic{ width:17px; height:17px; margin:-1px 0 -1px -3px; }
+  .tx-pill.is-tiny{ font-size:10.5px; line-height:13px; gap:4px; padding:2px 8px 2px 6px; }
+  .tx-pill.is-tiny .tx-pill-w{ padding-left:4px; }
+  .tx-pill.is-tiny .tx-ic{ width:15px; height:15px; margin:-1px 0 -1px -3px; }
+  .tx-pill-dot{ width:10px; height:10px; border-radius:50%; background:var(--tac); }
+  @media (max-width:520px){ .tx-pill{ font-size:12px; gap:6px; padding:4px 10px 4px 7px; } .tx-pill-w{ padding-left:6px; } }
+  .hv-frame.is-tx-marking{ box-shadow:0 0 0 3px var(--tac); }
+  @media (prefers-reduced-motion:reduce){ .tx-pop, .hv-tac-svg .tx-ring, #hv-tac-card{ animation:none !important; } .hv-tac-svg g:not(.tx-arrow), .hv-tac-num g{ animation:none !important; opacity:1 !important; }
+    /* the tactic arrow keeps its own faded opacity (arrowOp): no inline opacity of 0 to undo (review, 2026-11-23) */
+    .hv-tac-svg g.tx-arrow{ animation:none !important; } }
+  /* the move list: the icon after the move's badge and CLAMP letters, 16 px beside their 14 px discs, its middle level with
+     theirs; the margins keep the row's pitch, -4px on the right uses the cell's own padding */
+  .hv-tac-m{ display:inline-block; width:16px; height:16px; margin-left:2px; margin-right:-4px; vertical-align:-2.15px; margin-top:-3px; margin-bottom:-5px; background:var(--ic) center / contain no-repeat; }
+  .hv-badge.hv-own + .hv-tac-m{ margin-left:4px; }
+  .hv-cc-head .hv-tac-m{ flex:0 0 auto; margin:0; }
+  #hv-pane-moves, .hv-pane{ scroll-padding-bottom:6px; }
+  /* the tactic card: the comment card's slot beside the board (above it); in one column right under the controls */
+  #hv-tac-card{ display:flex; flex-direction:column; gap:7px; flex:0 0 auto; padding:10px 12px; border-left:3px solid var(--tac); overflow:auto; animation:hv-cc-arrive .3s ease-out; }
+  #hv-tac-card[hidden]{ display:none; }
+  #hv-tac-card.is-again{ animation:none; }
+  :root[data-skin="bauhaus"] #hv-tac-card{ border-left-width:4px; }
+  #view-play-history.is-px #hv-tac-card{ display:none !important; }
+  .tx-cc-head{ display:flex; align-items:center; gap:6px; font:700 12.5px/1.4 "JetBrains Mono",monospace; color:var(--ink); }
+  .tx-cc-head .tx-cc-ed{ margin-left:auto; }
+  .tx-tags{ display:flex; flex-wrap:wrap; gap:5px; }
+  .tx-tag{ display:inline-flex; align-items:center; gap:6px; align-self:flex-start; max-width:100%; box-sizing:border-box; padding:2px 10px 2px 2px; border-radius:999px;
+    background:var(--surface-2); color:var(--ink); border:1px solid var(--line); font:700 12.5px/1.2 "Helvetica Neue",Helvetica,Arial,sans-serif; white-space:nowrap; }
+  .tx-tag .tx-ic{ width:22px; height:22px; }
+  .tx-cc-what{ margin:0; font-size:13.5px; line-height:1.45; color:var(--ink); }
+  .tx-cc-line{ margin:0; font-size:13px; line-height:1.45; color:var(--ink-soft); }
+  .tx-cc-mv{ font:600 13px/1.45 "JetBrains Mono",monospace; color:var(--ink); }
+  #hv-tac-card .hv-com-mv{ font:inherit; color:var(--ink); text-decoration-color:var(--tac); }
+  .tx-cc-note{ margin:0; font-size:13px; line-height:1.45; font-style:italic; color:var(--ink); overflow-wrap:anywhere; }
+  /* the move menu's Tactic row: no wider than the menu as it opened (it wraps) */
+  .tx-row{ display:flex; flex-direction:column; width:0; min-width:100%; box-sizing:border-box; }
+  .tx-row .hv-pop-item{ display:flex; align-items:center; gap:8px; min-width:0; }
+  .tx-row .tx-has{ flex-direction:column; align-items:flex-start; gap:3px; }
+  .tx-row .tx-has .tx-tag{ max-width:100%; overflow:hidden; }
+  .tx-row .tx-tag-n{ overflow:hidden; text-overflow:ellipsis; }
+  .tx-row .tx-had{ font-size:12px; color:var(--ink-soft); }
+  .tx-row .kbd{ margin-left:auto; flex:0 0 auto; min-width:22px; box-sizing:border-box; text-align:center; font-size:10.5px; padding:1px 5px; }
+  .tx-plus{ flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; box-sizing:border-box; border-radius:5px; border:1.5px solid var(--tac); color:var(--tac); font-weight:800; line-height:1; }
+  .tx-none-box{ flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; box-sizing:border-box; border-radius:4px; border:1.5px solid var(--ink-soft); font-size:11px; font-weight:800; line-height:1; }
+  /* the tactic box: head, a body that scrolls, the actions always in view */
+  .tx-box{ box-sizing:border-box; display:flex; flex-direction:column; background:var(--surface); color:var(--ink); border:1px solid var(--line);
+    border-top:3px solid var(--tac); border-radius:10px; box-shadow:var(--shadow); overflow:hidden; min-height:0; flex:0 0 auto; }
+  :root[data-skin="bauhaus"] .tx-box{ border-radius:0; }
+  .tx-bh{ flex:0 0 auto; display:flex; align-items:flex-start; gap:8px; padding:9px 12px 6px; }
+  .tx-bt{ flex:1 1 auto; display:flex; flex-direction:column; gap:1px; min-width:0; }
+  .tx-bt b{ font:700 13px/1.25 "JetBrains Mono",monospace; }
+  .tx-bt span{ font-size:12px; line-height:1.3; color:var(--ink-soft); }
+  .tx-body{ flex:1 1 auto; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:9px; padding:2px 12px 10px; overscroll-behavior:contain; }
+  .tx-x{ flex:0 0 auto; width:28px; height:28px; border:0; border-radius:6px; background:none; color:var(--ink-soft); font-size:19px; line-height:1; cursor:pointer; }
+  .tx-f{ display:flex; flex-direction:column; gap:5px; }
+  .tx-fl{ display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 8px; font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft); }
+  .tx-fl i{ font:400 12px/1.3 "Helvetica Neue",Helvetica,Arial,sans-serif; letter-spacing:0; text-transform:none; font-style:normal; }
+  .tx-fl .tx-game{ font:400 12px/1.3 "Helvetica Neue",Helvetica,Arial,sans-serif; letter-spacing:0; text-transform:none; color:var(--ink); }
+  .tx-fl .tx-game b{ font:700 12px/1.3 "JetBrains Mono",monospace; }
+  .tx-in{ box-sizing:border-box; width:100%; min-height:34px; padding:6px 10px; border:1px solid var(--line); border-radius:7px; background:var(--surface-2); color:var(--ink); font:inherit; font-size:13px; }
+  .tx-in::placeholder{ color:var(--ink-soft); opacity:1; }
+  /* a typed field (moves, squares): out of sight until the keyboard reaches it (or it holds text), so the pointer's box keeps its size */
+  .tx-in.tx-type{ width:104px; min-height:30px; padding:3px 8px; font-size:12.5px; }
+  .tx-in.tx-type:not(:focus):placeholder-shown{ position:absolute; width:1px; height:1px; min-height:0; padding:0; border:0; opacity:0; overflow:hidden; }
+  .tx-chips{ position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+  .tx-chip{ display:inline-flex; align-items:center; gap:5px; min-height:30px; box-sizing:border-box; padding:4px 10px; border:1px solid var(--line);
+    border-radius:999px; background:none; color:var(--ink); font:inherit; font-size:12.5px; line-height:1.2; cursor:pointer; white-space:nowrap; }
+  span.tx-chip{ cursor:default; }
+  .tx-chip[aria-pressed="true"], .tx-chip[aria-checked="true"]{ background:var(--tac); border-color:var(--tac); color:#fff; font-weight:600; }
+  .tx-chip.is-more, .tx-chip.is-game{ border-style:dashed; color:var(--ink-soft); }
+  .tx-chip.is-game{ font:600 12px/1.2 "JetBrains Mono",monospace; color:var(--ink); }
+  .tx-chip .tx-cx{ color:var(--ink-soft); font-size:14px; line-height:1; }
+  .tx-chip .tx-ic{ width:18px; height:18px; margin-left:-5px; }
+  .tx-chip.is-ico{ padding:3px 9px 3px 8px; gap:4px; min-height:28px; }
+  .tx-chip[hidden]{ display:none !important; }
+  .tx-chips.is-fill{ gap:4px; }
+  .tx-chip.is-sq{ font:600 12.5px/1.2 "JetBrains Mono",monospace; }
+  .tx-chip .tx-num{ display:inline-flex; align-items:center; justify-content:center; width:17px; height:17px; border-radius:50%; background:var(--tac); color:#fff; font:700 10.5px/1 "JetBrains Mono",monospace; }
+  .tx-chip.is-ck .tx-ckd{ display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; color:#fff; font:800 10px/1 "JetBrains Mono",monospace; }
+  .tx-chip.is-ck[aria-pressed="true"]{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  .tx-chip.is-ck.is-on{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  .tx-icon-row{ gap:5px 10px; }
+  .tx-more{ display:flex; flex-direction:column; gap:5px; padding:6px 0 2px; border-top:1px dashed var(--line); }
+  .tx-more-h{ margin-top:2px; }
+  .tx-res{ min-height:30px; }
+  .tx-none-t{ margin:0; font-size:12.5px; line-height:1.4; color:var(--ink-soft); }
+  .tx-promo-l{ font-size:12px; color:var(--ink-soft); }
+  .tx-same{ font-size:12.5px; line-height:1.4; color:var(--ink); }
+  .tx-over{ margin:0; font-size:12.5px; line-height:1.4; color:var(--ink-soft); }
+  .tx-two{ display:grid; grid-template-columns:1fr 1fr; gap:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .tx-two button{ min-height:36px; padding:6px 8px; border:0; background:none; color:var(--ink); font:inherit; font-size:12.5px; line-height:1.25; cursor:pointer; }
+  .tx-two button + button{ border-left:1px solid var(--line); }
+  .tx-two button[aria-checked="true"]{ background:var(--ink); color:var(--surface); font-weight:700; }
+  /* four choices (2026-11-05): this side's two on the first row, the other side's two under them */
+  .tx-two.is-four button:nth-child(3){ border-left:0; }
+  .tx-two.is-four button:nth-child(n+3){ border-top:1px solid var(--line); }
+  .tx-two button:disabled{ color:var(--ink-soft); opacity:.55; cursor:not-allowed; }
+  .tx-flip-note{ margin:6px 0 0; font-size:12px; line-height:1.4; color:var(--ink-soft); }
+  .tx-err{ margin:0; font-size:12.5px; line-height:1.4; color:color-mix(in srgb, var(--bad) 70%, var(--ink)); }
+  .tx-err[hidden]{ display:none; }
+  .tx-acts{ flex:0 0 auto; display:flex; align-items:center; gap:8px; padding:8px 12px 10px; border-top:1px solid var(--line); background:var(--surface); }
+  .tx-acts .tx-sp{ flex:1 1 auto; }
+  .tx-btn{ min-height:34px; padding:6px 14px; border:1px solid var(--line); border-radius:8px; background:none; color:var(--ink); font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
+  .tx-btn.is-go{ background:var(--ink); color:var(--surface); border-color:var(--ink); }
+  .tx-lnk{ border:0; background:none; padding:0; color:var(--ink); font:inherit; font-size:12.5px; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+  .tx-box .tx-del{ color:color-mix(in srgb, var(--bad) 70%, var(--ink)); align-self:flex-start; }      /* 4.5:1 on every skin */
+  .tx-box .tx-note-l{ min-width:0; max-width:46%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; }
+  /* (every selector here ends in a class, an id or a tag, never :is() or :not(): a rule that ends in those is checked on every
+     element at every style pass, and the review's board and move list are drawn again at each step) */
+  .tx-box button:focus-visible, .tx-box input:focus-visible, #hv-tac-card button:focus-visible, .tx-row button:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  .tx-f.is-row{ flex-direction:row; align-items:center; gap:8px; }
+  .tx-f.is-row > .tx-fl{ flex:0 0 54px; }
+  .tx-f.is-line > .tx-fl{ flex:0 0 auto; }
+  .tx-f.is-row > .tx-chips{ flex:1 1 auto; min-width:0; }
+  .tx-f.is-nolabel > .tx-fl{ display:none; }
+  .tx-chip.is-find{ padding:4px 12px; }
+  .tx-chip.is-find svg{ width:16px; height:16px; }
+  .tx-chips.is-scroll{ flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px; scrollbar-width:none; -webkit-mask-image:linear-gradient(to right, #000 86%, transparent); mask-image:linear-gradient(to right, #000 86%, transparent); }
+  .tx-chips.is-scroll::-webkit-scrollbar{ display:none; }
+  .tx-hide{ display:none !important; }
+  .tx-box.is-phone{ margin:6px 0 0; }
+  .tx-box.is-phone .tx-body{ gap:8px; padding:2px 10px 8px; }
+  .tx-box.is-phone .tx-bh{ padding:8px 10px 4px; }
+  .tx-box.is-phone .tx-acts{ padding:6px 10px 8px; }
+  body.tx-marking-phone #home-fab, body.tx-marking-phone #settings-fab{ display:none !important; }
+  .hv-boardcol.is-tx > #hv-row-top, .hv-boardcol.is-tx > #hv-row-bottom, .hv-boardcol.is-tx > #hv-controls, .hv-boardcol.is-tx > #hv-anno-hint, .hv-boardcol.is-tx > #hv-cd, .hv-boardcol.is-tx > #hv-sq-ask{ display:none !important; }
+  @media (max-width:899.98px){ #hv-tac-card{ order:5; } #tx-box{ order:3; } }
+  @media (pointer:coarse){
+    .tx-in{ min-height:44px; } .tx-chip, .tx-chip.is-ico, .tx-two button, .tx-btn{ min-height:44px; }
+    .tx-x{ width:44px; height:44px; margin:-8px -6px -8px 0; }
+    .tx-lnk{ min-height:44px; display:inline-flex; align-items:center; }
+    .tx-row .hv-pop-item{ min-height:44px; }
+    #hv-tac-card .hv-com-mv{ display:inline-block; padding:12.5px 0; margin:-12.5px 0; }      /* a finger's 44 px, the line's height kept */
+    .tx-cc-head .tx-cc-ed{ margin:-12px 0 -12px auto; }
+  }

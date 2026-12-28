@@ -1,0 +1,124 @@
+  /* ---- Puzzle Dashboard (2026-11-03): Overview | History | Saved, one head on all three (PUZZLE DASHBOARD in the
+     script). The back pill is Challenges' (above); the tabs are Game History's Games | Openings switch; the period is
+     its quieter underline row (gh-sub), so it can't be read as a second set of page tabs ---- */
+  #view-puzzle-dash, #view-saved, #view-puzzle-history{ --pd-soft:color-mix(in srgb, var(--ink-soft) 62%, var(--ink)); --pzd-win:var(--gho-win, var(--good)); }
+  #view-puzzle-dash.active, #view-saved.active{ padding-bottom:64px; }    /* clear of the fixed Friends tab, like History */
+  :root:not([data-skin="uptown"]) .pzd-head .eyebrow{ color:var(--ink-soft); }   /* as Challenges': Uptown's is a sign */
+  .pzd-head h1{ margin:0; }
+  .history-head > .pzd-tabs{ align-self:center; flex-wrap:nowrap; }
+  .pzd-tabs .toggle{ position:relative; min-width:92px; }
+  .pzd-tabs .toggle::before{ content:""; position:absolute; inset:-5px -1px; }
+  :is(#view-puzzle-dash, #view-puzzle-history, #view-saved) .pzd-tabs .toggle.active{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  @media (max-width:620px){
+    .history-head > .pzd-tabs{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); width:100%; }
+    .pzd-tabs .toggle{ min-width:0; min-height:44px; }
+  }
+  .pzd-period{ display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; margin-top:-2px; }
+  .pzd-period .gh-sub{ margin:0; }
+  .pzd-days-l{ font-size:13px; color:var(--pd-soft); }
+  /* each its own width (gh-sub's phone rule shares the row out, 45px each in Chess Book); the tap area grows up and
+     down only, so neighbors never cover each other */
+  .pzd-days .gh-sub-b{ position:relative; flex:0 0 auto; padding-left:10px; padding-right:10px; }
+  .pzd-days .gh-sub-b::before{ content:""; position:absolute; inset:-9px 0; }
+  .pzd-wait{ font-size:12.5px; color:var(--pd-soft); }
+  .btn.pzd-ink{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  .btn.pzd-ink:hover{ background:color-mix(in srgb, var(--ink) 86%, var(--surface)); }
+  #view-puzzle-dash .ch-box .btn, .pzd-saved-acts .btn{ min-height:44px; }
+  .pzd-saved-acts{ margin-top:-4px; }
+
+  /* Overview: the brief, Themes, On this device */
+  .pzd-body{ display:flex; flex-direction:column; gap:14px; min-width:0; }
+  /* the numbers dim while another period loads, under labels, source line and buttons that stay solid (the period's own
+     buttons are off meanwhile: pdb.lock); the cards stay solid too (Uptown's map must not show through) */
+  .pzd-body.is-loading :is(.pzd-delta, .pzd-spark, .pzd-big, .pzd-d, .pzd-bar, .pzd-legend, .pzd-yard, .pzd-nums, .pzd-perf, .pzd-none){ opacity:.55; }
+  .pzd-card, .pzd-brief{ min-width:0; display:flex; flex-direction:column; gap:10px; padding:16px 18px 14px; background:var(--surface); color:var(--ink);
+    border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); }
+  :root[data-skin="bauhaus"] :is(.pzd-card, .pzd-brief){ border-radius:0; border-width:2px; }
+  :root[data-skin="uptown"] :is(.pzd-card, .pzd-brief){ border-radius:4px; }
+  .pzd-k{ margin:0; font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--pd-soft); }
+  .pzd-stats{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:0; }
+  .pzd-stat{ min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:2px 22px 4px; }
+  .pzd-stat:first-child{ padding-left:0; }
+  .pzd-stat:last-child{ padding-right:0; }
+  .pzd-stat + .pzd-stat{ border-left:1px solid var(--line); }
+  .pzd-hero{ font-size:54px; font-weight:800; line-height:1; letter-spacing:-.02em; margin-top:2px; font-variant-numeric:tabular-nums; }
+  .pzd-big{ font-size:40px; font-weight:800; line-height:1; letter-spacing:-.02em; margin-top:2px; font-variant-numeric:tabular-nums; }
+  .pzd-big small{ font-size:22px; font-weight:700; margin-left:1px; }
+  .pzd-prov{ font-size:12.5px; color:var(--pd-soft); }
+  .pzd-delta{ font-size:13.5px; font-weight:600; line-height:1.35; }
+  .pzd-arrow{ font-size:11px; margin-right:3px; }
+  .pzd-arrow.up{ color:var(--pzd-win); }
+  .pzd-arrow.down{ color:var(--bad); }
+  .pzd-d{ font-size:12.5px; line-height:1.45; color:var(--pd-soft); }
+  .pzd-d b{ color:var(--ink); font-weight:700; }
+  .pzd-spark{ display:block; width:100%; max-width:260px; height:46px; overflow:visible; }
+  .pzd-stat .pzd-acts{ margin-top:auto; padding-top:6px; max-width:100%; }
+  .pzd-bar{ display:flex; gap:2px; width:100%; height:8px; }
+  .pzd-bar > i{ display:block; min-width:3px; border-radius:2px; }
+  .pzd-bar .s1{ background:var(--pzd-win); }
+  .pzd-bar .s2{ background:var(--ink-soft); }
+  .pzd-bar .s3{ background:var(--bad); }
+  .pzd-bar.thin{ height:6px; }
+  .pzd-legend{ display:flex; flex-wrap:wrap; gap:2px 12px; font-size:12px; line-height:1.4; color:var(--ink); }
+  .pzd-legend span{ display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+  .pzd-legend i{ width:9px; height:9px; border-radius:2px; display:inline-block; }
+  .pzd-src{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; padding-top:10px; border-top:1px solid var(--line); font-size:12px; line-height:1.45; color:var(--pd-soft); }
+  .pzd-src a{ position:relative; color:var(--ink); text-decoration:underline; text-underline-offset:2px; }
+  .pzd-src a::before{ content:""; position:absolute; inset:-14px -4px; }
+  .pzd-src .warn{ color:color-mix(in srgb, var(--bad) 60%, var(--ink)); font-weight:600; }
+  /* Lichess down: the warning, the time to try again and Try again on their own row, clear of the link's tap area */
+  .pzd-src-down{ flex:1 1 100%; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:14px; }
+  .pzd-btn{ display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px 8px; min-height:44px; max-width:100%; padding:9px 16px; white-space:normal; text-align:left; }
+  /* an off button (Needs Lichess, another period on its way, Try again before its time) keeps its words readable
+     (4.5:1): soft ink on no fill and a dashed edge say it's off, never a fade */
+  #view-puzzle-dash :is(.pzd-btn, .pzd-sbtn)[disabled]{ opacity:1; background:transparent; border-color:var(--line); border-style:dashed; color:var(--pd-soft); cursor:default; }
+  .pzd-tag{ display:inline-block; padding:2px 5px 1px; border:1px solid currentColor; border-radius:3px; font-family:"JetBrains Mono",monospace;
+    font-size:10px; font-weight:700; letter-spacing:.06em; line-height:1.2; text-transform:uppercase; white-space:nowrap; }
+  /* Themes: one card, the yardstick on top, Work on | Strengths side by side */
+  .pzd-yard{ margin:0; padding-bottom:10px; border-bottom:1px solid var(--line); font-size:13.5px; line-height:1.45; color:var(--ink); }
+  .pzd-yard b{ font-variant-numeric:tabular-nums; }
+  .pzd-cols{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:0; align-items:start; }
+  .pzd-col{ min-width:0; display:flex; flex-direction:column; gap:8px; }
+  .pzd-col:first-child{ padding-right:20px; }
+  .pzd-col + .pzd-col{ padding-left:20px; border-left:1px solid var(--line); }
+  @media (max-width:759px){
+    .pzd-cols{ grid-template-columns:minmax(0, 1fr); }
+    .pzd-col:first-child{ padding-right:0; }
+    .pzd-col + .pzd-col{ padding-left:0; border-left:0; border-top:1px solid var(--line); padding-top:12px; margin-top:6px; }
+  }
+  .pzd-card .ch-box-title{ margin:0; }
+  .pzd-sub{ margin:-4px 0 0; font-size:12.5px; line-height:1.45; color:var(--pd-soft); }
+  .pzd-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; }
+  .pzd-row{ display:flex; flex-direction:column; gap:6px; padding:9px 0 10px; border-top:1px solid var(--line); min-width:0; }
+  .pzd-row-top{ display:flex; align-items:center; justify-content:space-between; gap:6px 10px; flex-wrap:wrap; min-height:22px; }
+  .pzd-row-mid{ display:flex; align-items:center; gap:12px; }
+  .pzd-row-mid .pzd-bar{ flex:0 0 34%; max-width:150px; }
+  .pzd-name{ font-size:15px; font-weight:700; line-height:1.3; overflow-wrap:anywhere; min-width:0; }
+  .pzd-perf{ font-size:12px; color:var(--pd-soft); white-space:nowrap; }
+  .pzd-perf b{ font-family:"JetBrains Mono",monospace; font-size:13.5px; color:var(--ink); margin-left:2px; }
+  .pzd-nums{ flex:1 1 auto; min-width:0; font-size:12.5px; line-height:1.4; color:var(--ink); }
+  .pzd-acts{ display:flex; flex-wrap:wrap; gap:8px; }
+  .pzd-sbtn{ position:relative; display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:6px 10px; font-size:13px; white-space:nowrap; }
+  .pzd-sbtn::before{ content:""; position:absolute; inset:-5px -1px; }
+  .pzd-more{ align-self:flex-start; position:relative; min-height:36px; padding:6px 0; background:none; border:0; font:inherit; font-size:13px; color:var(--ink);
+    text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+  .pzd-more::before{ content:""; position:absolute; inset:-5px -6px; }
+  .pzd-none{ margin:0; padding:10px 0 2px; border-top:1px solid var(--line); font-size:13px; line-height:1.45; color:var(--ink); }
+  .pzd-none.first{ border-top:0; padding-top:0; }
+  .pzd-drow{ display:flex; align-items:center; justify-content:space-between; gap:8px 14px; flex-wrap:wrap; padding:9px 0; border-top:1px solid var(--line); }
+  .pzd-dtext{ font-size:13.5px; line-height:1.4; min-width:0; flex:1 1 220px; }
+  .pzd-dtext b{ font-family:"JetBrains Mono",monospace; font-size:14px; }
+  .pzd-dtext span{ color:var(--pd-soft); font-size:12.5px; }
+  .pzd-waitcard{ font-size:13px; color:var(--pd-soft); }
+  .pzd-brief:focus{ outline:none; }
+  .pzd-brief:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }   /* the focus after Try again (pdbRender) */
+  /* Saved's sort, where "Saved, Missed first" sends the focus: the ring the app's selects drop on focus */
+  #saved-sort:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  #view-puzzle-dash .ch-box{ gap:12px; }
+  #view-puzzle-dash .ch-fix{ font-size:13.5px; line-height:1.5; }
+  @media (max-width:619px){
+    .pzd-stats{ grid-template-columns:minmax(0, 1fr); gap:16px; }
+    .pzd-stat{ padding:0; }
+    .pzd-stat + .pzd-stat{ border-left:0; border-top:1px solid var(--line); padding-top:14px; }
+    .pzd-hero{ font-size:50px; }
+  }
