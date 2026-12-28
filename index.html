@@ -7017,6 +7017,20 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .ck-tr{ font:inherit; font-size:12.5px; line-height:1.4; color:var(--ink); background:none; border:0; padding:3px 0; text-align:left; cursor:pointer; }
   .ck-tr b{ font-family:"JetBrains Mono",monospace; }
   @media (hover:hover){ .ck-tr:hover{ text-decoration:underline; text-underline-offset:2px; } }
+  /* a pair's Practice (2026-12-28): the button, how its puzzles stand, an exercise the app has; "All ten pairs" opens the others */
+  .lp-row{ display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; margin:0 0 12px; font-size:12.5px; line-height:1.4; color:var(--ink-soft); }
+  .lp-row[hidden], .ck-train[hidden]{ display:none; }
+  .lp-row.is-wait{ visibility:hidden; }
+  .lp-go{ gap:4px; padding-right:12px; font-size:12.5px; font-weight:600; color:var(--ink); }
+  .lp-go[hidden]{ display:none; }
+  .lp-n{ margin-left:2px; }
+  .lp-t:empty{ display:none; }
+  #lp-more{ margin-top:10px; }
+  .lp-more{ text-decoration:none; }
+  .lp-more span{ text-decoration:underline; text-underline-offset:2px; }          /* (the words alone: never the tag) */
+  .lp-more small{ display:inline-block; margin-left:4px; padding:1px 5px; border-radius:4px; background:var(--surface-2); color:color-mix(in srgb, var(--ink-soft) 40%, var(--ink)); font:600 10px/1.4 "JetBrains Mono",monospace; letter-spacing:.04em; }
+  .ck-tr.is-0{ color:var(--ink-soft); cursor:default; text-decoration:none; }
+  #ct-mom > .lp-row{ margin:0 0 12px; }
   .ck-mm{ font-size:11.5px; line-height:1.3; font-weight:600; color:var(--ink); }
   :root[data-skin="bauhaus"] .ck-seg, :root[data-skin="bauhaus"] .ck-mxc{ border-radius:0; }
   @media (pointer:coarse){
@@ -7027,6 +7041,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     .ck-sb{ min-height:44px; }
     .ck-mxc{ width:46px; height:46px; }
     .ck-tr{ min-height:44px; }
+    .ck-tr.is-0{ min-height:0; }          /* no button, no room kept for a finger: the line stays by its own row */
   }
   @media (max-width:520px){
     .ck-sw{ flex-direction:column; align-items:stretch; }
@@ -45209,6 +45224,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       ctDrawMoments();              // its own state (a chip, Show more, the piece set) may have changed
     }
     ctBack();
+    lpSync();                       // the letter pairs' Practice: what the card's rows say (letter-pairs-practice.js)
     CT_MS = performance.now() - t0;
   }
   function ctDrawAll(md, all){
@@ -46124,6 +46140,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     chips.appendChild(b);
     head.append(ht, chips);
     box.appendChild(head);
+    const lp = !!f.pair && f.side==='mine' && LP_KS.indexOf(f.pair) >= 0 && lpOn();
+    if(lp) box.appendChild(lpRow(f.pair, 'lpm'));          // a pair's moves: its Practice here too
     const grid = ghEl('div', 'ct-mgrid');
     shown.forEach(y=> grid.appendChild(ctMomCard(ckMomEntry(y))));
     box.appendChild(grid);
@@ -46134,6 +46152,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       box.appendChild(m);
     }
     ctMomFill(grid);
+    if(lp) lpSync();          // (filled before the keyboard goes back: a hidden button can't take it)
     const el = onH ? h : fid ? Array.from(box.querySelectorAll('[data-fid]')).find(y=> y.dataset.fid===fid) : null;
     if(el) try{ el.focus({ preventScroll:true }); }catch(e){}
     return true;
@@ -46246,6 +46265,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const max = Math.max(1, ...Object.values(P)), wn = D.cut ? D.dw : ctPerName(D.p);
     const sec = ghEl('div', 'ck-mx'), h = ghEl('h4', 'ct-k', 'Letters on the same move \u00b7 '+(my ? 'yours' : 'theirs'));
     h.id = 'ck-mx-h';
+    if(lpOn()){ h.tabIndex = -1; h.dataset.fid = 'lp|h'; }          // (the keyboard comes here when a pair's button goes away and it has no line of its own)
     sec.setAttribute('role', 'group'); sec.setAttribute('aria-labelledby', 'ck-mx-h');
     sec.append(h, ghEl('p', 'ct-sub ck-mxsub', two+' of '+ghoN(L.length, 'move')+' of '+(my ? 'yours' : 'theirs')+' with letters carry two or more ('+wn+').'));
     const g = ghEl('div', 'ck-mxg');
@@ -46266,25 +46286,44 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     for(let j = 0; j < 4; j++){ const cl = ghEl('span', 'ck-mxl'); cl.appendChild(ctDisc(CLAMP_K[j], !my)); g.appendChild(cl); }
     sec.appendChild(g);
     const top = Object.entries(P).filter(x=> x[1] >= 3).sort((a, b)=> b[1] - a[1] || K5.indexOf(a[0][0]) - K5.indexOf(b[0][0])).slice(0, 3);
-    if(top.length){
+    const lp = my && lpOn();          // (2026-12-28) Yours: each pair's Practice (letter-pairs-practice.js), the pairs without a line of their own too
+    if(top.length || lp){
       const tl = ghEl('div', 'ck-train');
       tl.appendChild(ghEl('span', 'ct-k', 'What to train'));
-      top.forEach(([k, n])=>{
+      const line = (to, k, n)=>{
         const b = ghEl('button', 'ck-tr'), lab = ghEl('b', '', k.charAt(0)+' + '+k.charAt(1));
         b.type = 'button'; b.dataset.act = 'ckpair'; b.dataset.pair = k; b.dataset.fid = 'tr|'+k;
         b.append(lab, document.createTextNode(' \u00b7 '+ghoN(n, 'move')+': '+(CK_TRAIN[k] || 'these two together')));
         b.setAttribute('aria-label', k.charAt(0)+' and '+k.charAt(1)+', '+ghoN(n, 'move')+': train '+(CK_TRAIN[k] || 'these two together')+'. Show them');
-        tl.appendChild(b);
+        to.appendChild(b);
+        if(lp) to.appendChild(lpRow(k, 'lp'));
+      };
+      if(lp) tl.appendChild(lpNote());
+      if(!top.length) tl.appendChild(ghEl('p', 'ct-sub', 'No pair with 3 moves or more ('+wn+').'));
+      top.forEach(([k, n])=> line(tl, k, n));
+      if(lp) lpFold(tl, LP_KS.filter(k=> !top.some(x=> x[0]===k)).sort((a, b)=> (P[b] || 0) - (P[a] || 0)), (to, k)=>{
+        if(P[k]) return line(to, k, P[k]);
+        const z = ghEl('span', 'ck-tr is-0');          // no move with both letters in the period: nothing to open, its puzzles all the same
+        z.append(ghEl('b', '', lpName(k)), document.createTextNode(' \u00b7 no moves: '+CK_TRAIN[k]));
+        to.append(z, lpRow(k, 'lp'));
       });
+      else if(!my && lpOn()){
+        const b = ghEl('button', 'ct-l', 'Practice is under Yours');
+        b.type = 'button'; b.dataset.act = 'ckside'; b.dataset.v = 'mine'; b.dataset.fid = 'lp|all';
+        tl.appendChild(b);
+      }
       sec.appendChild(tl);
     }
-    sec.appendChild(ghEl('p', 'ct-sub info-only', 'Letters on the same move: each cell counts the moves of '+(my ? 'yours' : 'theirs')+' in the period that carry both letters (the card\u2019s Yours or Theirs); a darker cell, more moves. A cell opens those moves. What to train: the side\u2019s three strongest pairs with 3 moves or more.'));
+    sec.appendChild(ghEl('p', 'ct-sub info-only', 'Letters on the same move: each cell counts the moves of '+(my ? 'yours' : 'theirs')+' in the period that carry both letters (the card\u2019s Yours or Theirs); a darker cell, more moves. A cell opens those moves. What to train: the side\u2019s three strongest pairs with 3 moves or more.'+(lp ? ' All ten pairs opens the others.' : '')));
+    if(lp) lpInfo(sec);
     box.appendChild(sec);
+    if(lp) lpFill();          // (what this visit knows already, at once: the way back from a run finds its button)
   }
   // the click on any of the card's ck controls
   function ckAct(t, a){
+    if(a==='ckprac' || a==='ckmore' || a==='ckfold' || a==='ckset' || a==='ckpuz') return lpAct(t, a);          // a pair's Practice
     if(a==='ckm'){ let f = null; try{ f = JSON.parse(t.dataset.f || 'null'); }catch(e){ f = null; } if(f) ckSetMoments(f, t.dataset.fid); return; }
-    if(a==='ckside'){ ctSide(t.dataset.v); return; }
+    if(a==='ckside'){ const f = t.dataset.fid || ''; ctSide(t.dataset.v); if(/^lp/.test(f) && document.activeElement===document.body) ctFocus(document.getElementById('ck-mx-h')); return; }          // ("Practice is under Yours", pressed during a game)
     if(a==='ckkind'){
       const v = t.dataset.v==='passed' ? 'passed' : 'made';
       if(CK.kind===v) return;
@@ -56876,17 +56915,22 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // an item that can be played: a puzzle with its start and its line; the game named is the card's (else its newest), the game
   // object when it is in memory
   function gzRunItem(f, e){
+    const X = gzRunAt(f, e);
+    if(!X) return null;
+    const id = String(X.G.id);
+    let g = e && e.g && String(e.g.id)===id ? e.g : null;
+    if(!g) g = GH_STATE.games.find(x=> String(x.id)===id) || (ghCcUp() && ccIsId(id) ? ccGameById(id) : null) || null;
+    return { it:X.it, G:X.G, g };
+  }
+  // ... without looking for its game among the loaded ones: enough to know that it can be played (2026-12-28: a long list asks for each one)
+  function gzRunAt(f, e){
     let it = (e && e.tr ? TR.P.get(f) : null) || GZ.P.get(f) || DI.P.get(f) || WDP.P.get(f) || SE.P.get(f);      // a Train it run: its own item (TR.P) first
     if(it && !it.tr && it.kind==='plan' && typeof trFtp==='function') it = trFtp(it);       // (a Find the plan board with a Train it record: stage 2)
     if(!it || (it.kind!=='job' && it.kind!=='mate' && it.kind!=='def' && it.kind!=='plan' && it.kind!=='see' && !gkKind(it.kind)) || gkHid(it) || typeof it.fen!=='string' || !Array.isArray(it.line) || !it.line.length) return null;
     if(it.kind==='see' && !seItemOk(it)) return null;
     const games = Array.isArray(it.games) ? it.games : [];
     const G = (e && e.G && games.some(x=> x===e.G || String(x.id)===String(e.G.id)) ? e.G : null) || games[0];
-    if(!G || !(Number(G.q) > 0)) return null;
-    const id = String(G.id);
-    let g = e && e.g && String(e.g.id)===id ? e.g : null;
-    if(!g) g = GH_STATE.games.find(x=> String(x.id)===id) || (ghCcUp() && ccIsId(id) ? ccGameById(id) : null) || null;
-    return { it, G, g };
+    return G && Number(G.q) > 0 ? { it, G } : null;
   }
   // "3+2" from the stored "180+2"
   function gzTcW(tc){
@@ -56923,6 +56967,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function gzHudLine(rp){
     if(rp.door==='ps') return trHudLine(rp);            // Train it: the run and the structure, never the plan
     if(rp.P.kind==='plan') return wdpHudLine(rp);       // Find the plan: never the idea's name
+    if(rp.lp) return (rp.again ? 'Again: '+rp.total+' you missed \u00b7 '+rp.pos+' of '+rp.total : 'Puzzle '+rp.pos+' of '+rp.total)+' \u00b7 '+lpName(rp.lp)+' \u00b7 '+(GZ_KW[rp.P.kind] || 'Puzzle');          // a letter pair's run: the pair you pressed, and which of the two kinds this one is
     return (rp.again ? 'Again: '+rp.total+' you missed \u00b7 '+rp.pos+' of '+rp.total : 'Puzzle '+rp.pos+' of '+rp.total)+' \u00b7 '+(GZ_KW[rp.P.kind] || 'Puzzle')+' \u00b7 from your '+(rp.P.kind==='see' ? 'blunders' : 'game');
   }
   // the board's dress for a game puzzle (11.2): the class that hides the scoreboard (its box kept), Link and Save; the rating
@@ -57021,22 +57066,27 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     GZ.shown = Math.max(GZ.shown || 0, document.querySelectorAll('#gz-grid .gz-m').length);      // drawn again on the way back, any width
     gzRun(keys, md.list);
   }
-  // Solve: up to 10 of this chip and these Filters, the due ones first (the most overdue first), then new, in the grid's order
+  // the puzzles one press plays, up to 10 of a list: the due ones first (the most overdue first), then new, in the list's order (by: the
+  // new ones' own). Solve's, and a letter pair's Practice
+  function gzDeal(list, today, by){
+    const due = [], nw = [];
+    list.forEach(e=>{
+      const A = GZ.A.get(e.it.f);
+      if(!A || !Array.isArray(A.t) || !A.t.length) nw.push(e);
+      else if(A.lv < GZ_LEARNED && A.due > 0 && A.due <= today) due.push(e);
+    });
+    due.sort((a, b)=> GZ.A.get(a.it.f).due - GZ.A.get(b.it.f).due);
+    if(by) nw.sort(by);
+    const R = due.concat(nw).filter(e=> !!gzRunAt(e.it.f, e));
+    const L = seApart(R, GZ_RUN, today);                  // (2026-12-25) never two that give each other away, nor one whose twin you tried today
+    return L.length ? L : seApart(R, GZ_RUN);             // (nothing else left today: the button still opens them)
+  }
+  // Solve: this chip and these Filters
   function gzSolve(){
     const md = GZ.model;
     if(!md) return;
     if(md.k==='plan') return wdpSolve(md);                // Find the plan: its set
-    const due = [], nw = [];
-    md.list.forEach(e=>{
-      const A = GZ.A.get(e.it.f);
-      if(!A || !Array.isArray(A.t) || !A.t.length) nw.push(e);
-      else if(A.lv < GZ_LEARNED && A.due > 0 && A.due <= md.today) due.push(e);
-    });
-    due.sort((a, b)=> GZ.A.get(a.it.f).due - GZ.A.get(b.it.f).due);
-    if(md.k==='def') nw.sort(diNewSort);
-    const R = due.concat(nw).filter(e=> !!gzRunItem(e.it.f, e));
-    let L = seApart(R, GZ_RUN, md.today);                 // (2026-12-25) never two that give each other away, nor one whose twin you tried today
-    if(!L.length) L = seApart(R, GZ_RUN);                 // (nothing else left today: the button still opens them)
+    const L = gzDeal(md.list, md.today, md.k==='def' ? diNewSort : null);
     if(!L.length) return;
     GZ.back = { y:window.scrollY, fid:'gz-go', fid2:L[0].fid };
     GZ.y = null;
@@ -57053,7 +57103,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const myFetch = pzResetForRound();
     spPlayUi();
     const again = !!S.again && S.index >= S.n0;
-    const rp = { kind:'game', key:X.it.f, P:X.it, G:X.G, g:X.g, door:S.home==='ps' ? 'ps' : '', label:S.home==='ps' ? 'Train it' : 'Puzzles from your games', again,
+    const rp = { kind:'game', key:X.it.f, P:X.it, G:X.G, g:X.g, door:S.home==='ps' ? 'ps' : '', label:S.home==='ps' ? 'Train it' : 'Puzzles from your games', again, lp:S.lp || '',          // (lp: a letter pair's run, 'CL')
       pos:again ? S.index - S.n0 + 1 : S.index + 1, total:again ? S.queue.length - S.n0 : S.n0 };
     try{ pzStartRound(gzEntry(X.it, X.G, X.g), myFetch, rp); roundPz.gzT0 = Date.now(); }
     catch(e){ S.home==='ps' ? pzShowError('This position wouldn\u2019t load.', 'Skip it, or go back to '+psName(S.card)+'.') : pzShowError('This puzzle wouldn\u2019t load.', 'Skip it, or go back to Puzzles from your games.'); }
@@ -59591,8 +59641,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     if(P.chk) t += ' You were in check.';
     else if(P.th && P.th[0]){
-      const th = gzLineSan(diPassFen(P.fen), [String(P.th[0])], q + 1), mn = diMechName(I.L, I.mech);
-      if(th) t += ' Their threat: '+th+(I.L ? ' ('+DI_L[I.L].name+(mn ? ': '+mn.charAt(0).toLowerCase()+mn.slice(1) : '')+', read from the board)' : '')+'.';
+      const th = gzLineSan(diPassFen(P.fen), [String(P.th[0])], q + 1), mn = diMechName(I.L, I.mech), lw = rp.lp ? lpWhy(P, rp.lp) : '';          // (lw: a run of a letter pair, how its two letters meet here)
+      if(th) t += ' Their threat: '+th+(lw ? ' ('+lpName(rp.lp)+': '+lw+', read from the board)' : I.L ? ' ('+DI_L[I.L].name+(mn ? ': '+mn.charAt(0).toLowerCase()+mn.slice(1) : '')+', read from the board)' : '')+'.';
     }
     t += ' Best defense: '+gzLineSan(P.fen, P.line, q)+', '+sc(P.sc[3])+'.';
     const good = R.gkGood || null, ok = (Array.isArray(P.ok) ? P.ok : []).filter(a=> Array.isArray(a) && a[0] && (!good || a[0]!==good[0]));
@@ -60730,7 +60780,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     try{ w = seHitW(P, G, u, ln); }catch(e){ w = ''; }
     try{ ar = seArrows(R.state, m, me, ln); }catch(e){ ar = []; }
     const L = own ? seFacts(P).L : 'C';          // (another mate than the line's: Checks)
-    return { at:performance.now(), from:m.from, to:m.to, name:ghClampLabel(seQ(R) + 2, san, 0), L:DI_L[L] ? L : '', w, ar };
+    // (2026-12-28) a run of a letter pair (R.replay.lp, letter-pairs-practice.js): both letters, and how they meet on this board
+    const lp = own ? String(R.replay.lp || '') : '', why = lp ? lpWhy(P, lp) : '';
+    return { at:performance.now(), from:m.from, to:m.to, name:ghClampLabel(seQ(R) + 2, san, 0), L:why ? lp : DI_L[L] ? L : '', w:why ? ': '+why : w, ar };
   }
   // the letter's disc; a screen reader hears its name ("Checks")
   function seDisc(L){
@@ -60740,7 +60792,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     d.setAttribute('aria-label', DI_L[L].name);
     return d;
   }
-  function seFill(el, L, t){ el.textContent = ''; if(L) el.appendChild(seDisc(L)); el.appendChild(document.createTextNode(t)); }
+  function seFill(el, L, t){ el.textContent = ''; Array.from(L).forEach(x=> el.appendChild(seDisc(x))); el.appendChild(document.createTextNode(t)); }          // (L: '', a letter, or a pair's two)
   // ---- the words ----
   function seTurnWords(){
     const R = roundPz;
@@ -60982,6 +61034,427 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       seGo();
     }, true);
   })();
+  /* ---- Letter pairs: the rules (2026-12-28; ~/pairs-work/DESIGN.md; the user, 2026-11-27: a curriculum "around combinations of weaknesses
+     rather than isolated tactical motifs"). A puzzle from your games keeps one CLAMP letter; this reads which TWO letters the best move of the
+     side that hits you shows on the board, and says how they meet ("check, then takes the rook on d4"). Read from the position and the line the
+     puzzle keeps: no engine, nothing written into the puzzle. Ten tests, each for a thing the board shows, never a guess: 223 of 224 pairs read by
+     eye were right, and all 446 sentences of the user's games, and 901 more along their lines, were checked on the board by a second program
+     (python-chess). A changed test or sentence: raise LP_V, and each device reads its puzzles again (about 2 s on a Mac, no search). What the
+     card and a run do with them: the next block ---- */
+  const LP_V = 1, LP_KS = ['CL', 'CA', 'CM', 'CP', 'LA', 'LM', 'LP', 'AM', 'AP', 'MP'];
+  const LP_PN = { p:'pawn', n:'knight', b:'bishop', r:'rook', q:'queen', k:'king' };
+  function lpName(k){ return k.charAt(0)+' + '+k.charAt(1); }
+  function lpBig(p){ return !!p && p.type!=='p' && p.type!=='k'; }
+  function lpNm(B, y){ return (B[y] ? LP_PN[B[y].type] : 'piece')+' on '+idxToAlg(y); }
+  function lpRank(s, c){ return c==='w' ? s >> 3 : 7 - (s >> 3); }                 // 0: c's own back rank .. 7: the last
+  // the line played out: S the positions, M the moves, from[i]: where the piece taken on move i stood after the first move (it may have walked)
+  function lpWalk(Q, line){
+    const S = [Q], M = [], from = [];
+    let o = new Map();
+    for(const u of line){
+      const st = S[S.length - 1], m = diMv(st, String(u));
+      if(!m) break;
+      from.push(o.has(m.to) ? o.get(m.to) : m.to);
+      const a = o.has(m.from) ? o.get(m.from) : m.from;
+      o = new Map(o); o.delete(m.from); o.set(m.to, M.length ? a : m.to);
+      M.push(m); S.push(pzApplyMoveRaw(st, m));
+    }
+    return { S, M, from };
+  }
+  // the best capture for the side to move, by exchange count (on: on that square alone)
+  function lpBestCap(st, on){
+    let b = 0;
+    for(const m of pzAllLegalMoves(st)) if((st.board[m.to] || m.isEP || m.promotion) && (on===undefined || m.to===on)) b = Math.max(b, bfSeeMove(st, m));
+    return b;
+  }
+  // every piece of v that falls for good on the line: a knight, bishop, rook or queen, 2 or more up by exchange count (when it only takes back a
+  // piece that has just taken something, less what that took), 2 or more up with all that fell before it; and at the end of the line still 2 up:
+  // v to move there makes its best capture first, the other side to move takes back on the square of the last move. [] when nothing is won
+  function lpWins(Q, v, W){
+    const them = opp(v), bal = (st)=> ckMat(st.board, them) - ckMat(st.board, v), b0 = bal(Q), { S, M, from } = W, L = [];
+    for(let i = 0; i < M.length; i += 2){
+      const st = S[i], c = st.board[M[i].to];
+      if(!lpBig(c) || c.color!==v) continue;
+      const n = bfSeeMove(st, M[i]), took = i && M[i - 1].to===M[i].to && S[i - 1].board[M[i].to];
+      if(n - (took ? CK_V[took.type] : 0) >= 2 && n + bal(st) - b0 >= 2) L.push({ i, at:M[i].to, o:from[i], p:c.type });
+    }
+    const e = S[S.length - 1], end = M.length && M[M.length - 1].to;
+    return L.length && bal(e) - b0 + (e.turn===v ? -lpBestCap(e) : lpBestCap(e, end)) >= 2 ? L : [];
+  }
+  // how many moves of v's piece on y keep it (legal with v to move, not loose there or a fair trade, and no better piece behind it left to be taken)
+  function lpFree(st, y, v){
+    const B = st.board, s0 = { board:B, turn:v, castling:{ wK:false, wQ:false, bK:false, bQ:false }, epSquare:null };
+    const back = ckAligns(B, opp(v)).filter(a=> (a[0]==='pin' || a[0]==='rpin') && a[2]===y);
+    return pzLegalMovesFrom(s0, y).filter(m=>{
+      const B1 = pzApplyMoveRaw(s0, m).board;
+      return (!ckLoose(B1, m.to) || (B[m.to] && bfSeeMove(s0, m) >= 0)) && !back.some(a=> B1[a[3]] && B1[a[3]].type!=='k' && B1[a[1]] && ckLoose(B1, a[3]));
+    }).length;
+  }
+  // { CL:'check, then takes the rook on d4', ... } for the pairs that hold. Q: the position with the side that hits to move; v: the side that is
+  // hit; line: the hitting side's best line, its move first; pm: the engine calls it a mate; wait: v is to move in the real position (Defensive
+  // Intelligence), so a piece the threat takes at once can still be a trapped one
+  function lpPairs(Q, v, line, pm, wait){
+    const out = {}, them = opp(v), W = lpWalk(Q, line), { S, M } = W;
+    if(!M.length) return out;
+    const t = M[0], B = Q.board, Q2 = S[1], B2 = Q2.board, k = findKing(B2, v), chk = pzIsInCheck(Q2, v), Z = S[S.length - 1];
+    const net = !pzAllLegalMoves(Z).length && pzIsInCheck(Z, v);                       // the line ends in checkmate
+    const F = net ? [] : lpWins(Q, v, W), w = F[0] || null, G = F.filter(x=> x.i >= 2);       // what falls: at once or later; w the first, G the later ones
+    const sl = 'brq'.includes(B2[t.to].type), cap = t.isEP ? { type:'p', color:v } : B[t.to];
+    const chks = M.map((m, i)=> i % 2===0 && pzIsInCheck(S[i + 1], v)), run = (i)=>{ for(let j = 0; j < i; j += 2) if(!chks[j]) return false; return true; };       // only checks before move i
+    const hits = bfHitVal(B2, t.to, v), safe = bfSeeSq(Q2, t.to) < CK_V[B2[t.to].type];
+    const was = new Set(ckAligns(B, them).map(ckAk)), nl = ckAligns(B2, them).filter(a=> a[0]!=='x' && !was.has(ckAk(a)) && B2[a[2]].color===v && B2[a[3]].color===v);      // new pins and skewers
+    const disc = [];                                                                   // lines the move opened: [the piece that now looks, what it looks at]
+    for(let s = 0; s < 64; s++){
+      const p = B2[s];
+      if(!p || p.color!==them || !'brq'.includes(p.type) || s===t.to || !B[s]) continue;          // (!B[s]: the rook of a castling move, which only landed there)
+      const a = new Set(bfAtts(B, s));
+      for(const y of bfAtts(B2, s)) if(!a.has(y) && B2[y] && B2[y].color===v && B2[y].type!=='p') disc.push([s, y]);
+    }
+    const pinned = (b, y)=> ckAligns(b, them).find(a=> (a[0]==='pin' || a[0]==='rpin') && a[2]===y);
+    const bare = (c)=> !B.some(p=> p && p.color===c && lpBig(p));                         // only pawns and the king
+    const far = (s)=> lpRank(s, v) >= 4 || (bare(v) && bare(them));                      // a passed pawn that matters: on its 5th rank or further, or any in a pawn ending
+    // ---- C + M: the king is mated by force. The line ends in mate (from a check; from a quiet move, five half-moves at most), or the engine sees
+    // the mate and every move of the line so far is a check
+    if(net ? chk || (!t.promotion && M.length <= 5) : pm && chks.every((c, i)=> c || i % 2)) out.CM = chk && !pzAllLegalMoves(Q2).length ? 'checkmate, the king on '+idxToAlg(k)+' has no square left' : chk ? 'a check that leads to mate' : 'no check, but mate follows';
+    // ---- C + L: a check that wins a piece: it takes it itself, or only checks come before the move that does
+    // (one that steps in the way of the check first is named where it stands now, on the board the words are read on)
+    if(w && chk && run(w.i)) out.CL = !w.i ? 'takes the '+LP_PN[w.p]+' on '+idxToAlg(w.at)+' with check' : w.o===w.at || !B2[w.o] || B2[w.o].type!==w.p ? 'check, then takes the '+LP_PN[w.p]+' on '+idxToAlg(w.at) : 'check, and the '+lpNm(B2, w.o)+' falls';
+    // ---- C + A: a check and a line: the line to the king opens; the check opens a line to a piece that then falls; it goes through the king to a
+    // piece that falls; or what could take the checking piece is pinned
+    if(chk && (w || net || pm)){
+      const dk = disc.find(x=> x[1]===k), fast = G.filter(x=> run(x.i)), da = disc.find(x=> fast.some(g=> g.o===x[1] && M[g.i].from===x[0]));
+      const thr = sl && nl.find(a=> a[1]===t.to && a[2]===k && fast.some(g=> g.o===a[3]));
+      const gd = attackersOf(B2, t.to, v).filter(d=> B2[d].type!=='k'), pin = gd.length && gd.every(d=>{ const q = ckPin(B2, v, d); return q && !ckOnLine(q, t.to); }) && !pzAllLegalMoves(Q2).some(m=> m.to===t.to);
+      if(dk) out.CA = 'a discovered check from the '+lpNm(B2, dk[0]);
+      else if(da) out.CA = 'check, and a line opens to the '+lpNm(B2, da[1]);
+      else if(thr) out.CA = 'a check through the king to the '+lpNm(B2, thr[3]);
+      else if(pin) out.CA = 'check, and what could take on '+idxToAlg(t.to)+' is pinned';
+    }
+    // ---- C + P: a check with a passed pawn, or a check that wins one or gets one home
+    const pr = M.findIndex((m, i)=> i % 2===0 && m.promotion);
+    if(chk && !net){
+      const cp = M.findIndex((m, i)=> i % 2===0 && i <= 2 && S[i].board[m.to] && S[i].board[m.to].type==='p' && ckPassed(S[i].board, m.to) && far(m.to) && bfSeeMove(S[i], m) >= 1);
+      if(t.promotion) out.CP = 'promotes with check';
+      else if(pr > 0 && pr <= 6 && run(pr)) out.CP = 'check, then promotes on '+idxToAlg(M[pr].to);
+      else if(cp >= 0 && run(cp) && !w) out.CP = cp ? 'check, then takes the passed pawn on '+idxToAlg(M[cp].to) : 'takes the passed pawn on '+idxToAlg(M[cp].to)+' with check';
+    }
+    // ---- L + A: a fork, a pin, a skewer, an opened line, or a guard that is taken, drawn away or pinned, and that very piece falls
+    if(!t.promotion) for(const g of G){
+      if(out.LA) break;
+      const a = seAlign(Q, v, line[0], false) && nl.find(x=> x[2]===g.o || x[3]===g.o), op = disc.find(x=> x[1]===g.o && M[g.i].from===x[0]);
+      const g0 = B[g.o] && B[g.o].color===v ? ckRealDef(B, g.o) : [], gone = g.i===2 && g0.length && g.o!==t.to && attackersOf(B, g.o, them).length;
+      if(safe && hits.length >= 2 && hits.includes(g.o) && M[g.i].from===t.to) out.LA = 'a fork, and the '+lpNm(B2, g.o)+' falls';
+      else if(a) out.LA = (a[0]==='skewer' ? 'a skewer' : 'a pin')+', and the '+lpNm(B2, g.o)+' falls';
+      else if(op) out.LA = 'opens a line to the '+lpNm(B2, g.o)+', which falls';
+      else if(gone && cap && g0.includes(t.to)) out.LA = 'takes the guard of the '+lpNm(B2, g.o)+', which falls';
+      else if(gone && M[1].to===t.to && g0.includes(M[1].from)) out.LA = 'draws away the guard of the '+lpNm(B2, g.o)+', which falls';
+      else if(pinned(B2, g.o) && bfAtts(B2, t.to).includes(g.o)) out.LA = pinned(B2, g.o)[1]===t.to ? 'a pin, and the '+lpNm(B2, g.o)+' falls' : 'hits the pinned '+lpNm(B2, g.o)+(attackersOf(B, g.o, them).length ? ' again' : '')+', and it falls';
+    }
+    if(!out.LA && w && w.i===0){
+      const gd = attackersOf(B, t.to, v);
+      if(gd.length && !ckRealDef(B, t.to).length && gd.some(d=>{ const q = ckPin(B, v, d); return q && !ckOnLine(q, t.to); })) out.LA = 'takes the '+lpNm(B, t.to)+', whose guard is pinned';
+    }
+    // ---- L + M: a piece that is attacked, has no safe move and falls (no check: a check would hold everything else still too): the first piece to
+    // fall, or a later one when it is this move that shuts it in
+    const stuck = (y)=> lpBig(B2[y]) && B2[y].color===v && ckLoose(B2, y) && lpFree(Q2, y, v)===0, made = (g)=> g===w || !(ckLoose(B, g.o) && lpFree(Q, g.o, v)===0);
+    const shut = chk ? null : G.find(g=> stuck(g.o) && made(g));
+    if(shut) out.LM = 'the '+lpNm(B2, shut.o)+' has no safe move';
+    if(wait && w && w.i===0 && ckLoose(B, t.to) && lpFree(Q, t.to, v)===0) out.LM = 'the '+lpNm(B, t.to)+' has no safe move';
+    // ---- L + P: a passed pawn with no real guard is taken
+    if(!w && !net){
+      const i = cap && cap.type==='p' ? 0 : 2, m = M[i], c = m && (S[i].board[m.to] || null), o = i ? W.from[2] : m && m.to, loose = (b, y)=> !!b[y] && b[y].type==='p' && b[y].color===v && ckPassed(b, y) && far(y) && !ckRealDef(b, y).length;
+      // (one that falls next: free to take after their answer, and already so where it stands on the board after this move, the one the words are read on)
+      if(c && !(i && chk) && loose(S[i].board, m.to) && (!i || loose(B2, o)) && bfSeeMove(S[i], m) >= 1)
+        out.LP = i ? 'the passed pawn on '+idxToAlg(o)+' falls next, with no real guard' : 'takes the passed pawn on '+idxToAlg(o)+', which has no real guard';
+    }
+    // ---- A + M: as L + M, and that piece is pinned
+    const held = chk ? null : G.find(g=> pinned(B2, g.o) && stuck(g.o) && made(g));
+    if(held) out.AM = 'the pinned '+lpNm(B2, held.o)+' has no safe move';
+    if(wait && w && w.i===0 && pinned(B, t.to) && ckLoose(B, t.to) && lpFree(Q, t.to, v)===0) out.AM = 'the pinned '+lpNm(B, t.to)+' has no safe move';
+    // ---- A + P: a rook, bishop or queen clears the way of its own passed pawn, or takes the piece that held it, and the pawn promotes; or, with no
+    // capture, it gets on a line to their passed pawn on its 6th or 7th rank (the pawn or its road), and that pawn falls or stands still
+    if(!net && 'brq'.includes(B[t.from].type)){
+      const up = (s, c)=>{ const L = [], d = c==='w' ? 8 : -8; for(let x = s + d; x >= 0 && x < 64; x += d) L.push(x); return L; };        // the squares in front of a pawn of c
+      if(pr > 0 && pr <= 6){
+        let f = M[pr].from;
+        for(let i = pr - 2; i > 0; i -= 2) if(M[i].to===f) f = M[i].from;
+        const way = up(f, them);
+        if(way.includes(t.from)) out.AP = 'clears the way, then promotes on '+idxToAlg(M[pr].to);
+        else if(lpBig(cap) && [f, ...way].some(x=> attackersOf(B, x, v).includes(t.to))) out.AP = 'takes the '+LP_PN[cap.type]+' that held the pawn, then promotes on '+idxToAlg(M[pr].to);
+      }
+      if(!out.AP && !cap) for(let s = 0; s < 64; s++){
+        const p = B[s];
+        if(!p || p.color!==v || p.type!=='p' || !ckPassed(B, s) || lpRank(s, v) < 5) continue;
+        const on = [s, ...up(s, v)], a0 = bfAtts(B, t.from), a2 = bfAtts(B2, t.to);
+        if(!on.some(x=> a2.includes(x)) || on.some(x=> a0.includes(x))) continue;
+        const falls = M.findIndex((m, i)=> i % 2===0 && i && m.to===s && S[i].board[s] && S[i].board[s].type==='p' && S[i].board[s].color===v), e = Z.board[s], still = e && e.type==='p' && e.color===v;
+        if(falls > 0 || (still && M.length > 1)) out.AP = (a2.includes(s) ? 'gets on a line to' : 'covers the road of')+' the passed pawn on '+idxToAlg(s)+(falls > 0 ? ', which falls' : ' and holds it');
+      }
+    }
+    // ---- M + P: a piece steps right in front of a passed pawn and stays there
+    if(!net && !cap && B2[t.to].type!=='p'){
+      const s = t.to + (v==='w' ? -8 : 8), p = B2[s];
+      if(p && p.color===v && p.type==='p' && ckPassed(B2, s) && lpRank(s, v) >= 4 && !(M[2] && M[2].from===t.to)) out.MP = 'stands in front of the passed pawn on '+idxToAlg(s);
+    }
+    return out;
+  }
+  // ---- a puzzle, read ---- the position with the side that hits to move, the side that is hit, its line, whether the engine calls it a mate. See it
+  // coming: after your ??, their reply. Defensive Intelligence: as if you passed, their threat (in check none is kept: no pair). Others: null
+  function lpFrame(it){
+    if(!it || typeof it.fen!=='string') return null;
+    const see = it.kind==='see', st = see || it.kind==='def' ? diSt(it.fen) : null;
+    if(!st) return null;
+    const v = see ? opp(st.turn) : st.turn, line = see ? it.line : it.th, cp = diCp(diDec(see ? it.sc && it.sc[2] : it.ts), v);
+    const Q = see ? st : diSt(diPassFen(it.fen));
+    return Q && cp!=null && Array.isArray(line) && line.length ? { Q, v, line, pm:cp <= -DI_LIM.mate, wait:!see } : null;
+  }
+  function lpOf(it){ try{ const F = lpFrame(it); return F ? lpPairs(F.Q, F.v, F.line, F.pm, F.wait) : {}; }catch(e){ return {}; } }        // (a bad line: no pair, never an error)
+  // its pairs, in CLAMP's order ('CL LA', '' none), and how one of them shows ('' when it doesn't)
+  function lpRead(it){ const P = lpOf(it); return LP_KS.filter(k=> P[k]).join(' '); }
+  function lpWhy(it, k){ return lpOf(it)[k] || ''; }
+  // what the reading rests on: the same position, line and score keep their answer
+  function lpKey(it){ return gnFnv([it.kind, it.fen, (it.kind==='see' ? it.line : it.th) || '', it.kind==='see' ? it.sc && it.sc[2] : it.ts].join('|')); }
+  /* ---- Letter pairs: Practice (2026-12-28; ~/pairs-work/DESIGN.md; the user, on "The exercises for each pair were never built": "let's finish
+     this"). On the CLAMP tab, Yours, "Letters on the same move": under each "What to train" line, for the other pairs behind "All ten pairs", and at
+     the head of a pair's own moves, a button that plays up to 10 puzzles from your games in which their best move shows BOTH letters, on the
+     puzzle board that is there, and comes back to the button. The puzzles are See it coming's and Defensive Intelligence's (their search is
+     the Puzzles tab's: nothing is searched here), read by the block before this one; a try counts there and here alike, nothing new is
+     stored for a pair, and nothing goes to Lichess. A pair with fewer than 10 also names an exercise the app already has. Nothing shows or
+     starts while a game of yours is on. Repertoire Lab hides the Puzzles, so there is none of this there (lpOn) ---- */
+  // L: each pair's puzzles in the games the tab shows, null until read; r: the boards' answers (the store's m shelf, 'lp'); q, st: the boards
+  // still to read and the timer reading them; t, k: the look at what changed; sig: what the last look saw; all: "All ten pairs" is open
+  var LP = { L:null, see:0, def:0, of:0, r:null, q:null, nw:false, st:0, t:0, k:0, sig:'', all:false };
+  // an exercise the app has for a pair with few puzzles here: its words, where it opens (a drill's own settings: nothing starts, is sent or
+  // counts before you press Start there), whether it is Lichess's (rated)
+  const LP_MORE = {
+    CA:['Discovered checks on Lichess', 'puzzle?theme=discoveredCheck', 1], CM:['Mate in 2 on Lichess', 'puzzle?theme=mateIn2', 1], CP:['Promotion on Lichess', 'puzzle?theme=promotion', 1],
+    LA:['Forks on Lichess', 'puzzle?theme=fork', 1], LM:['Trapped pieces on Lichess', 'puzzle?theme=trappedPiece', 1], LP:['Endgame Reflexes, does the king catch the pawn?', 'endgame', 0],
+    AM:['Pins on Lichess', 'puzzle?theme=pin', 1], AP:['Promotion on Lichess', 'puzzle?theme=promotion', 1], MP:['Train it, block the isolated d-pawn', '', 0],
+  };
+  function lpOn(){ return !hrRl(); }
+  function lpHere(){ return lpOn() && currentView==='history' && ctOn() && !!document.querySelector('#ct .lp-row'); }
+  // ---- the pieces of the card (ckDrawMx, ckDrawMoments) ----
+  function lpBtn(cls, act, fid, t){ const b = ghEl('button', cls, t || ''); b.type = 'button'; b.dataset.act = act; b.dataset.fid = fid; return b; }
+  // a pair's row; at: 'lp' under its line, 'lpm' at the head of its moves
+  function lpRow(k, at){
+    const r = ghEl('div', 'lp-row'), b = lpBtn('ct-chip lp-go', 'ckprac', at+'|'+k), m = lpBtn('ct-l lp-more', 'ckmore', at+'l|'+k), M = LP_MORE[k];
+    r.dataset.lp = k; r.hidden = true;
+    b.dataset.pair = m.dataset.pair = k;
+    b.append(ctDisc(CLAMP_BY[k.charAt(0)], false), ctDisc(CLAMP_BY[k.charAt(1)], false), ghEl('span', 'lp-n'));
+    if(M){
+      m.appendChild(ghEl('span', '', 'More: '+M[0]));
+      if(M[2]) m.append(' ', ghEl('small', '', 'rated'));
+    }
+    r.append(b, ghEl('span', 'lp-t'), m);
+    return r;
+  }
+  function lpNote(){ const d = ghEl('div', 'ct-sub lp-note'); d.id = 'lp-note'; return d; }
+  // "All ten pairs": the ones without a line above (add puts a pair's line and row in)
+  function lpFold(tl, ks, add){
+    const b = lpBtn('ct-l', 'ckfold', 'lp|all'), d = ghEl('div', 'ck-train');
+    b.id = 'lp-all'; d.id = 'lp-more';
+    b.setAttribute('aria-controls', 'lp-more');
+    ks.forEach(k=> add(d, k));
+    tl.append(b, d);
+    lpFoldSet(b, d, false);
+  }
+  function lpFoldSet(b, d, game){
+    const t = LP.all ? 'Fewer pairs' : 'All ten pairs';
+    if(b.textContent!==t) b.textContent = t;
+    b.setAttribute('aria-expanded', LP.all ? 'true' : 'false');
+    b.hidden = game; d.hidden = game || !LP.all;
+  }
+  // the tab's Info box, Yours
+  function lpInfo(sec){
+    ['Practice: puzzles from your own games that the Puzzles tab found on this device. See it coming: find their reply, then a better move. Defensive Intelligence: stop their threat. In each, their best move shows both letters on the board, read from the position and not from your marks.',
+     'Which games: the site tab, the Filters and the Date choose them. The card\u2019s Period does not.',
+     'A run is up to '+GZ_RUN+' puzzles: due ones first, then new ones, the newest games first. Solved clean, a puzzle comes back after 3 days, then 1 week, 2 weeks and 1 month, then it is Learned. Anything else comes back tomorrow. The Puzzles tab counts the same tries. A puzzle can show two pairs, so a run of one can change another\u2019s numbers.',
+     'How the board is read. C + L: a check that wins a piece. C + A: a check from an opened line, a check through the king to a piece behind it, or a check that a pinned piece can\u2019t take. C + M: a move that leads to mate. C + P: a check that promotes or wins a passed pawn. L + A: a fork, a pin, a skewer, an opened line or a lost guard, and a piece falls. L + M: an attacked piece has no safe move. L + P: a passed pawn with no real guard is taken. A + M: a pinned piece has no safe move. A + P: a line frees a passed pawn, holds it or wins it. M + P: a piece stands in front of a passed pawn.',
+     'More: shown when a pair has fewer than '+GZ_RUN+' puzzles here. A Lichess theme is one idea, so both letters are not promised. Those puzzles are rated, and nothing starts until you press Start there.']
+      .forEach((t, i)=>{
+        const p = ghEl('p', 'ct-sub info-only', t);
+        if(!i){ const n = ghEl('span', ''); n.id = 'lp-src'; p.appendChild(n); }          // (how many games each kind has looked at: lpFill)
+        sec.appendChild(p);
+      });
+  }
+  // ---- what the rows say ----
+  // 'game' a game of yours is on; no puzzles on this device: 'noeng' Stockfish can't run here, 'off' the search is off, 'none' it has found none
+  // yet; 'wait' the store or the boards are not read yet; 'ok'
+  function lpState(){
+    if(hraPlaying()) return 'game';
+    if(GZ_LOADED && !GZ_TR && !SE.P.size && !DI.P.size) return OJ_NOENG ? 'noeng' : GZ_ON ? 'none' : 'off';
+    return LP.L ? 'ok' : 'wait';
+  }
+  // the one line under "What to train": [words, a button's words, its act, its name for the keyboard]
+  function lpNoteW(s){
+    if(s==='game') return ['Practice: finish your game first.'];
+    if(s==='wait') return ['Reading your puzzles\u2026'];
+    if(s==='noeng') return ['Stockfish can\u2019t run here, so this device has no puzzles from your games.'];
+    if(s==='off') return ['No puzzles on this device yet. Turn on Puzzle search in Settings to look through your games with Stockfish 16.', 'Open Settings', 'ckset', 'lp|set'];
+    if(s==='none') return ['No puzzles on this device yet. The search runs while the Puzzles tab is open.', 'Open Puzzles', 'ckpuz', 'lp|puz'];
+    const N = (n)=> n.toLocaleString('en-US'), k = LP.see || LP.def;
+    return ['Practice plays puzzles from your own games'+(!LP.of ? '' : k < LP.of ? ' ('+N(k)+' of '+N(LP.of)+' looked at so far)' : ' (all '+N(LP.of)+' looked at)')+', not the moves counted here.'];
+  }
+  // beside the button: how many the pair has and how they stand ("156 in all: due today 3, new 148, later 5")
+  function lpRowW(X){
+    const n = X.e.length, all = n.toLocaleString('en-US')+' in all', P = [];
+    if(!n) return 'No puzzles with both letters '+(X.out && (ghActiveCount() > 0 || GH_UI.site!=='all') ? 'in these Filters.' : 'yet.');
+    // (these two stand without the button: the number says what it counts)
+    if(X.learned===n) return n===1 ? '1 puzzle, learned.' : 'All '+ghoN(n, 'puzzle')+' learned.';
+    if(!X.run) return ghoN(n, 'puzzle')+(X.learned ? ', learned '+X.learned.toLocaleString('en-US') : '')+'. Nothing due today.'+(X.next ? ' Next: '+ctDay(gzDayTs(X.next))+'.' : '');
+    if(X.nw===n) return n > X.run ? all+', all new' : 'all new';
+    [['due today', X.due], ['new', X.nw], ['later', X.later], ['learned', X.learned]].forEach(([w, c])=>{ if(c) P.push(w+' '+c.toLocaleString('en-US')); });
+    return (n > X.run ? all+': ' : '')+P.join(', ');
+  }
+  function lpRowFill(r, s){
+    const k = r.dataset.lp, X = s==='ok' ? LP.L[k] : null, run = X ? X.run : 0, M = LP_MORE[k], t = X ? lpRowW(X) : s==='game' && r.closest('#ct-mom') ? 'Practice: finish your game first.' : '';          // (at the head of a pair's moves the one line is out of sight)
+    const more = !!M && s!=='game' && s!=='wait' && (!X || X.e.length < GZ_RUN) && (!M[2] || !!getLichessToken());
+    const sig = [s, run, t, more].join('|');
+    if(r._lp===sig) return;
+    r._lp = sig;
+    const b = r.querySelector('.lp-go'), w = s==='wait', p = 'Practice '+ghoN(w ? GZ_RUN : run, 'puzzle');
+    r.classList.toggle('is-wait', w);          // (its room is kept while the puzzles are read: the card doesn't grow under the finger)
+    b.querySelector('.lp-n').textContent = p;
+    b.setAttribute('aria-label', p+': '+CLAMP_BY[k.charAt(0)].short+' and '+CLAMP_BY[k.charAt(1)].short);
+    b.hidden = !w && !run;
+    r.querySelector('.lp-t').textContent = t;
+    r.querySelector('.lp-more').hidden = !more;
+    r.hidden = !w && !t && !more;
+  }
+  // everything of this on the tab, from what is known now; only what changed is written. The keyboard on something that is gone (nothing left
+  // today, a line in the fold when a game begins): on the pair's own line, else on the heading over it
+  function lpFill(){
+    const box = document.getElementById('ct'), R = box ? Array.from(box.querySelectorAll('.lp-row')) : [];
+    if(!R.length) return;
+    const s = lpState(), fo = document.activeElement, d = document.getElementById('lp-note'), all = document.getElementById('lp-all');
+    if(d){
+      const w = lpNoteW(s), sig = w.join('|');
+      if(d._lp!==sig){
+        d._lp = sig;
+        d.textContent = w[0];
+        if(w[1]) d.append(' ', lpBtn('ct-l', w[2], w[3], w[1]));
+      }
+    }
+    const src = document.getElementById('lp-src'), sw = !LP.L ? '' : ' Looked at so far: See it coming '+LP.see.toLocaleString('en-US')+' and Defensive Intelligence '+LP.def.toLocaleString('en-US')+' of '+ghoN(LP.of, 'game')+'.';
+    if(src && src.textContent!==sw) src.textContent = sw;
+    if(all) lpFoldSet(all, document.getElementById('lp-more'), s==='game');
+    R.forEach(r=> lpRowFill(r, s));
+    if(fo && fo.isConnected && box.contains(fo) && !fo.closest('[hidden]')) return;
+    if(!fo || !fo.dataset || !/^(lp|tr\|)/.test(fo.dataset.fid || '')) return;
+    const mo = fo.closest('#ct-mom'), el = !mo && fo.dataset.pair ? box.querySelector('.ck-tr[data-pair="'+fo.dataset.pair+'"]') : null;
+    ctFocus(el && !el.closest('[hidden]') ? el : document.getElementById(mo ? 'ct-mom-h' : 'ck-mx-h'));
+  }
+  // ---- the puzzles, read ----
+  // what the rows rest on: the games and Filters, a game of yours, the store, the attempts, the search's switch, the day
+  function lpSig(){ return [gzQKey(), hraPlaying(), GZ_LOADED && !GZ_TR, GZ_ON, OJ_NOENG, GZ_AV, GZ_FV, SE.P.size, DI.P.size, gzDay(ghoBriefNow())].join('|'); }
+  // the tab was drawn, or something changed: the store asked for, the boards read, the rows written. Nothing is loaded or read during a game
+  function lpSync(){
+    if(!lpHere()) return;
+    if(!hraPlaying()){
+      if(!nowPlayingAt && hraLiveDue(30000)) hraLive();          // (a game left with Back is forgotten: Lichess is asked once)
+      if(lpSig()!==LP.sig || (LP.q && !LP.st)){
+        if(GZ_TR || !GZ_LOADED){ GZ_TR = false; gzLoad(); }          // (the store the Puzzles tab reads; it may have been read for Train it alone)
+        if(GZ_LOADED) lpLook();
+      }
+    }
+    LP.sig = lpSig();
+    lpFill();
+    lpTick();
+  }
+  // a look every 2 s while a row is on screen (5 a second while the store is being read): a game that starts or ends, a try counted elsewhere
+  function lpTick(){
+    if(LP.t) return;
+    LP.t = setTimeout(()=>{
+      LP.t = 0;
+      if(!lpHere()) return;          // (lpSync starts it again)
+      if(!document.hidden){
+        if(!olBusy() && (!nowPlayingAt || nowPlayingGame) && hraLiveDue(30000)) hraLive();          // is it over? (one left with Back is forgotten: is it still on?)
+        if(lpSig()!==LP.sig || (LP.q && !LP.st)) lpSync();
+      }
+      lpTick();
+    }, lpState()==='wait' && LP.k++ < 50 ? 200 : 2000);
+  }
+  // the boards without an answer yet, 8 ms at a time, then each pair's list. One that stopped (you left, a game began) goes on at the next look
+  function lpLook(){
+    if(!LP.r){ const K = GZ.M.lp; LP.r = K && K.v===LP_V && K.r && typeof K.r==='object' ? Object.assign({}, K.r) : {}; }
+    LP.q = [];
+    lpEach(it=>{ if(LP.r[lpKey(it)]===undefined) LP.q.push(it); });
+    if(!LP.st) LP.st = setTimeout(lpStep, 0);
+  }
+  function lpEach(f){ [SE.P, DI.P].forEach(M=> M.forEach(f)); }
+  function lpStep(){
+    LP.st = 0;
+    if(!LP.q || !lpHere() || document.hidden || hraPlaying()) return;
+    const t0 = performance.now();
+    while(LP.q.length && performance.now() - t0 < 8){ const it = LP.q.pop(); LP.r[lpKey(it)] = lpRead(it); LP.nw = true; }
+    if(LP.q.length){ LP.st = setTimeout(lpStep, 0); return; }
+    LP.q = null;
+    if(LP.nw){          // kept on this device, without the puzzles that are gone
+      const r = {};
+      lpEach(it=>{ const k = lpKey(it); r[k] = LP.r[k] || ''; });
+      LP.nw = false; LP.r = r;
+      GZ.M.lp = { k:'lp', v:LP_V, r };
+      gzPut({ m:[GZ.M.lp] });
+    }
+    lpMake();
+    lpFill();
+  }
+  // each pair's puzzles, newest first, by the Puzzles tab's own joins (the site tab, the Filters, the Date; its model is not touched), with how they
+  // stand. A defense on a position an older kind holds is left out: there the Puzzles tab asks the older kind's question
+  function lpMake(){
+    const u = ghMe(), f = Object.assign({}, GH_FILTERS, { ck:'', variant:'', ga:'' }), W = gzScope(u), today = gzDay(ghoBriefNow()), out = {};
+    const md = { u, f, from:gaFrom(f.date || '', gaNow()), W, ent:[], n:{} }, inW = new Map(W.map(g=> [String(g.id), g])), other = GZ_FONLY.some(k=> !!f[k]);
+    const own = (it)=> it.kind==='see' || !diHeldKey(it), ks = (it)=> (LP.r[lpKey(it)] || '').split(' ').filter(k=> out[k]);
+    LP_KS.forEach(k=>{ out[k] = { e:[], due:0, nw:0, later:0, learned:0, next:0, run:0, out:false }; });
+    seJoin(md, inW, other); diJoin(md, inW, other);
+    md.ent.filter(e=> own(e.it) && !!gzRunAt(e.it.f, e)).sort((a, b)=> (b.at - a.at) || (a.q - b.q)).forEach(e=>{
+      const A = GZ.A.get(e.it.f);
+      ks(e.it).forEach(k=>{
+        const X = out[k];
+        X.e.push(e);
+        if(!A || !Array.isArray(A.t) || !A.t.length) X.nw++;
+        else if(A.lv >= GZ_LEARNED) X.learned++;
+        else if(A.due > 0 && A.due <= today) X.due++;
+        else { X.later++; if(A.due > today && (!X.next || A.due < X.next)) X.next = A.due; }
+      });
+    });
+    LP_KS.forEach(k=>{ out[k].run = gzDeal(out[k].e, today).length; });          // (the number on the button is the run's)
+    // a pair with none here: has this account any outside the Filters?
+    const me = String(u || '').toLowerCase();
+    if(LP_KS.some(k=> !out[k].e.length)) lpEach(it=>{ if(own(it) && Array.isArray(it.games) && it.games.some(G=> G.site==='c' || (!!me && G.u===me))) ks(it).forEach(k=>{ out[k].out = true; }); });
+    LP.L = out; LP.of = W.length; LP.see = md.see.looked; LP.def = md.di.looked;
+  }
+  // ---- pressed (ckAct) ----
+  function lpAct(t, a){
+    if(!lpOn()) return;
+    if(a==='ckfold'){ LP.all = !LP.all; lpFill(); return; }
+    if(hraPlaying()) return lpSync();          // (a game of yours began since the last look: the line says so)
+    if(a==='ckset') ghOpenSettingsAt('gz-field');
+    else if(a==='ckpuz') ghoSetView('puzzles');
+    else if(a==='ckmore') lpOpenMore(t.dataset.pair);
+    else if(a==='ckprac') lpPlay(t.dataset.pair, t.dataset.fid);
+  }
+  function lpPlay(k, fid){
+    const L = LP.L && LP.L[k] ? gzDeal(LP.L[k].e, gzDay(ghoBriefNow())) : [];
+    if(!L.length) return lpSync();
+    CT.back = { y:window.scrollY, fid };
+    // (dik: Defensive Intelligence's plain question; without it the board would ask as the tile last pressed on the Puzzles tab does)
+    spPlayQueue(L.map(e=> e.it.f), 0, GZ_KW.see, { home:'ga', to:'CLAMP', kind:'game', dik:'all', lp:k, n0:L.length, first:new Map(), again:0, ents:new Map(L.map(e=> [e.it.f, e])) });
+  }
+  function lpOpenMore(k){
+    if(k!=='MP') return openDeepLink(LP_MORE[k][1]);
+    ghoSetView('positions');
+    psOpen('isolated-d-pawn', 0, { stay:'#ps-train-h' });
+    // (new this visit, the page is still counting "How you play it" above, which pushes Train it down when it comes: shown again each time
+    // the page grows, until you touch anything, for 10 s)
+    const go = ()=>{ if(currentView==='history' && GH_UI.view==='positions' && GH_UI.pcard==='isolated-d-pawn') psShow(document.getElementById('ps-train'), '#ps-train-h'); };
+    const T = ['wheel', 'touchstart', 'pointerdown', 'keydown'], ro = typeof ResizeObserver==='function' ? new ResizeObserver(go) : null;
+    const off = ()=>{ if(ro) ro.disconnect(); T.forEach(t=> window.removeEventListener(t, off, true)); };
+    go();
+    if(ro) ro.observe(document.getElementById('ps-page'));
+    T.forEach(t=> window.addEventListener(t, off, { passive:true, capture:true }));
+    setTimeout(off, 10000);
+  }
   /* ---- Train it (2026-12-20; ~/train-work/SPEC.md, stage 1): a structure's master positions (PS_TRAIN, by card) played on the
      puzzle board and judged from the engine data stored with them, never by an engine while you answer. One exercise machine
      with Find the plan: the same kind ('plan'), key ('w:' + fen4), attempts (GZ.A, in the Puzzles database), ladder (gzLadder,

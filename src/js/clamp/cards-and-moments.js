@@ -208,6 +208,8 @@
     chips.appendChild(b);
     head.append(ht, chips);
     box.appendChild(head);
+    const lp = !!f.pair && f.side==='mine' && LP_KS.indexOf(f.pair) >= 0 && lpOn();
+    if(lp) box.appendChild(lpRow(f.pair, 'lpm'));          // a pair's moves: its Practice here too
     const grid = ghEl('div', 'ct-mgrid');
     shown.forEach(y=> grid.appendChild(ctMomCard(ckMomEntry(y))));
     box.appendChild(grid);
@@ -218,6 +220,7 @@
       box.appendChild(m);
     }
     ctMomFill(grid);
+    if(lp) lpSync();          // (filled before the keyboard goes back: a hidden button can't take it)
     const el = onH ? h : fid ? Array.from(box.querySelectorAll('[data-fid]')).find(y=> y.dataset.fid===fid) : null;
     if(el) try{ el.focus({ preventScroll:true }); }catch(e){}
     return true;
@@ -330,6 +333,7 @@
     const max = Math.max(1, ...Object.values(P)), wn = D.cut ? D.dw : ctPerName(D.p);
     const sec = ghEl('div', 'ck-mx'), h = ghEl('h4', 'ct-k', 'Letters on the same move \u00b7 '+(my ? 'yours' : 'theirs'));
     h.id = 'ck-mx-h';
+    if(lpOn()){ h.tabIndex = -1; h.dataset.fid = 'lp|h'; }          // (the keyboard comes here when a pair's button goes away and it has no line of its own)
     sec.setAttribute('role', 'group'); sec.setAttribute('aria-labelledby', 'ck-mx-h');
     sec.append(h, ghEl('p', 'ct-sub ck-mxsub', two+' of '+ghoN(L.length, 'move')+' of '+(my ? 'yours' : 'theirs')+' with letters carry two or more ('+wn+').'));
     const g = ghEl('div', 'ck-mxg');
@@ -350,25 +354,44 @@
     for(let j = 0; j < 4; j++){ const cl = ghEl('span', 'ck-mxl'); cl.appendChild(ctDisc(CLAMP_K[j], !my)); g.appendChild(cl); }
     sec.appendChild(g);
     const top = Object.entries(P).filter(x=> x[1] >= 3).sort((a, b)=> b[1] - a[1] || K5.indexOf(a[0][0]) - K5.indexOf(b[0][0])).slice(0, 3);
-    if(top.length){
+    const lp = my && lpOn();          // (2026-12-28) Yours: each pair's Practice (letter-pairs-practice.js), the pairs without a line of their own too
+    if(top.length || lp){
       const tl = ghEl('div', 'ck-train');
       tl.appendChild(ghEl('span', 'ct-k', 'What to train'));
-      top.forEach(([k, n])=>{
+      const line = (to, k, n)=>{
         const b = ghEl('button', 'ck-tr'), lab = ghEl('b', '', k.charAt(0)+' + '+k.charAt(1));
         b.type = 'button'; b.dataset.act = 'ckpair'; b.dataset.pair = k; b.dataset.fid = 'tr|'+k;
         b.append(lab, document.createTextNode(' \u00b7 '+ghoN(n, 'move')+': '+(CK_TRAIN[k] || 'these two together')));
         b.setAttribute('aria-label', k.charAt(0)+' and '+k.charAt(1)+', '+ghoN(n, 'move')+': train '+(CK_TRAIN[k] || 'these two together')+'. Show them');
-        tl.appendChild(b);
+        to.appendChild(b);
+        if(lp) to.appendChild(lpRow(k, 'lp'));
+      };
+      if(lp) tl.appendChild(lpNote());
+      if(!top.length) tl.appendChild(ghEl('p', 'ct-sub', 'No pair with 3 moves or more ('+wn+').'));
+      top.forEach(([k, n])=> line(tl, k, n));
+      if(lp) lpFold(tl, LP_KS.filter(k=> !top.some(x=> x[0]===k)).sort((a, b)=> (P[b] || 0) - (P[a] || 0)), (to, k)=>{
+        if(P[k]) return line(to, k, P[k]);
+        const z = ghEl('span', 'ck-tr is-0');          // no move with both letters in the period: nothing to open, its puzzles all the same
+        z.append(ghEl('b', '', lpName(k)), document.createTextNode(' \u00b7 no moves: '+CK_TRAIN[k]));
+        to.append(z, lpRow(k, 'lp'));
       });
+      else if(!my && lpOn()){
+        const b = ghEl('button', 'ct-l', 'Practice is under Yours');
+        b.type = 'button'; b.dataset.act = 'ckside'; b.dataset.v = 'mine'; b.dataset.fid = 'lp|all';
+        tl.appendChild(b);
+      }
       sec.appendChild(tl);
     }
-    sec.appendChild(ghEl('p', 'ct-sub info-only', 'Letters on the same move: each cell counts the moves of '+(my ? 'yours' : 'theirs')+' in the period that carry both letters (the card\u2019s Yours or Theirs); a darker cell, more moves. A cell opens those moves. What to train: the side\u2019s three strongest pairs with 3 moves or more.'));
+    sec.appendChild(ghEl('p', 'ct-sub info-only', 'Letters on the same move: each cell counts the moves of '+(my ? 'yours' : 'theirs')+' in the period that carry both letters (the card\u2019s Yours or Theirs); a darker cell, more moves. A cell opens those moves. What to train: the side\u2019s three strongest pairs with 3 moves or more.'+(lp ? ' All ten pairs opens the others.' : '')));
+    if(lp) lpInfo(sec);
     box.appendChild(sec);
+    if(lp) lpFill();          // (what this visit knows already, at once: the way back from a run finds its button)
   }
   // the click on any of the card's ck controls
   function ckAct(t, a){
+    if(a==='ckprac' || a==='ckmore' || a==='ckfold' || a==='ckset' || a==='ckpuz') return lpAct(t, a);          // a pair's Practice
     if(a==='ckm'){ let f = null; try{ f = JSON.parse(t.dataset.f || 'null'); }catch(e){ f = null; } if(f) ckSetMoments(f, t.dataset.fid); return; }
-    if(a==='ckside'){ ctSide(t.dataset.v); return; }
+    if(a==='ckside'){ const f = t.dataset.fid || ''; ctSide(t.dataset.v); if(/^lp/.test(f) && document.activeElement===document.body) ctFocus(document.getElementById('ck-mx-h')); return; }          // ("Practice is under Yours", pressed during a game)
     if(a==='ckkind'){
       const v = t.dataset.v==='passed' ? 'passed' : 'made';
       if(CK.kind===v) return;

@@ -328,17 +328,22 @@
   // an item that can be played: a puzzle with its start and its line; the game named is the card's (else its newest), the game
   // object when it is in memory
   function gzRunItem(f, e){
+    const X = gzRunAt(f, e);
+    if(!X) return null;
+    const id = String(X.G.id);
+    let g = e && e.g && String(e.g.id)===id ? e.g : null;
+    if(!g) g = GH_STATE.games.find(x=> String(x.id)===id) || (ghCcUp() && ccIsId(id) ? ccGameById(id) : null) || null;
+    return { it:X.it, G:X.G, g };
+  }
+  // ... without looking for its game among the loaded ones: enough to know that it can be played (2026-12-28: a long list asks for each one)
+  function gzRunAt(f, e){
     let it = (e && e.tr ? TR.P.get(f) : null) || GZ.P.get(f) || DI.P.get(f) || WDP.P.get(f) || SE.P.get(f);      // a Train it run: its own item (TR.P) first
     if(it && !it.tr && it.kind==='plan' && typeof trFtp==='function') it = trFtp(it);       // (a Find the plan board with a Train it record: stage 2)
     if(!it || (it.kind!=='job' && it.kind!=='mate' && it.kind!=='def' && it.kind!=='plan' && it.kind!=='see' && !gkKind(it.kind)) || gkHid(it) || typeof it.fen!=='string' || !Array.isArray(it.line) || !it.line.length) return null;
     if(it.kind==='see' && !seItemOk(it)) return null;
     const games = Array.isArray(it.games) ? it.games : [];
     const G = (e && e.G && games.some(x=> x===e.G || String(x.id)===String(e.G.id)) ? e.G : null) || games[0];
-    if(!G || !(Number(G.q) > 0)) return null;
-    const id = String(G.id);
-    let g = e && e.g && String(e.g.id)===id ? e.g : null;
-    if(!g) g = GH_STATE.games.find(x=> String(x.id)===id) || (ghCcUp() && ccIsId(id) ? ccGameById(id) : null) || null;
-    return { it, G, g };
+    return G && Number(G.q) > 0 ? { it, G } : null;
   }
   // "3+2" from the stored "180+2"
   function gzTcW(tc){
@@ -375,6 +380,7 @@
   function gzHudLine(rp){
     if(rp.door==='ps') return trHudLine(rp);            // Train it: the run and the structure, never the plan
     if(rp.P.kind==='plan') return wdpHudLine(rp);       // Find the plan: never the idea's name
+    if(rp.lp) return (rp.again ? 'Again: '+rp.total+' you missed \u00b7 '+rp.pos+' of '+rp.total : 'Puzzle '+rp.pos+' of '+rp.total)+' \u00b7 '+lpName(rp.lp)+' \u00b7 '+(GZ_KW[rp.P.kind] || 'Puzzle');          // a letter pair's run: the pair you pressed, and which of the two kinds this one is
     return (rp.again ? 'Again: '+rp.total+' you missed \u00b7 '+rp.pos+' of '+rp.total : 'Puzzle '+rp.pos+' of '+rp.total)+' \u00b7 '+(GZ_KW[rp.P.kind] || 'Puzzle')+' \u00b7 from your '+(rp.P.kind==='see' ? 'blunders' : 'game');
   }
   // the board's dress for a game puzzle (11.2): the class that hides the scoreboard (its box kept), Link and Save; the rating
@@ -473,22 +479,27 @@
     GZ.shown = Math.max(GZ.shown || 0, document.querySelectorAll('#gz-grid .gz-m').length);      // drawn again on the way back, any width
     gzRun(keys, md.list);
   }
-  // Solve: up to 10 of this chip and these Filters, the due ones first (the most overdue first), then new, in the grid's order
+  // the puzzles one press plays, up to 10 of a list: the due ones first (the most overdue first), then new, in the list's order (by: the
+  // new ones' own). Solve's, and a letter pair's Practice
+  function gzDeal(list, today, by){
+    const due = [], nw = [];
+    list.forEach(e=>{
+      const A = GZ.A.get(e.it.f);
+      if(!A || !Array.isArray(A.t) || !A.t.length) nw.push(e);
+      else if(A.lv < GZ_LEARNED && A.due > 0 && A.due <= today) due.push(e);
+    });
+    due.sort((a, b)=> GZ.A.get(a.it.f).due - GZ.A.get(b.it.f).due);
+    if(by) nw.sort(by);
+    const R = due.concat(nw).filter(e=> !!gzRunAt(e.it.f, e));
+    const L = seApart(R, GZ_RUN, today);                  // (2026-12-25) never two that give each other away, nor one whose twin you tried today
+    return L.length ? L : seApart(R, GZ_RUN);             // (nothing else left today: the button still opens them)
+  }
+  // Solve: this chip and these Filters
   function gzSolve(){
     const md = GZ.model;
     if(!md) return;
     if(md.k==='plan') return wdpSolve(md);                // Find the plan: its set
-    const due = [], nw = [];
-    md.list.forEach(e=>{
-      const A = GZ.A.get(e.it.f);
-      if(!A || !Array.isArray(A.t) || !A.t.length) nw.push(e);
-      else if(A.lv < GZ_LEARNED && A.due > 0 && A.due <= md.today) due.push(e);
-    });
-    due.sort((a, b)=> GZ.A.get(a.it.f).due - GZ.A.get(b.it.f).due);
-    if(md.k==='def') nw.sort(diNewSort);
-    const R = due.concat(nw).filter(e=> !!gzRunItem(e.it.f, e));
-    let L = seApart(R, GZ_RUN, md.today);                 // (2026-12-25) never two that give each other away, nor one whose twin you tried today
-    if(!L.length) L = seApart(R, GZ_RUN);                 // (nothing else left today: the button still opens them)
+    const L = gzDeal(md.list, md.today, md.k==='def' ? diNewSort : null);
     if(!L.length) return;
     GZ.back = { y:window.scrollY, fid:'gz-go', fid2:L[0].fid };
     GZ.y = null;
@@ -505,7 +516,7 @@
     const myFetch = pzResetForRound();
     spPlayUi();
     const again = !!S.again && S.index >= S.n0;
-    const rp = { kind:'game', key:X.it.f, P:X.it, G:X.G, g:X.g, door:S.home==='ps' ? 'ps' : '', label:S.home==='ps' ? 'Train it' : 'Puzzles from your games', again,
+    const rp = { kind:'game', key:X.it.f, P:X.it, G:X.G, g:X.g, door:S.home==='ps' ? 'ps' : '', label:S.home==='ps' ? 'Train it' : 'Puzzles from your games', again, lp:S.lp || '',          // (lp: a letter pair's run, 'CL')
       pos:again ? S.index - S.n0 + 1 : S.index + 1, total:again ? S.queue.length - S.n0 : S.n0 };
     try{ pzStartRound(gzEntry(X.it, X.G, X.g), myFetch, rp); roundPz.gzT0 = Date.now(); }
     catch(e){ S.home==='ps' ? pzShowError('This position wouldn\u2019t load.', 'Skip it, or go back to '+psName(S.card)+'.') : pzShowError('This puzzle wouldn\u2019t load.', 'Skip it, or go back to Puzzles from your games.'); }

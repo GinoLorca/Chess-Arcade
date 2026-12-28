@@ -294,6 +294,7 @@
       ctDrawMoments();              // its own state (a chip, Show more, the piece set) may have changed
     }
     ctBack();
+    lpSync();                       // the letter pairs' Practice: what the card's rows say (letter-pairs-practice.js)
     CT_MS = performance.now() - t0;
   }
   function ctDrawAll(md, all){

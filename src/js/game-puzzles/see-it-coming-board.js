@@ -97,7 +97,9 @@
     try{ w = seHitW(P, G, u, ln); }catch(e){ w = ''; }
     try{ ar = seArrows(R.state, m, me, ln); }catch(e){ ar = []; }
     const L = own ? seFacts(P).L : 'C';          // (another mate than the line's: Checks)
-    return { at:performance.now(), from:m.from, to:m.to, name:ghClampLabel(seQ(R) + 2, san, 0), L:DI_L[L] ? L : '', w, ar };
+    // (2026-12-28) a run of a letter pair (R.replay.lp, letter-pairs-practice.js): both letters, and how they meet on this board
+    const lp = own ? String(R.replay.lp || '') : '', why = lp ? lpWhy(P, lp) : '';
+    return { at:performance.now(), from:m.from, to:m.to, name:ghClampLabel(seQ(R) + 2, san, 0), L:why ? lp : DI_L[L] ? L : '', w:why ? ': '+why : w, ar };
   }
   // the letter's disc; a screen reader hears its name ("Checks")
   function seDisc(L){
@@ -107,7 +109,7 @@
     d.setAttribute('aria-label', DI_L[L].name);
     return d;
   }
-  function seFill(el, L, t){ el.textContent = ''; if(L) el.appendChild(seDisc(L)); el.appendChild(document.createTextNode(t)); }
+  function seFill(el, L, t){ el.textContent = ''; Array.from(L).forEach(x=> el.appendChild(seDisc(x))); el.appendChild(document.createTextNode(t)); }          // (L: '', a letter, or a pair's two)
   // ---- the words ----
   function seTurnWords(){
     const R = roundPz;

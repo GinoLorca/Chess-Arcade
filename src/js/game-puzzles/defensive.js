@@ -816,8 +816,8 @@
     }
     if(P.chk) t += ' You were in check.';
     else if(P.th && P.th[0]){
-      const th = gzLineSan(diPassFen(P.fen), [String(P.th[0])], q + 1), mn = diMechName(I.L, I.mech);
-      if(th) t += ' Their threat: '+th+(I.L ? ' ('+DI_L[I.L].name+(mn ? ': '+mn.charAt(0).toLowerCase()+mn.slice(1) : '')+', read from the board)' : '')+'.';
+      const th = gzLineSan(diPassFen(P.fen), [String(P.th[0])], q + 1), mn = diMechName(I.L, I.mech), lw = rp.lp ? lpWhy(P, rp.lp) : '';          // (lw: a run of a letter pair, how its two letters meet here)
+      if(th) t += ' Their threat: '+th+(lw ? ' ('+lpName(rp.lp)+': '+lw+', read from the board)' : I.L ? ' ('+DI_L[I.L].name+(mn ? ': '+mn.charAt(0).toLowerCase()+mn.slice(1) : '')+', read from the board)' : '')+'.';
     }
     t += ' Best defense: '+gzLineSan(P.fen, P.line, q)+', '+sc(P.sc[3])+'.';
     const good = R.gkGood || null, ok = (Array.isArray(P.ok) ? P.ok : []).filter(a=> Array.isArray(a) && a[0] && (!good || a[0]!==good[0]));
