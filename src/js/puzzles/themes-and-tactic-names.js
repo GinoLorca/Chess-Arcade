@@ -239,7 +239,11 @@
   // pzAllLegalMoves for disambiguation rather than hand-rolling it, same
   // principle as pzApplySAN's own parsing in the other direction.
   function pzMoveToSAN(stateBefore, move, stateAfter){
-    if(move.isCastle) return move.isCastle==='K' ? 'O-O' : 'O-O-O';
+    if(move.isCastle){
+      // with its + or # like any other move (2026-12-25: castling that gave check was written bare)
+      const c = move.isCastle==='K' ? 'O-O' : 'O-O-O';
+      return stateAfter && pzIsInCheck(stateAfter, stateAfter.turn) ? c+(pzAllLegalMoves(stateAfter).length ? '+' : '#') : c;
+    }
     const capture = !!move.captured || !!move.isEP;
     const dest = idxToAlg(move.to);
     let san;

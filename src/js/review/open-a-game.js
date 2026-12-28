@@ -83,8 +83,7 @@
       const cap = mv.isEP ? 'p' : (mv.captured || null), pr = mv.promotion || null;
       const pts = (cap ? MATERIAL_VALUE[cap] : 0) + (pr ? MATERIAL_VALUE[pr] - 1 : 0);
       const a = (a0 || 0) + i + 1, num = Math.ceil(a / 2);
-      let san = pzMoveToSAN(st, mv, next);
-      if(mv.isCastle && pzIsInCheck(next, next.turn)) san += pzAllLegalMoves(next).length ? '+' : '#';      // (pzMoveToSAN writes castling bare)
+      const san = pzMoveToSAN(st, mv, next);
       events.push({ label: a % 2 ? num+'. '+san : num+'...'+san, san, side, took:cap, promo:pr, points:pts });
       if(cap) took[side].push(cap);
       if(pr) promo[side].push(pr);
