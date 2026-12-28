@@ -51,8 +51,9 @@
         const dj = lost && on.text ? dzAuto(id, n, n.text, on.text) : null, ju = lost && !dj && on.text ? dzUnsentUndo(id, n, n.text, on.text) : null;
         if(dj){ on.base = on.updatedAt; on.text = dj; on.updatedAt = Math.max(on.updatedAt, n.updatedAt) + 1; }
         if(ju){ on.base = on.updatedAt; on.text = ju; on.updatedAt = Math.max(on.updatedAt, n.updatedAt) + 1; }          // (an Undo pressed in this tab on an unsent edit: on the other tab's copy, the edit in the box)
+        if(gnBoxCut(n, on)) on.conflict = n.conflict;
         // this tab's own text lost: kept, and labeled as this device's version
-        on.conflict = lost && !dj && !gnIsFn(id) ? { text:n.text, at:n.updatedAt, mine:true, lost:true } : on.conflict;          // (why a favorite: the newer edit, no box: fn*)
+        on.conflict = lost && !dj && !gnIsFn(id) ? gnBoxAdd(id, on.conflict, { text:n.text, at:n.updatedAt, mine:true, lost:true }) : on.conflict;          // (why a favorite: the newer edit, no box: fn*)
         // an older build's copy of a game's analysis (in another tab): this tab's badges and CLAMP marks stay in it
         const kb = dj || ju ? '' : gnAnKeepB(id, n.text, on.text);
         if(kb){ on.base = on.updatedAt; on.text = kb; on.updatedAt += 1; localNewer = true; if(on.conflict && on.conflict.text===kb) on.conflict = null; }
@@ -71,7 +72,7 @@
         else if(on.link && !n.link) n.link = on.link;
         else if(n.link && !on.link) localNewer = true;
         if(on.pushedAt > n.pushedAt) n.pushedAt = on.pushedAt; else if(n.pushedAt > on.pushedAt) localNewer = true;
-        n.conflict = on.conflict;
+        if(gnBoxCut(n, on)) localNewer = true; else n.conflict = on.conflict;
         n.g = n.g || on.g;
       }
     });
@@ -471,7 +472,7 @@
             n.updatedAt = Math.max(Date.now(), best.up + 1);
           } else {
             // this device's unsent edit lost to a newer one: kept, as its own
-            if(unsent && !gnIsFn(gid)) n.conflict = { text:n.text, at:n.updatedAt, mine:true, lost:true };          // (why a favorite: the newer edit, no box: fn*)
+            if(unsent && !gnIsFn(gid)) n.conflict = gnBoxAdd(gid, n.conflict, { text:n.text, at:n.updatedAt, mine:true, lost:true });          // (why a favorite: the newer edit, no box: fn*)
             // (an Undo pressed here on that edit: on the newer copy at once, the edit in the box: dzUnsentUndo)
             const ju = unsent ? dzUnsentUndo(gid, n, n.text, rt) : null;
             // an older build's copy of a game's analysis: this device's badges and CLAMP marks stay in it (gnAnKeepB)
@@ -502,7 +503,7 @@
             gnSaw(n, rt);
             if(!n.g && best.g) n.g = best.g;
           } else {
-            if(news && !gnIsFn(gid)) n.conflict = { text:rt, at:best.up, mine:false };
+            if(news && !gnIsFn(gid)) n.conflict = gnBoxAdd(gid, n.conflict, { text:rt, at:best.up, mine:false });
             n.pushedAt = Math.min(n.pushedAt, best.up);
           }
         } else { n.pushedAt = Math.max(n.pushedAt, best.up); if(n.text===rt) gnSaw(n, rt); }

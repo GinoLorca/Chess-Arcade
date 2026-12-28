@@ -45,6 +45,7 @@
   var GN_COPIES = [[GN_CC_KEY, /^cc-d?\d{1,15}$/], [GN_OP_KEY, /^op-[0-9a-f]{8}$/], [GN_AN_KEY, /^an-(?:\w{8}|cc-d?\d{1,15})$/], [GN_GP_KEY, /^g[pq]-[0-9a-f]{8}$/], [GN_DU_KEY, /^du-(?:\w{8}|cc-d?\d{1,15})$/], [GN_LV_KEY, /^lv-(?:\w{8}|cc-d?\d{1,15})$/], [GN_EX_KEY, /^ex-[0-9a-f]{8}$/], [GN_FV_KEY, /^fv-(?:\w{8}|cc-d?\d{1,15})$/], [GN_FN_KEY, /^fn-(?:\w{8}|cc-d?\d{1,15})$/]];
   var GN_STUDY_NAME = SP_STUDY_PREFIX + 'Game notes';
   var GN_MAX = 10000, GN_TOMB_TTL = 30*86400e3;
+  var GN_BOX = 4*GN_MAX;          // a version waiting in the other-version notice (on this device only, never sent) may be longer: two versions of a game's analysis, or an edit there was no room for (2026-12-28)
   var gnSyncTimer = 0, gnSyncRunning = false, gnSyncAgain = false, gnOtherTabValue = null;
   var gnSyncState = { status:'idle', detail:'' };
   var gnStore = 'ok';            // 'ok' | 'full' | 'blocked' (localStorage refused)
@@ -279,7 +280,7 @@
   // has fewer); null when there's none. Its row and box say so; the review's notice chooses (hvAnnConflictRow).
   function gnClampWait(gid){
     const n = typeof GN==='object' && GN && gid ? GN.notes['an-'+gid] : null;
-    if(!n || !n.conflict) return null;
+    if(!n || !n.conflict || gnOverText(n.id)) return null;
     let A = null;
     try{ A = JSON.parse(n.conflict.text); }catch(e){ return null; }
     const w = gnClampList(A), cur = gnClampOf(gid);
@@ -426,12 +427,50 @@
     const t = JSON.stringify(gnAnCanon(I));
     return t.length <= GN_MAX ? t : '';
   }
+  // ---- the other-version notice of a game's analysis holds one text, on this device only (GN_BOX; 2026-12-28) ----
+  // Its board as this device left it, there being no room for it in the record (hvAnnAside): '' once the record is another one
+  // (over: the record it stands on), when it is a version like any other
+  function gnOverText(id){ const n = GN.notes[id], c = n && n.conflict; return c && c.over && c.over===gnFnv(n.text) ? c.text : ''; }
+  // Two different comments on one move, as one: each on its own lines; one with every line of the other: that one alone
+  function gnComJoin(a, b){
+    const A = a.split('\n'), B = b.split('\n');
+    return B.every(x=> A.includes(x)) ? a : A.every(x=> B.includes(x)) ? b : a+'\n'+b;
+  }
+  // Two versions as one. a, the newer: its badge, letter or drawing on a move stays; two comments on a move: both. '' when one can't
+  // be read, or together they are too long
+  function gnAnJoin(a, b){
+    const A = dzObj(a), B = dzObj(b), key = (f, r)=> JSON.stringify(!Array.isArray(r) ? r : 'cmbh'.includes(f) ? r[0] : 'ko'.includes(f) ? r.slice(0, 2) : r);
+    if(!A || !B) return '';
+    Object.keys(B).forEach(f=>{
+      if(!(f in A)){ A[f] = B[f]; return; }
+      if(!Array.isArray(A[f]) || !Array.isArray(B[f])) return;
+      const at = new Map(A[f].map(r=> [key(f, r), r]));
+      B[f].forEach(r=>{
+        const x = at.get(key(f, r));
+        if(!x) A[f].push(r);
+        else if(f==='c') x[1] = gnComJoin(String(x[1]), String(r[1]));
+        else if(f==='k' && !x[2] && r[2]) x[2] = r[2];          // (a mark's note)
+      });
+    });
+    const t = JSON.stringify(A);
+    return t.length <= GN_BOX ? t : '';
+  }
+  // A version comes to wait there (b) where one waits already (a), not answered yet: they wait together, never one over the other.
+  // b the very record a stands on (no room for it: gnOverText): a has all of it
+  function gnBoxAdd(id, a, b){
+    if(!a || !gnIsAn(id) || a.text===b.text) return b;
+    const has = !!a.over && a.over===gnFnv(b.text), t = has ? a.text : gnAnJoin(b.text, a.text);
+    return t ? { text:t, at:has ? a.at : b.at, mine:b.mine, lost:has || !!(a.lost && b.lost) } : b;
+  }
+  // (a tab still on an older build keeps the first 10,000 characters of it: n's, the whole one, stays)
+  function gnBoxCut(n, on){ const a = n.conflict && n.conflict.text, b = on.conflict && on.conflict.text; return !!a && !!b && b.length===GN_MAX && a.length > GN_MAX && a.startsWith(b); }
   function gnOpId(name){ return 'op-'+gnFnv(String(name || '').trim().toLowerCase()); }
   function gnCleanNote(n, id){
     if(!n || typeof n!=='object' || !gnIdOk(id)) return null;
     const link = n.link && /^\w{8}$/.test(String(n.link.s)) && /^\w{8}$/.test(String(n.link.c)) ? { s:String(n.link.s), c:String(n.link.c) } : null;
     const c = n.conflict;
-    const conflict = c && typeof c.text==='string' && c.text && !gnIsFn(id) ? { text:c.text.slice(0, GN_MAX), at:Number(c.at)||0, mine:!!c.mine, lost:!!c.lost } : null;          // (a why: never a box, fn*)
+    const conflict = c && typeof c.text==='string' && c.text && !gnIsFn(id) ? { text:c.text.slice(0, GN_BOX), at:Number(c.at)||0, mine:!!c.mine, lost:!!c.lost } : null;          // (a why: never a box, fn*)
+    if(conflict && /^[0-9a-f]{8}$/.test(String(c.over))) conflict.over = String(c.over);          // (this device's own, there being no room for it: gnOverText)
     return { id:String(id), text: typeof n.text==='string' ? n.text.slice(0, GN_MAX) : '',
       createdAt:Number(n.createdAt)||0, updatedAt:Number(n.updatedAt)||0, pushedAt:Number(n.pushedAt)||0, base:Number(n.base)||0,
       link, conflict, g:gnCleanG(n.g), seen:gnSeenList(n.seen) };

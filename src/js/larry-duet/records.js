@@ -894,7 +894,7 @@
     if(dzThHold(P, d0)) return { st:'held' };          // (letters of theirs alone never replace a live Larry-Duet delivery, one that gave way to yours, or a review's Undo: the Theirs backfill, 2026-11-26)
     if(dzUndone(du, P)) return { st:'off' };
     if(!(began > P.got)) return { st:'wait', why:'notes' };
-    if((an && an.conflict) || (lr && lr.conflict)) return { st:'wait', why:'conflict' };
+    if((an && an.conflict && !gnOverText(an.id)) || (lr && lr.conflict)) return { st:'wait', why:'conflict' };
     const unsent = (n)=> !!n && n.updatedAt > n.pushedAt && !!(n.text || n.link);
     if(unsent(an) || unsent(lr)) return { st:'wait', why:'unsent' };
     if(A0===undefined || (A0 && 'd' in A0 && !d0)) return { st:'odd' };

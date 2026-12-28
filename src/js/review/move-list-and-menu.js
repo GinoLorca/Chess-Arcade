@@ -95,7 +95,8 @@
     if(!S) return;
     const el = document.getElementById('hv-movelist');
     const frag = document.createDocumentFragment();
-    const cf = hvAnnConflictRow(), db = dzBar();
+    const cf = hvAnnConflictRow(), ov = hvAnnOverRow(), db = dzBar();
+    if(ov) frag.appendChild(ov);          // what isn't saved, there being no room
     if(cf) frag.appendChild(cf);
     if(db) frag.appendChild(db);          // what Larry-Duet added, and Undo
     // a set position where Black moves first starts '1. ... Kf5'; one played out from a game keeps its move numbers
@@ -450,8 +451,10 @@
     const S = HV_STATE, none = id==='-', was = hvOwnBadge(node);
     if(!S || !node || !node.parent || !S.nodes.has(node.id) || !hvAnnId() || (id && !none && !HR_BY_ID[id]) || (none && (!node.main || !(node.noBadge || hvBadgeFor(node))))) return;
     if(none ? !node.badge && node.noBadge : (node.badge || '')===(id || '') && !node.noBadge) return;
+    const before = hvAnnText(false).length, b0 = node.badge, n0 = node.noBadge;
     if(id && !none) node.badge = id; else delete node.badge;
     if(none) node.noBadge = true; else delete node.noBadge;
+    if(!hvAnnRoom(before)){ if(b0) node.badge = b0; else delete node.badge; if(n0) node.noBadge = n0; else delete node.noBadge; hvAnnNo(); return; }
     if(node===S.cur) hvRenderBoard();
     hvRenderMoveList();
     // a line's menu button gets the keyboard back (the list was drawn again)

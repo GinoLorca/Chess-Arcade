@@ -41,10 +41,10 @@
   function hvHlSet(root, code, opener){
     const S = HV_STATE;
     if(!S || !root || root.main || !S.nodes.has(root.id) || !hvAnnId()) return;
-    const h = HV_HL.find(x=> x.c===code), gold = code===HV_GOLD, off = !h && !!root.goldLine, before = hvAnnText(false).length;
+    const h = HV_HL.find(x=> x.c===code), gold = code===HV_GOLD, off = !h && !!root.goldLine, before = hvAnnText(false).length, hl0 = root.hl, g0 = root.goldLine;
     if(gold) root.goldLine = true; else delete root.goldLine;
     if(!gold && !off){ if(h) root.hl = h.c; else delete root.hl; }          // gold on or off: the color under it stays as it is
-    if(gold && !hvAnnFits(before)){ delete root.goldLine; hvSay(GH_CLAMP_FULL); return; }
+    if(!(gold ? hvAnnFits(before) : hvAnnRoom(before))){ if(hl0) root.hl = hl0; else delete root.hl; if(g0) root.goldLine = g0; else delete root.goldLine; hvAnnNo(); return; }
     hvRenderMoveList();
     if(opener && opener.classList && opener.classList.contains('hv-var-menu')){
       const nb = document.querySelector('#hv-movelist .hv-var-menu[data-node="'+opener.dataset.node+'"]');
@@ -144,7 +144,7 @@
     if(!S || !node || !node.parent || !S.nodes.has(node.id) || !hvAnnId() || !!node.gold===!!on || (on && !node.comment)) return;
     const before = hvAnnText(false).length;
     if(on) node.gold = true; else delete node.gold;
-    if(on && !hvAnnFits(before)){ delete node.gold; hvSay(GH_CLAMP_FULL); return; }
+    if(on && !hvAnnFits(before)){ delete node.gold; hvAnnNo(); return; }
     hvRenderMoveList();
     if(opener && opener.classList && opener.classList.contains('hv-var-menu')){
       const nb = document.querySelector('#hv-movelist .hv-var-menu[data-node="'+opener.dataset.node+'"]');
@@ -274,12 +274,8 @@
     if(!s || !Q[ch].length) delete Q[ch];
     if(!Object.keys(Q).length) delete n.clampSq;
   }
-  // an edit fits the game's record when it doesn't push it past GN_MAX, nor push your arrows out of it to
-  // make room (before: the record's length with them, as it was)
-  function hvAnnFits(before){
-    if(hvAnnText(false).length <= GN_MAX) return true;
-    return before > GN_MAX && hvAnnText(true).length <= GN_MAX;
-  }
+  // an edit fits the game's record when it doesn't push it past GN_MAX, or makes it no longer than it was (before)
+  function hvAnnFits(before){ const n = hvAnnText(false).length; return n <= GN_MAX || n <= before; }
   function hvClampRow(el, node){
     const wrap = hvEl('div', 'hv-clamp'), head = hvEl('div', 'hv-bdg-head'), name = hvEl('span', 'hv-bdg-name');
     wrap.setAttribute('role', 'group');

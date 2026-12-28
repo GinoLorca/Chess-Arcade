@@ -156,10 +156,10 @@
       const t = hvCalcKeepRec(C, nodes || []), cur = gnNoteText(id);         // (with the drawings on its moves: review, 2026-11-19)
       if(t && t.length <= GN_MAX){ if(t!==cur) gnSetNote(id, t, S.game); kept = true; }
     }
-    if(edits || (how==='keep' && !kept)) hvAnnAside(S, id);          // (with a version already waiting there, never over it: 2026-12-28)
+    if(edits || S.annPut || (how==='keep' && !kept)) hvAnnAside(S, id);          // (with a version already waiting there, never over it; put there already while it was on: not again. 2026-12-28)
     HV_TREES.delete(String(S.game.id));
     S.annStale = true;          // (until it opens again on the record: hvAnnSave, hvOpen's flush included, holds what's new: hvAnnHold)
-    S.annHeld = hvAnnText(false);          // (the tree as it is now: in the record, or in the notice)
+    S.annHeld = hvAnnFull(S);          // (the tree as it is now: in the record, or in the notice)
     return kept;
   }
   function hvCalcToggle(){

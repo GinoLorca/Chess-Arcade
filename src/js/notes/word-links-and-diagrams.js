@@ -539,17 +539,18 @@
   function nbReviewEd(){ return nbEdOf(document.getElementById('hv-note')); }
   // A short confirmation over the side panel's active pane (wide), or near
   // the bottom of the screen (phone, where the panes run down the page).
-  function nbToast(msg){
+  function nbToast(msg, ms){          // ms: a longer one, that may take two lines (how long it stays)
     let t = document.getElementById('nb-toast');
     if(!t){ t = nbEl('div', 'nb-toast'); t.id = 'nb-toast'; t.setAttribute('role', 'status'); }
     const tabs = document.getElementById('hv-tabs');
     const host = tabs && tabs.offsetParent && window.innerWidth >= 900 ? tabs : document.body;
     if(t.parentNode!==host) host.appendChild(t);
     t.classList.toggle('nb-toast-in', host!==document.body);
+    t.classList.toggle('is-long', !!ms);
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(t._t);
-    t._t = setTimeout(()=> t.classList.remove('show'), 2200);
+    t._t = setTimeout(()=> t.classList.remove('show'), ms || 2200);
   }
   // Into the review's note at the remembered caret (else at the end).
   function nbInsertBlocks(frag){
