@@ -121,7 +121,7 @@
     const S = C.S, here = S===HV_STATE;
     if(how!=='keep') C.snaps.forEach((o, n)=> hvCalcMkBack(n, o));          // what was drawn meanwhile on its start, the followed moves: gone
     // another device's version came meanwhile; edits: this device's own since the last save (its scratch moves aside)
-    const stale = here && hvTacStale(), edits = stale && hvAnnText(false)!==(S.annText || '');
+    const stale = here && hvTacStale(), edits = stale && hvAnnText(false)!==S.annOwn;
     const nodes = how==='keep' ? C.path.filter(n=> n.calc) : [];
     if(how==='keep') nodes.forEach(n=>{ delete n.calc; });
     else hvCalcDropAll(S);
@@ -156,8 +156,7 @@
       const t = hvCalcKeepRec(C, nodes || []), cur = gnNoteText(id);         // (with the drawings on its moves: review, 2026-11-19)
       if(t && t.length <= GN_MAX){ if(t!==cur) gnSetNote(id, t, S.game); kept = true; }
     }
-    const mine = edits || (how==='keep' && !kept) ? hvAnnText(false) : '', n = GN.notes[id];
-    if(mine && n && mine!==n.text){ n.conflict = { text:mine, at:Date.now(), mine:true, lost:true }; gnPersist(); }
+    if(edits || (how==='keep' && !kept)) hvAnnAside(S, id);          // (with a version already waiting there, never over it: 2026-12-28)
     HV_TREES.delete(String(S.game.id));
     S.annStale = true;          // (until it opens again on the record: hvAnnSave, hvOpen's flush included, holds what's new: hvAnnHold)
     S.annHeld = hvAnnText(false);          // (the tree as it is now: in the record, or in the notice)
