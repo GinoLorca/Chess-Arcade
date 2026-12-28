@@ -11291,7 +11291,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .gz-m.is-def.is-dl{ --c:var(--dc); }
   .gz-l3 .di-ld{ display:inline-flex; width:15px; height:15px; border-radius:50%; align-items:center; justify-content:center; vertical-align:-2px; margin-right:5px; color:#fff; font:800 9px/1 "JetBrains Mono",monospace; background:var(--dc); }
   @media (max-width:1100px){ .di-tiles{ grid-template-columns:repeat(4, minmax(0,1fr)); } }
-  @media (min-width:1101px){ #wrap.ib-push.ib-n1:not(.play-mode) .di-tiles{ grid-template-columns:repeat(4, minmax(0,1fr)); } }          /* beside the Info drawer: as in a window of that room, so no name breaks inside a word */
+  @media (min-width:1101px){ #wrap.ib-dr:not(.play-mode) .di-tiles{ grid-template-columns:repeat(4, minmax(0,1fr)); } }          /* beside the open Info drawer: as in a window of that room, so no name breaks inside a word */
   @media (max-width:640px){
     .di-tiles{ grid-template-columns:minmax(0,1fr); gap:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
     .di-t{ grid-template-columns:auto minmax(0,1fr) auto; border:0; border-radius:0; border-top:1px solid var(--line); padding:8px 10px; min-height:52px; align-content:center; }
@@ -28134,6 +28134,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     clearTimeout(pzReplyTimer); clearTimeout(pzWrongTimer);
     clearAnnounce(pzAnnounceEl, pzBoardEl, pzAnnounceTimer);
     pzAnnounceTimer = null;
+    removePromoPickerPz();
     const myFetch = pzFetchToken;
     roundPz.locked = true;
     roundPz.phRevealed = true;   // Puzzle History: "Solution viewed", not "Missed"
@@ -29847,7 +29848,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
 
   function showPromoPickerPz(sqEl, color, candidates){
     removePromoPickerPz();
-    roundPz.locked = true;
+    const R = roundPz;          // (left open by the keyboard, it never touches another round or a solution being played)
+    R.locked = true;
     const frame = pzBoardEl.closest('.board-frame');
     const frameRect = frame.getBoundingClientRect();
     const sqRect = sqEl.getBoundingClientRect();
@@ -29861,7 +29863,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     function cleanup(){
       picker.remove();
       document.removeEventListener('pointerdown', onOutside, true);
-      if(roundPz && !roundPz.done) roundPz.locked = false;
+      if(roundPz!==R || R.done || R.phRevealed) return;
+      R.locked = false;
       renderBoardPz();
     }
     function onOutside(e){ if(!picker.contains(e.target)) cleanup(); }
@@ -29874,8 +29877,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       btn.innerHTML = PIECE_SVG[color+pt.toUpperCase()];
       btn.addEventListener('click', (e)=>{
         e.stopPropagation(); picker.remove(); document.removeEventListener('pointerdown', onOutside, true);
-        if(!roundPz || roundPz.done || roundPz.phRevealed) return;
-        roundPz.locked = false;          // (the picker locked it: a wrong piece gives the board back, a right one locks it again for the reply)
+        if(roundPz!==R || R.done || R.phRevealed) return;
+        if(R.viewPly!=null){ R.viewPly = null; pzRenderMoveList(); }          // (looking back meanwhile: the move is about the live board)
+        R.locked = false;          // (the picker locked it: a wrong piece gives the board back, a right one locks it again for the reply)
         pzTryMove(m);
       });
       picker.appendChild(btn);
@@ -30380,6 +30384,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     clearAnnounce(pzAnnounceEl, pzBoardEl, pzAnnounceTimer);
     pzAnnounceTimer = null;
     removePromoPickerPz();
+    pzBoardEl.closest('.board-frame').classList.remove('flash-bad');          // (back on this board: its red shake would play again)
     pzFetchToken++;
   });
 
@@ -57287,7 +57292,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(md.wdp && md.wdp.wait) return { t:'Reading your reviews for Find the plan\u2026' };          // (its positions come in a moment: no engine needed)
     if(OJ_NOENG) return { t:'Stockfish can\u2019t run here, so only mates in 1 found by the rules are listed.' };
     if(!GZ_ON) return { t:'No puzzles yet. Turn on Puzzle search in Settings to look through your games with Stockfish 16 on this device.', b:['Open Settings', 'settings', 'gz-field'] };
-    return { t:'No puzzles in the '+ghoN(md.looked, 'game')+' looked at so far.' };
+    return { t:'No puzzles in the '+ghoN(md.any, 'game')+' looked at so far.' };
   }
   // the needs-you line: puzzles are listed, but the search can't run (text only, no button: spec 10.6)
   function gzNeed(md){
@@ -60030,13 +60035,13 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(!G) return;
       const e = { it, G, g, fid:'gz|'+it.f, r:rk[G.res]!=null ? rk[G.res] : 1, at:Number(G.at) || (g ? Number(g.createdAt) || 0 : 0), q:Number(G.q) || 0 };
       md.ent.push(e); md.see.ent.push(e);
-      if(!seLast(it.f)) md.see.un.add(String(G.id)+'|'+e.q);
+      if(!seLast(it.f)) md.see.un.add(seF4(it)+'|'+G.san);
     });
     md.n.see = md.see.ent.length;
   }
   // a puzzle of an older kind from the same move as an untried one of these: on All their cards stand side by side, and its score after the
   // move would say what is coming
-  function seVeil(md, e){ return e.it.kind!=='see' && md.see.un.has(String(e.G.id)+'|'+e.q); }
+  function seVeil(md, e){ return e.it.kind!=='see' && md.see.un.size > 0 && md.see.un.has(seF4(e.it)+'|'+e.G.san); }
   // its own view (the chip or a tile pressed): the tile's entries, newest first
   function seList(md){
     return md.see.ent.filter(e=> md.sel==='all' || seFacts(e.it).L===md.sel).sort((a, b)=> (b.at - a.at) || (a.q - b.q));
@@ -60051,7 +60056,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       [S.all, x].forEach(z=>{ if(!z) return; z[0]++; if(T){ z[1]++; if(T.miss) z[2]++; } });
     });
     const p = sePat(md);
-    S.pat = p ? { L:p.L, n:p.n, miss:p.miss } : null;
+    S.pat = p ? { L:p.L, n:p.n, miss:p.miss, k:sePatList(p).length } : null;          // (k: how many of them its press plays)
     return S;
   }
   // the pattern line (the user, 2026-11-21: "if I keep blundering the same kind of way ... I keep solving that wrong"): only puzzles you have
@@ -60081,7 +60086,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const N = (n)=> n.toLocaleString('en-US');
     c.appendChild(seRowLab(GZ_KW.see, 'from your blunders', ': your own move lets it in', ' is-2'));
     if(!S.all[0]){ c.appendChild(ghEl('p', 'di-say', seEmptyW(md))); return; }
-    const k = S.pat ? sePatList(S.pat).length : 0;
+    const k = S.pat ? S.pat.k : 0;
     if(k){
       const p = S.pat, b = gaBtn('di-gap se-pat', '', 'sepat', 'se|pat'), d = ghEl('span', 'di-ld', p.L);
       d.style.setProperty('--dc', DI_L[p.L].color);
@@ -60837,14 +60842,16 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // its words, and no miss
   var SE_NEAR = { ok:(b, y, me)=>{ const d = seGap(b, y, me); return d!=null && d < DI_LIM.hold; }, close:(b, y, me)=>{ const d = seGap(b, y, me); return d!=null && d >= DI_LIM.hold - 3 && d <= DI_LIM.hold + 3; } };
   function seGap(b, y, me){ const a = diCp(b, me), z = diCp(y, me); return a==null || z==null ? null : diW(a) - diW(z); }
+  var SE_WAIT = 10000;          // ms: a listed move has its answer in hand, so a slow, loading or silent Stockfish doesn't hold the board longer (nothing kept then: asked again next time)
   function seAsk(R, move, nu, nx, own){
     const P = R.replay.P, m = ghClampLabel(seQ(R) + 1, pzMoveToSAN(R.state, move, nx), 0), key = P.f+'|'+nu, was = SE_SEEN.get(key), gen = pzFetchToken;
-    const say = (v)=>{ if(v.ok) seRight(R, move, [nu, v.y], 'That works too.'); else seWrong(R, nu, ''); }, on = ()=> roundPz===R && gen===pzFetchToken && !R.done && !R.phRevealed;
+    const say = (v)=>{ if(v.ok) seRight(R, move, [nu, v.y], 'That works too.'); else seWrong(R, nu, ''); }, on = ()=> roundPz===R && gen===pzFetchToken && !R.done && !R.phRevealed && R.wdpPend===nx;
     if(was){ say(was); return; }
     R.wdpBusy = true; R.locked = true; R.wdpPend = nx; pzSelected = null;          // (its names: pzViewState shows the move, View the solution and leaving drop it)
     renderBoardPz();
     seTell(R, SE_BW.chk(m));
-    wdpAsk(P.fen0, R.solution[0], nu, R, ()=>{ if(on()) seTell(R, SE_BW.deep(m)); }, SE_NEAR).then(v=>{
+    const ask = wdpAsk(P.fen0, R.solution[0], nu, R, ()=>{ if(on()) seTell(R, SE_BW.deep(m)); }, SE_NEAR);
+    (own ? Promise.race([ask, new Promise(r=> setTimeout(r, SE_WAIT))]) : ask).then(v=>{
       if(!on()) return;
       R.wdpBusy = false; R.locked = false; R.wdpPend = null;
       if(R.viewPly!=null){ R.viewPly = null; pzRenderMoveList(); }          // (looking back meanwhile: the answer is about the live board)
@@ -60917,7 +60924,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // ---- the result: three lines, [letter, words] each: your ?? and what it cost, what it ran into, what holds and the next day ----
   function seLines(R){
     const P = R.replay.P, G = R.replay.G, me = G.me==='b' ? 'b' : 'w', q = seQ(R), sc = (t)=> ghbScoreText(diDec(t), me), one = (u)=> gzLineSan(P.fen0, [gzCastleNorm(R.plyStates[q], u)], q);
-    const a = diCp(diDec(P.sc && P.sc[0]), me), z = diCp(diDec(P.sc && P.sc[2]), me), res = { loss:'lost', draw:'drew', win:'won' }[G.res], best = R.solution[0], good = R.gkGood ? String(R.gkGood[0]) : '';
+    const a = diCp(diDec(P.sc && P.sc[0]), me), z = diCp(diDec(P.sc && P.sc[2]), me), res = { loss:'lost', draw:'drew', win:'won' }[G.res], best = R.solution[0], good = R.gkGood ? gzCastleNorm(R.plyStates[q], String(R.gkGood[0])) : '';
     const ok = (Array.isArray(P.ok) ? P.ok : []).filter(x=> Array.isArray(x) && x[0] && !(seBehind(P, x, me) >= SE_SURE.ok)).map(x=> gzCastleNorm(R.plyStates[q], x[0])).filter(u=> u!==best && u!==good);
     let t = 'Best: '+one(best)+(P.best[1] ? ', '+sc(P.best[1]) : '')+'.';
     if(good) t += ' Yours, '+one(good)+', is good too.';
@@ -88277,14 +88284,15 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const w = $('wrap');
       if(!w) return;
       P = Math.max(0, Math.round(P));
-      const room = P ? (root.clientWidth || window.innerWidth) - P : 0, n1 = !!P && room < N1, n2 = !!P && room < N2;          // (nothing read when there is nothing to move: the bottom box's kept room is set before the page is laid out again)
-      if(Math.abs(P - pushed) < 1 && w.classList.contains('ib-n1')===n1 && w.classList.contains('ib-n2')===n2) return;
+      const room = P ? (root.clientWidth || window.innerWidth) - P : 0, n1 = !!P && room < N1, n2 = !!P && room < N2, dr = !!P && !!D && room <= 1100;          // (dr: the open drawer, not its closed tab; 1100 as the tiles' own rule for a window. Nothing read when there is nothing to move: the bottom box's kept room is set before the page is laid out again)
+      if(Math.abs(P - pushed) < 1 && w.classList.contains('ib-n1')===n1 && w.classList.contains('ib-n2')===n2 && w.classList.contains('ib-dr')===dr) return;
       const T = tall(), a = anc || pivot(), a0 = a ? a.getBoundingClientRect().top : 0, x0 = w.getBoundingClientRect().left, go = anim && !still();
       pushed = P;
       root.style.overflowAnchor = 'none';          // (the browser's own scroll anchoring would move the page twice; a plain property, which restyles <html> alone)
       if(P){ w.style.setProperty('--ib-px', P+'px'); w.classList.add('ib-push'); } else { w.classList.remove('ib-push'); w.style.removeProperty('--ib-px'); }
       if(w.classList.contains('ib-n1')!==n1) w.classList.toggle('ib-n1', n1);
       if(w.classList.contains('ib-n2')!==n2) w.classList.toggle('ib-n2', n2);
+      if(w.classList.contains('ib-dr')!==dr) w.classList.toggle('ib-dr', dr);
       const x1 = w.getBoundingClientRect().left;
       if(a && a.isConnected){ const dy = a.getBoundingClientRect().top - a0; if(Math.abs(dy) >= 1){ if(T) selfS = performance.now(); try{ (T ? T.P : window).scrollBy({ top:dy, behavior:'instant' }); }catch(e){} } }          // (Repertoire Lab's page moved by this, not by you: the drawer's words stay as it slides in)
       requestAnimationFrame(()=>{ if(root.style.overflowAnchor) root.style.overflowAnchor = ''; });
