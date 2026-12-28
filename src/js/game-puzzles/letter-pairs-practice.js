@@ -27,7 +27,7 @@
     b.append(ctDisc(CLAMP_BY[k.charAt(0)], false), ctDisc(CLAMP_BY[k.charAt(1)], false), ghEl('span', 'lp-n'));
     if(M){
       m.appendChild(ghEl('span', '', 'More: '+M[0]));
-      if(M[2]) m.append(' ', ghEl('small', '', 'rated'));
+      if(M[2]){ const w = ghEl('small', '', pzrWord()); w.dataset.pzr = ''; m.append(' ', w); }
     }
     r.append(b, ghEl('span', 'lp-t'), m);
     return r;
@@ -54,7 +54,7 @@
      'Which games: the site tab, the Filters and the Date choose them. The card\u2019s Period does not.',
      'A run is up to '+GZ_RUN+' puzzles: due ones first, then new ones, the newest games first. Solved clean, a puzzle comes back after 3 days, then 1 week, 2 weeks and 1 month, then it is Learned. Anything else comes back tomorrow. The Puzzles tab counts the same tries. A puzzle can show two pairs, so a run of one can change another\u2019s numbers.',
      'How the board is read. C + L: a check that wins a piece. C + A: a check from an opened line, a check through the king to a piece behind it, or a check that a pinned piece can\u2019t take. C + M: a move that leads to mate. C + P: a check that promotes or wins a passed pawn. L + A: a fork, a pin, a skewer, an opened line or a lost guard, and a piece falls. L + M: an attacked piece has no safe move. L + P: a passed pawn with no real guard is taken. A + M: a pinned piece has no safe move. A + P: a line frees a passed pawn, holds it or wins it. M + P: a piece stands in front of a passed pawn.',
-     'More: shown when a pair has fewer than '+GZ_RUN+' puzzles here. A Lichess theme is one idea, so both letters are not promised. Those puzzles are rated, and nothing starts until you press Start there.']
+     'More: shown when a pair has fewer than '+GZ_RUN+' puzzles here. A Lichess theme is one idea, so both letters are not promised. Those puzzles count toward your Lichess puzzle rating unless Puzzle rating is off in Settings, and nothing starts until you press Start there.']
       .forEach((t, i)=>{
         const p = ghEl('p', 'ct-sub info-only', t);
         if(!i){ const n = ghEl('span', ''); n.id = 'lp-src'; p.appendChild(n); }          // (how many games each kind has looked at: lpFill)

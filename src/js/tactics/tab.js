@@ -353,7 +353,9 @@
         const b = ttBtn('ct-l', 'Practice', 'practice', 'pr|'+r.key);
         b.dataset.key = r.key;
         b.setAttribute('aria-label', 'Practice '+tacPlural(r.key)+' in the Puzzles drill');
-        p.append(b, ttEl('small', '', 'rated'));
+        const w = ttEl('small', '', pzrWord());          // rated, or unrated with Puzzle rating off (pzrShow keeps it right)
+        w.dataset.pzr = '';
+        p.append(b, w);
       }
       row.appendChild(p);
       T.appendChild(row);
@@ -529,7 +531,7 @@
     const el = box.querySelector('.ct-chip.is-b') || box.querySelector('.ct-chip[aria-pressed="true"]');
     if(el) try{ el.focus({ preventScroll:true }); }catch(e){}
   }
-  // a name's Puzzles drill (Lichess's own theme; it counts on your Lichess puzzle rating when a token is set)
+  // a name's Puzzles drill (Lichess's own theme; it counts on your Lichess puzzle rating when a token is set and Puzzle rating is on)
   function ttPractice(key){ if(TAC_SET.has(key)) openDeepLink('puzzle?theme='+encodeURIComponent(key)+'&start=1'); }
   // the review at a marked move (it opens before the move and plays it, then the cue: hvTacGo); back here where you were
   function ttOpen(e, p, fid){

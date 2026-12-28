@@ -484,7 +484,7 @@
   // (what a voice command says), then what it starts; dis: another period is on its way (pdb.lock)
   function pdbRatedBtn(key, diff, text, what, cls, dis){
     return pdbHasCard(key) ? '<button type="button" class="btn btn-ghost '+(cls || 'pzd-sbtn')+'" data-act="rated" data-theme="'+key+'"'+(diff ? ' data-diff="'+diff+'"' : '')
-      +(dis ? ' disabled' : '')+' aria-label="'+text+', rated: '+chEsc(what)+'">'+text+pdbTag('Rated')+'</button>' : '';
+      +(dis ? ' disabled' : '')+' aria-label="'+text+', '+pzrWord()+': '+chEsc(what)+'">'+text+'<span class="pzd-tag" data-pzr="R">'+pzrWord(true)+'</span></button>' : '';
   }
   // Replay's words: Lichess's own list once it has answered (within the hour), else the dashboard's count; past 100,
   // the oldest 100 (all Chess Arcade plays). left: the dashboard's "to replay"; no words, no button.

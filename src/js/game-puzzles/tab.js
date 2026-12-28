@@ -389,7 +389,7 @@
     const view = document.getElementById('view-play-puzzle'), on = !!(rp && rp.kind==='game');
     if(view) view.classList.toggle('is-gz', on);
     const lab = document.querySelector('#pz-rating-badge .pz-rating-label'), val = document.getElementById('pz-my-rating');
-    if(!on){ if(lab && lab.textContent!=='Your Rating') lab.textContent = 'Your Rating'; pzRefreshMyRating(); return; }
+    if(!on){ pzRefreshMyRating(); return; }
     if(rp.door==='ps'){ if(lab) lab.textContent = 'Your move'; if(val) val.textContent = '\u2014'; return; }      // Train it: no score before the answer
     if(lab) lab.textContent = 'Before your move';
     const P = rp.P, me = rp.G.me==='b' ? 'b' : 'w', n = Number(P.n) || 1;

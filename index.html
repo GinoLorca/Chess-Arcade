@@ -3798,6 +3798,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     font-family:"Big Shoulders Display",sans-serif; font-weight:700;
     font-size:48px; line-height:1; color:var(--brass-text);
   }
+  /* Puzzle rating off (rating-switch.js): the label says so, and the number that won't move steps back */
+  #view-play-puzzle:not(.is-gz) .pz-rating-badge.is-off .pz-rating-label{ color:var(--ink); font-weight:700; }
+  #view-play-puzzle:not(.is-gz) .pz-rating-badge.is-off .pz-rating-value{ color:var(--ink-soft); }
   /* The glance card (narrow layouts): side to move and rating in one card
      right above the board, with the puzzle's line under them, so both read
      at eye level. The king sits on a board-light tile, as in Rush's card. */
@@ -12797,6 +12800,13 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
 
     <div class="field" id="pz-sync-field">
       <div class="field-label">Puzzles</div>
+      <!-- the same switch as on the Puzzles setup (rating-switch.js) -->
+      <div class="set-sync-sub" id="set-rated-label">Puzzle rating</div>
+      <div class="toggle-row" id="set-rated-row" data-pzr-row role="group" aria-labelledby="set-rated-label" aria-describedby="set-rated-hint">
+        <button type="button" class="toggle active" data-val="on" aria-pressed="true">On</button>
+        <button type="button" class="toggle" data-val="off" aria-pressed="false">Off</button>
+      </div>
+      <div class="field-hint" id="set-rated-hint" data-pzr-hint></div>
       <div class="set-sync-sub">Saved puzzles</div>
       <div class="saved-sync" id="saved-sync" data-state="idle">
         <span class="saved-sync-dot" aria-hidden="true"></span>
@@ -15369,6 +15379,16 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
           <button class="toggle" data-val="harder">Harder</button>
           <button class="toggle" data-val="hardest">Hardest</button>
         </div>
+      </div>
+
+      <!-- the same switch as in Settings, Puzzles (rating-switch.js) -->
+      <div class="field">
+        <div class="field-label" id="puzzle-rated-label">Puzzle rating</div>
+        <div class="toggle-row" id="puzzle-rated-row" data-pzr-row role="group" aria-labelledby="puzzle-rated-label" aria-describedby="puzzle-rated-hint">
+          <button type="button" class="toggle active" data-val="on" aria-pressed="true">On</button>
+          <button type="button" class="toggle" data-val="off" aria-pressed="false">Off</button>
+        </div>
+        <div class="field-hint" id="puzzle-rated-hint" data-pzr-hint></div>
       </div>
 
       <div class="field">
@@ -27907,6 +27927,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const el = document.getElementById('pz-my-rating');
     if(!el || gzRoundOn()) return;           // a puzzle from your game shows its score there
     el.textContent = pzMyRating!=null ? (pzMyRating + (pzMyRatingProv ? '?' : '')) : '\u2014';
+    const card = document.getElementById('pz-rating-badge'), on = pzRated();
+    card.querySelector('.pz-rating-label').textContent = on ? 'Your Rating' : 'Rating off';
+    card.classList.toggle('is-off', !on);
   }
 
   // Aligns the badge's own vertical center with #pz-board's -- since the
@@ -30097,7 +30120,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     pzPendingReport = fetch('https://lichess.org/api/puzzle/batch/'+encodeURIComponent(settingsPz.theme)+'?nb=0', {
       method:'POST',
       headers:{ 'Authorization':'Bearer '+token, 'Content-Type':'application/json' },
-      body: JSON.stringify({ solutions:[{ id, win, rated:true }] })
+      body: JSON.stringify({ solutions:[{ id, win, rated:pzRated() }] })          // off (Puzzle rating): no rating moves
     }).then(res=>res.ok ? res.json() : null).then(data=>{
       if(data && data.glicko){
         pzMyRating = Math.round(data.glicko.rating);
@@ -30444,6 +30467,58 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     fetchNewPuzzle();
   });
+
+  /* ---- Puzzle rating on or off (2026-12-28; the user: "I want to be able to toggle off the puzzles affecting my rating in case students want
+     to try puzzles under my account, or if I'm doing something during class"). On, as always: each result counts toward your Lichess puzzle
+     rating. Off: it goes out with rated:false (pzReportResult), Lichess's own unrated puzzle: no rating moves, yours or the puzzle's; it still
+     goes in your history there, and the next puzzle is a new one. The switch as it stands when the result goes out is what counts. One switch
+     in two places ([data-pzr-row]): the Puzzles setup and Settings > Puzzles. Kept on this device, off until it is turned on again, never part
+     of a link. Puzzle Rush, practice and the puzzles from your games never move the rating, on or off ---- */
+  const PZR_KEY = 'wavyChessPrepPuzzleRated';          // 'off', or nothing: on
+  // this device's storage is full, so the pick couldn't be kept: it holds in this tab (a reload too), 'on' | 'off'
+  let pzrHeld = '';
+  try{ if(sessionStorage.getItem(PZR_KEY)==='off') pzrHeld = 'off'; }catch(e){}
+  function pzRated(){
+    if(pzrHeld) return pzrHeld!=='off';
+    try{ return localStorage.getItem(PZR_KEY)!=='off'; }catch(e){ return true; }
+  }
+  function pzrSet(on){
+    pzrHeld = '';
+    try{ if(on) localStorage.removeItem(PZR_KEY); else localStorage.setItem(PZR_KEY, 'off'); }catch(e){}
+    if(pzRated()!==on) pzrHeld = on ? 'on' : 'off';
+    try{ if(pzrHeld==='off') sessionStorage.setItem(PZR_KEY, 'off'); else sessionStorage.removeItem(PZR_KEY); }catch(e){}
+    pzrShow();
+  }
+  function pzrWord(cap){ const w = pzRated() ? 'rated' : 'unrated'; return cap ? w.charAt(0).toUpperCase()+w.slice(1) : w; }
+  // everything that says which: both rows and their hints, the puzzle screen's card (pzRefreshMyRating), and the tags on the buttons that start
+  // Lichess puzzles ([data-pzr], 'R' with a capital: the Puzzle Dashboard's, the tactics' Practice, a letter pair's More)
+  function pzrShow(){
+    const on = pzRated();
+    document.querySelectorAll('[data-pzr-row] .toggle').forEach(b=>{
+      const is = (b.dataset.val==='on')===on;
+      b.classList.toggle('active', is);
+      b.setAttribute('aria-pressed', is ? 'true' : 'false');
+    });
+    const hint = on ? 'Each puzzle counts toward your Lichess puzzle rating. Turn it off for class, or when someone else is solving.'
+      : 'Right or wrong, your Lichess puzzle rating won\u2019t change. The puzzles still show in your history. '
+        +(pzrHeld ? 'This device\u2019s storage is full, so it is off only until you close this tab.' : 'Stays off on this device until you turn it on.');
+    document.querySelectorAll('[data-pzr-hint]').forEach(h=>{ if(h.textContent!==hint) h.textContent = hint; });
+    document.querySelectorAll('[data-pzr]').forEach(t=>{
+      const w = pzrWord(t.dataset.pzr==='R');
+      if(t.textContent===w) return;
+      t.textContent = w;
+      const b = t.closest('button[aria-label]');
+      if(b) b.setAttribute('aria-label', b.getAttribute('aria-label').replace(/, (un)?rated: /, ', '+pzrWord()+': '));
+    });
+    pzRefreshMyRating();
+  }
+  document.querySelectorAll('[data-pzr-row]').forEach(r=> r.addEventListener('click', (e)=>{
+    const b = e.target.closest('.toggle');
+    if(b) pzrSet(b.dataset.val==='on');
+  }));
+  window.addEventListener('storage', (e)=>{ if(e.key===null || e.key===PZR_KEY) pzrShow(); });          // turned in another tab
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) pzrShow(); });
+  pzrShow();
 
   /* ================= PUZZLE RUSH =================
      Chess.com's Puzzle Rush on Lichess's puzzle pool: puzzles start easy
@@ -47419,7 +47494,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         const b = ttBtn('ct-l', 'Practice', 'practice', 'pr|'+r.key);
         b.dataset.key = r.key;
         b.setAttribute('aria-label', 'Practice '+tacPlural(r.key)+' in the Puzzles drill');
-        p.append(b, ttEl('small', '', 'rated'));
+        const w = ttEl('small', '', pzrWord());          // rated, or unrated with Puzzle rating off (pzrShow keeps it right)
+        w.dataset.pzr = '';
+        p.append(b, w);
       }
       row.appendChild(p);
       T.appendChild(row);
@@ -47595,7 +47672,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const el = box.querySelector('.ct-chip.is-b') || box.querySelector('.ct-chip[aria-pressed="true"]');
     if(el) try{ el.focus({ preventScroll:true }); }catch(e){}
   }
-  // a name's Puzzles drill (Lichess's own theme; it counts on your Lichess puzzle rating when a token is set)
+  // a name's Puzzles drill (Lichess's own theme; it counts on your Lichess puzzle rating when a token is set and Puzzle rating is on)
   function ttPractice(key){ if(TAC_SET.has(key)) openDeepLink('puzzle?theme='+encodeURIComponent(key)+'&start=1'); }
   // the review at a marked move (it opens before the move and plays it, then the cue: hvTacGo); back here where you were
   function ttOpen(e, p, fid){
@@ -56979,7 +57056,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const view = document.getElementById('view-play-puzzle'), on = !!(rp && rp.kind==='game');
     if(view) view.classList.toggle('is-gz', on);
     const lab = document.querySelector('#pz-rating-badge .pz-rating-label'), val = document.getElementById('pz-my-rating');
-    if(!on){ if(lab && lab.textContent!=='Your Rating') lab.textContent = 'Your Rating'; pzRefreshMyRating(); return; }
+    if(!on){ pzRefreshMyRating(); return; }
     if(rp.door==='ps'){ if(lab) lab.textContent = 'Your move'; if(val) val.textContent = '\u2014'; return; }      // Train it: no score before the answer
     if(lab) lab.textContent = 'Before your move';
     const P = rp.P, me = rp.G.me==='b' ? 'b' : 'w', n = Number(P.n) || 1;
@@ -61246,7 +61323,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     b.append(ctDisc(CLAMP_BY[k.charAt(0)], false), ctDisc(CLAMP_BY[k.charAt(1)], false), ghEl('span', 'lp-n'));
     if(M){
       m.appendChild(ghEl('span', '', 'More: '+M[0]));
-      if(M[2]) m.append(' ', ghEl('small', '', 'rated'));
+      if(M[2]){ const w = ghEl('small', '', pzrWord()); w.dataset.pzr = ''; m.append(' ', w); }
     }
     r.append(b, ghEl('span', 'lp-t'), m);
     return r;
@@ -61273,7 +61350,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      'Which games: the site tab, the Filters and the Date choose them. The card\u2019s Period does not.',
      'A run is up to '+GZ_RUN+' puzzles: due ones first, then new ones, the newest games first. Solved clean, a puzzle comes back after 3 days, then 1 week, 2 weeks and 1 month, then it is Learned. Anything else comes back tomorrow. The Puzzles tab counts the same tries. A puzzle can show two pairs, so a run of one can change another\u2019s numbers.',
      'How the board is read. C + L: a check that wins a piece. C + A: a check from an opened line, a check through the king to a piece behind it, or a check that a pinned piece can\u2019t take. C + M: a move that leads to mate. C + P: a check that promotes or wins a passed pawn. L + A: a fork, a pin, a skewer, an opened line or a lost guard, and a piece falls. L + M: an attacked piece has no safe move. L + P: a passed pawn with no real guard is taken. A + M: a pinned piece has no safe move. A + P: a line frees a passed pawn, holds it or wins it. M + P: a piece stands in front of a passed pawn.',
-     'More: shown when a pair has fewer than '+GZ_RUN+' puzzles here. A Lichess theme is one idea, so both letters are not promised. Those puzzles are rated, and nothing starts until you press Start there.']
+     'More: shown when a pair has fewer than '+GZ_RUN+' puzzles here. A Lichess theme is one idea, so both letters are not promised. Those puzzles count toward your Lichess puzzle rating unless Puzzle rating is off in Settings, and nothing starts until you press Start there.']
       .forEach((t, i)=>{
         const p = ghEl('p', 'ct-sub info-only', t);
         if(!i){ const n = ghEl('span', ''); n.id = 'lp-src'; p.appendChild(n); }          // (how many games each kind has looked at: lpFill)
@@ -88384,7 +88461,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // (what a voice command says), then what it starts; dis: another period is on its way (pdb.lock)
   function pdbRatedBtn(key, diff, text, what, cls, dis){
     return pdbHasCard(key) ? '<button type="button" class="btn btn-ghost '+(cls || 'pzd-sbtn')+'" data-act="rated" data-theme="'+key+'"'+(diff ? ' data-diff="'+diff+'"' : '')
-      +(dis ? ' disabled' : '')+' aria-label="'+text+', rated: '+chEsc(what)+'">'+text+pdbTag('Rated')+'</button>' : '';
+      +(dis ? ' disabled' : '')+' aria-label="'+text+', '+pzrWord()+': '+chEsc(what)+'">'+text+'<span class="pzd-tag" data-pzr="R">'+pzrWord(true)+'</span></button>' : '';
   }
   // Replay's words: Lichess's own list once it has answered (within the hour), else the dashboard's count; past 100,
   // the oldest 100 (all Chess Arcade plays). left: the dashboard's "to replay"; no words, no button.

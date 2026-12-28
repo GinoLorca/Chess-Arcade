@@ -455,6 +455,9 @@
     const el = document.getElementById('pz-my-rating');
     if(!el || gzRoundOn()) return;           // a puzzle from your game shows its score there
     el.textContent = pzMyRating!=null ? (pzMyRating + (pzMyRatingProv ? '?' : '')) : '\u2014';
+    const card = document.getElementById('pz-rating-badge'), on = pzRated();
+    card.querySelector('.pz-rating-label').textContent = on ? 'Your Rating' : 'Rating off';
+    card.classList.toggle('is-off', !on);
   }
 
   // Aligns the badge's own vertical center with #pz-board's -- since the

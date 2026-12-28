@@ -433,7 +433,7 @@
     pzPendingReport = fetch('https://lichess.org/api/puzzle/batch/'+encodeURIComponent(settingsPz.theme)+'?nb=0', {
       method:'POST',
       headers:{ 'Authorization':'Bearer '+token, 'Content-Type':'application/json' },
-      body: JSON.stringify({ solutions:[{ id, win, rated:true }] })
+      body: JSON.stringify({ solutions:[{ id, win, rated:pzRated() }] })          // off (Puzzle rating): no rating moves
     }).then(res=>res.ok ? res.json() : null).then(data=>{
       if(data && data.glicko){
         pzMyRating = Math.round(data.glicko.rating);
