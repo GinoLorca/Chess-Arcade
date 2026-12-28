@@ -28156,6 +28156,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(!roundPz.replay) spRoundEnded(false);
     }
     pzStatusEl.textContent = 'Playing out the solution\u2026';
+    if(roundPz.land){ roundPz.land(); pzRenderMoveList(); renderBoardPz(); }          // asked for before the first move slid in
     function stepNext(){
       if(myFetch!==pzFetchToken || !roundPz) return;
       if(seOn() && seSolve(stepNext)) return;          // See it coming: their reply, then back to before your move, before the better move
@@ -29871,7 +29872,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       btn.style.width = sqRect.width+'px';
       btn.style.height = sqRect.width+'px';
       btn.innerHTML = PIECE_SVG[color+pt.toUpperCase()];
-      btn.addEventListener('click', (e)=>{ e.stopPropagation(); picker.remove(); document.removeEventListener('pointerdown', onOutside, true); pzTryMove(m); });
+      btn.addEventListener('click', (e)=>{
+        e.stopPropagation(); picker.remove(); document.removeEventListener('pointerdown', onOutside, true);
+        if(!roundPz || roundPz.done || roundPz.phRevealed) return;
+        roundPz.locked = false;          // (the picker locked it: a wrong piece gives the board back, a right one locks it again for the reply)
+        pzTryMove(m);
+      });
       picker.appendChild(btn);
     });
     frame.appendChild(picker);
@@ -30259,6 +30265,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       // moves, where there's nothing to reveal.
       const hasReveal = tokens.length >= 1;
       const lastSetupMove = hasReveal ? moves[moves.length-1] : null;
+      // That move put on the board: when it slides in, or at once when View the solution is pressed before that.
+      const land = ()=>{ roundPz.land = null; roundPz.state = state; roundPz.plyStates.push(state); roundPz.sanMoves.push(tokens[tokens.length-1]); };
 
       roundPz = {
         state: hasReveal ? plyStates[plyStates.length-2] : state,
@@ -30279,6 +30287,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         sanMoves: hasReveal ? tokens.slice(0,-1) : tokens.slice(),
         plyStates: hasReveal ? plyStates.slice(0,-1) : plyStates.slice(),
         viewPly: null,
+        land: hasReveal ? land : null,          // null once that move is on the board
         // Set the first time this puzzle's result gets reported to
         // Lichess (a wrong guess in pzTryMove, or clicking "View the
         // solution") -- once true, neither path reports again or
@@ -30334,16 +30343,14 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         // actually starting -- 1s originally, shortened to .2s ("too
         // long"), settled at .45s.
         setTimeout(()=>{
-          if(!roundPz || myFetch!==pzFetchToken || seSol()) return;          // (seSol: View the solution was pressed meanwhile, and has put this move on the board)
+          if(!roundPz || myFetch!==pzFetchToken || roundPz.phRevealed) return;          // (View the solution was pressed meanwhile, and has put this move on the board)
           // animatePieceMove reads the CURRENT (pre-move) DOM for its
           // start position, then calls its render callback synchronously
           // to snap to the new position before playing the slide-in
           // transition -- so roundPz.state (and everything derived from
           // it) has to be updated to the POST-reveal position first, same
           // ordering pzApplySolverMove/pzApplyOpponentReply already use.
-          roundPz.state = state;
-          roundPz.plyStates.push(state);
-          roundPz.sanMoves.push(tokens[tokens.length-1]);
+          roundPz.land();
           animatePieceMove(pzBoardEl, lastSetupMove.from, lastSetupMove.to, renderBoardPz);
           pzRenderMoveList();
           // A short buffer after kicking off the slide (animatePieceMove's
@@ -30351,7 +30358,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
           // finished sliding into place before the board unlocks and
           // dragging becomes possible.
           setTimeout(()=>{
-            if(!roundPz || myFetch!==pzFetchToken || seSol()) return;
+            if(!roundPz || myFetch!==pzFetchToken || roundPz.phRevealed) return;
             roundPz.locked = false;
             pzStatusEl.textContent = seOn() ? SE_BW.s1 : 'Your move.';
             renderBoardPz();
@@ -60469,6 +60476,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     wdpAsk(P.fen, best, nu, R, ()=>{ if(roundPz===R && gen===pzFetchToken && !R.done) pzStatusEl.textContent = 'A close one: Stockfish 16 is looking deeper at '+name+'\u2026'; }).then(v=>{
       if(roundPz!==R || gen!==pzFetchToken || R.done || R.phRevealed) return;
       R.wdpBusy = false; R.locked = false; R.wdpPend = null;
+      if(R.viewPly!=null){ R.viewPly = null; pzRenderMoveList(); }          // (looking back meanwhile: the answer comes on the live board)
       if(!v){ renderBoardPz(); pzStatusEl.textContent = 'Stockfish couldn\u2019t check '+name+'. Try it again, or another move.'; return; }
       WDP.seen.set(key, v);
       wdpVerdict(R, move, nu, name, v);
@@ -60633,7 +60641,6 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   var SE_STAY = 3000, SE_BAD = 1500;          // ms: their reply on the board; a wrong try's words, before the step's own again
   var SE_SEEN = new Map();          // Stockfish's answers of this visit, by puzzle and move
   function seOn(){ return gzRoundOn() && roundPz.replay.P.kind==='see'; }
-  function seSol(){ return seOn() && !!roundPz.phRevealed; }          // the solution is being shown
   function seWait(){ return seOn() && !roundPz.done && roundPz.step===1 && !!roundPz.seHit; }          // their reply is on the board, before the step back
   function seQ(R){ return Number(R.replay.G.q) || 0; }
   function seMine(R){ return ghClampLabel(seQ(R) + 1, R.replay.G.san || '', 0); }          // "23. Rd1", your ??
@@ -60904,11 +60911,6 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     R.seNext = next;
     if(R.seHit){ seGo(); return true; }
-    if(R.plyStates.length===seQ(R) + 1){          // asked for before your move slid in: on the board now (its own timers stand down, seSol)
-      const x = pzApplyUCI(R.state, gzCastleNorm(R.state, R.replay.G.gm));
-      R.sanMoves.push(pzMoveToSAN(R.state, x.move, x.next)); R.state = x.next; R.plyStates.push(x.next);
-      renderBoardPz();
-    }
     seShow(R, pzApplyUCI(R.state, gzCastleNorm(R.state, R.solution[0])).move);
     return true;
   }
