@@ -1,0 +1,83 @@
+  /* ============ OUTER SPACE: THE SPACE STATION'S SKY (2026-12-29) ============
+     What stands behind the page in this theme (the script: outer-space-sky.js): the stars, the moon, Earth and the space
+     station. data-os on <html> says live or still; without it (Settings > Space station > Off, or before the script runs)
+     the theme keeps its plain stars above. The still stars are painted once on the wallpaper's own layer; whatever moves
+     is a small layer of its own that only shifts, turns or fades, so nothing here is painted twice. */
+  #os-sky{ display:none; }
+  :root[data-skin="outerspace"][data-os]:not([data-custom-bg]) body::before{
+    background:
+      linear-gradient(152.5deg, transparent 34%, rgba(132,152,210,.06) 49%, rgba(132,152,210,.045) 54%, transparent 67%),      /* the Milky Way's haze, along the band of small stars */
+      url("data:image/svg+xml,@@raw:data/outer-space/stars.svg.txt@@") 50% 50% / cover no-repeat,
+      linear-gradient(var(--os-deep), var(--os-deep));
+  }
+  :root[data-skin="outerspace"]{ --os-deep:rgba(6,8,14,.62); --os-earth:.9; --os-moon:.92; }
+  @media (prefers-color-scheme:dark){ :root[data-skin="outerspace"]:not([data-theme="light"]){ --os-deep:rgba(3,4,8,.62); --os-earth:.82; --os-moon:.84; } }
+  :root[data-skin="outerspace"][data-theme="dark"]{ --os-deep:rgba(3,4,8,.62); --os-earth:.82; --os-moon:.84; }
+  :root[data-skin="outerspace"][data-os]:not([data-custom-bg]) #os-sky{
+    display:block; position:fixed; left:0; top:0; width:100%; height:100vh; height:100lvh; z-index:-1; overflow:hidden; pointer-events:none; contain:strict;
+  }
+  #os-sky{ scroll-padding:env(safe-area-inset-top, 0px) 0px env(safe-area-inset-bottom, 0px); }      /* (nothing scrolls here: this is how the script reads them) */
+  #os-sky i, #os-sky canvas, #os-sky img{ position:absolute; display:block; max-width:none; }
+  /* the glistening stars: a soft point, or one with a four-point glint, each on its own clock */
+  #os-sky .os-tw{ width:var(--z); height:var(--z); margin:calc(var(--z) / -2) 0 0 calc(var(--z) / -2); opacity:.5;
+    background:radial-gradient(circle, #fff 0 22%, rgba(206,222,255,.55) 40%, transparent 70%); animation:osTwinkle var(--t) var(--l) ease-in-out infinite; }
+  #os-sky .os-gl{ background:radial-gradient(circle, #fff 0 5%, rgba(206,222,255,.5) 10%, rgba(206,222,255,.12) 20%, transparent 34%),
+    linear-gradient(90deg, transparent, rgba(222,233,255,.85) 50%, transparent) 50% 50% / 100% 1px no-repeat, linear-gradient(transparent, rgba(222,233,255,.85) 50%, transparent) 50% 50% / 1px 100% no-repeat; animation-name:osGlint; }
+  #os-sky[data-hold] .os-tw:not(.os-gl){ animation:none; }      /* (behind a board; a star at rest is no layer of its own) */
+  @keyframes osTwinkle{ 0%, 100%{ opacity:.28; transform:scale(.8); } 46%{ opacity:1; transform:scale(1.25); } 62%{ opacity:.6; transform:scale(1); } 74%{ opacity:.95; transform:scale(1.15); } }
+  @keyframes osGlint{ 0%, 100%{ opacity:.18; transform:scale(.55); } 38%{ opacity:.35; transform:scale(.7); } 50%{ opacity:1; transform:scale(1.15) rotate(6deg); } 64%{ opacity:.4; transform:scale(.72); } }
+  #os-sky .os-moon{ left:7.4%; top:15%; width:clamp(44px, 6vw, 104px); height:auto; aspect-ratio:1; border-radius:50%; opacity:var(--os-moon); transform:rotate(-16deg); box-shadow:0 0 46px 4px rgba(190,208,255,.10); transition:translate 2.4s cubic-bezier(.45, 0, .25, 1), scale 2.4s cubic-bezier(.45, 0, .25, 1), opacity 1.2s ease; }
+  #os-sky[data-nomoon] .os-moon{ opacity:0; }      /* (no clear place for it on this screen) */
+  /* Earth: the bottom of the sky; the worker's canvas over the still picture */
+  #os-sky .os-earth{ left:0; right:0; bottom:0; height:var(--os-h, 40%); overflow:hidden; }      /* (the live one is dimmed as it is drawn, so no star shines through the ground) */
+  #os-sky .os-live{ inset:0; width:100%; height:100%; opacity:0; transition:opacity 1.8s ease; }
+  #os-sky[data-live] .os-live{ opacity:1; }
+  #os-sky .os-photo{ opacity:var(--os-earth); left:50%; top:var(--os-py, 0); width:var(--os-pw, 100%); height:auto; transform:translateX(-50%); }
+  /* the station: the script finds it a clear part of the screen and moves it there, a stretch of its way at a time (osFly) */
+  #os-sky .os-fly{ left:0; top:0; width:150px; aspect-ratio:12 / 7; will-change:transform; }
+  #os-sky[data-full] .os-fly{ opacity:0; }      /* (nowhere clear, as on a phone's home screen) */
+  #os-sky .os-iss{ inset:0; width:100%; height:100%; }
+  #os-sky .os-dim{ opacity:0; transition:opacity 25s linear; }
+  #os-sky[data-shade] .os-dim{ opacity:.62; }      /* the night side */
+  @media (orientation:portrait){
+    #os-sky .os-moon{ left:.9%; top:12.5%; width:clamp(38px, 6.6vw, 74px); }      /* (in the margin beside the first cards, clear of the home button) */
+  }
+  /* ---- The board (2026-12-29, the user: "I want to make the chessboard a little translucent, similar to Grand Theft theme that we have, just
+     so the background can cut through a little bit, but not so much where it affects the pieces"): the bounty computer's glass. The dark
+     squares let three quarters of the sky through, the amber ones a quarter, the frame half, with a thin amber edge; each square is a pane
+     of its own (a bright hairline at the top and left, a dark one at the bottom and right) and a sheet's reflection lies across them all,
+     as on Grand Theft's board. Pieces, marks and labels stay solid. Colors alone: no blur and no layer of its own, so
+     Earth passing behind costs a move nothing. The boards one plays on, not the small ones in lists, cards and notes; with the sky off
+     the board is the theme's plain one. */
+  :root[data-skin="outerspace"][data-os]:not([data-custom-bg]) .board-frame{ background:rgba(4,6,12,.46); box-shadow:inset 0 0 0 1px rgba(232,181,120,.32), var(--shadow); }
+  :root[data-skin="outerspace"][data-os]:not([data-custom-bg]) .board-frame .board{
+    --board-light:rgba(250,200,138,.75); --board-dark:rgba(14,19,32,.26);
+    background:linear-gradient(122deg, rgba(196,216,255,.23) 0%, rgba(196,216,255,.07) 24%, transparent 24.3%, transparent 55%, rgba(196,216,255,.125) 55.3%, rgba(196,216,255,.045) 64%, transparent 64.3%);
+    --os-hi:linear-gradient(rgba(214,226,255,.34), rgba(214,226,255,.34)); --os-lo:linear-gradient(rgba(2,4,10,.5), rgba(2,4,10,.5));
+  }
+  :root[data-skin="outerspace"][data-os]:not([data-custom-bg]) .board-frame .board .sq.light{
+    background-image:var(--os-hi), var(--os-hi), var(--os-lo), var(--os-lo), linear-gradient(rgba(255,255,255,.12), transparent 40%), repeating-linear-gradient(0deg, var(--scan-line) 0 1px, transparent 1px 3px);
+  }
+  :root[data-skin="outerspace"][data-os]:not([data-custom-bg]) .board-frame .board .sq.dark{
+    background-image:var(--os-hi), var(--os-hi), var(--os-lo), var(--os-lo), radial-gradient(ellipse 70% 50% at 50% 0%, rgba(255,90,54,.10), transparent 70%), repeating-linear-gradient(0deg, var(--scan-line) 0 1px, transparent 1px 3px);
+  }
+  :root[data-skin="outerspace"][data-os]:not([data-custom-bg]) .board-frame .board .sq:not(.cd-from){
+    background-size:100% 1px, 1px 100%, 100% 1px, 1px 100%, auto, auto; background-position:0 0, 0 0, 0 100%, 100% 0, 0 0, 0 0; background-repeat:no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat;
+  }
+  :root[data-skin="outerspace"][data-os]:not([data-custom-bg]) .board-frame :is(.rlabel, .flabel){ opacity:1; text-shadow:0 0 2px #04060c, 0 0 3px #04060c, 0 0 5px #04060c; }
+  /* the words that stand straight on the sky (a drill's question, its status line, its hints, buttons and legend): bright cloud can pass
+     behind them now, so each has the card color behind it, drawn with a spread shadow like the app's other pills, so nothing moves */
+  :root[data-skin="outerspace"][data-os]:not([data-custom-bg]) .view:not(.ol-full) :is(#rush-status, #ol-status, #endgame-prompt, #kiss-prompt, #coord-prompt, #ghosts-prompt, #checkstorm-prompt, #ground-prompt, #checks-prompt):not(:empty):not([data-blank]),
+  :root[data-skin="outerspace"][data-os]:not([data-custom-bg]) .view:not(.ol-full) :is(.hotkey-strip, .phase-strip, .controls, .legend){
+    background:var(--surface); border-radius:999px; box-shadow:0 0 0 2px var(--surface), 6px 0 0 2px var(--surface), -6px 0 0 2px var(--surface);
+  }
+  :root[data-skin="outerspace"][data-os]:not([data-custom-bg]) .view:not(.ol-full) :is(.hotkey-strip, .phase-strip, .legend){ width:fit-content; max-width:100%; }
+  :root[data-skin="outerspace"][data-os]:not([data-custom-bg]) .view:not(.ol-full) :is(#rush-status, #ol-status, #endgame-prompt, #kiss-prompt, #coord-prompt, #ghosts-prompt, #checkstorm-prompt, #ground-prompt, #checks-prompt){ width:fit-content; max-width:100%; margin-inline:auto; }
+  :root[data-skin="outerspace"][data-os]:not([data-custom-bg]) .view:not(.ol-full) :is(.controls, .legend, #checks-prompt){ border-radius:10px; }
+  @media (max-width:700px){ :root[data-skin="outerspace"][data-os]:not([data-custom-bg]) .view:not(.ol-full) :is(.hotkey-strip, .phase-strip){ border-radius:10px; } }      /* (more than one line there) */
+  :root[data-skin="outerspace"][data-os]:not([data-custom-bg]) .verdict-row{ background:var(--surface); border-radius:3px; }      /* (its buttons go half see-through once the answer is in) */
+  #os-field{ margin-bottom:12px; }
+  :root[data-os="still"] #os-sky .os-tw{ animation:none; }
+  :root[data-os="still"] #os-sky .os-moon{ transition:none; }
+  @media (prefers-reduced-motion:reduce){ #os-sky .os-tw{ animation:none; } #os-sky :is(.os-live, .os-moon){ transition:none; } }
+  @media print{ #os-sky{ display:none !important; } }

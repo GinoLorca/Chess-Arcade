@@ -351,7 +351,7 @@
   );
 
   function rushSetStatus(text, tone){
-    rushStatusEl.textContent = text || '\u00a0';
+    rushStatusEl.textContent = text || '\u00a0'; rushStatusEl.toggleAttribute('data-blank', !text);      // (nothing to say: no pill behind it in Outer Space)
     rushStatusEl.style.color = tone==='bad' ? 'var(--bad)' : tone==='good' ? 'var(--good)' : '';
   }
   function rushRenderHud(){

@@ -66,6 +66,7 @@
     const root = document.documentElement;
     dnApply();
     try{ queueMicrotask(()=> sgLight(true)); }catch(e){}
+    try{ queueMicrotask(()=> osSky()); }catch(e){}      // Outer Space: the space station's sky comes and goes with the theme
     try{ queueMicrotask(()=> dnShow()); }catch(e){}     // Grand Theft: the Twilight button comes and goes with the theme
     // Tournament Felt is the bare root; every other skin names itself.
     if(lookPrefs.skin && lookPrefs.skin!=='felt') root.setAttribute('data-skin', lookPrefs.skin);
@@ -213,7 +214,7 @@
       hustler: 'Washington Square: sidewalk concrete, stone tables, taxi yellow.',
       bauhaus: 'Primaries over paper, hard rules, geometric type.',
       gameboy: 'Grey plastic shell, magenta accent, dot-matrix green board.',
-      outerspace: 'Void black, amber terminal glow, one hot flare of red.',
+      outerspace: 'Void black, amber terminal glow, and the space station passing over the real Earth.',
       drivethru: 'Tray-liner paper, mustard buttons, a fries-and-ketchup board. Late night after dark.',
       rose: 'Blush satin, raspberry and rose gold, Bodoni italics. Velvet plum after dark.',
       chessbook: 'A printed chess book: paper, ink and hatched diagrams, over a designer\u2019s pencil sheet. Calm for long study.',

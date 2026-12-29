@@ -421,6 +421,7 @@
     Object.entries(views).forEach(([k,el])=> el.classList.toggle('active', k===name));
     try{ if(typeof sgWxHold==='function') sgWxHold(); }catch(e){}       // Stained Glass: the weather holds still on a clock board
     try{ if(typeof nnSkyHold==='function') nnSkyHold(); }catch(e){}     // Grand Theft: the moving sky holds still on a board screen
+    try{ if(typeof osView==='function') osView(); }catch(e){}           // Outer Space: Earth is drawn less often behind a board
     // The header eats real estate every "play" view needs for the board —
     // drop it there so the whole board fits without scrolling, instead of
     // shrinking the board itself. Menu/setup views keep it for orientation.
