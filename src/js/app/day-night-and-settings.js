@@ -40,7 +40,7 @@
     dnChanged();
   }
   // day turned to night or back: Custom's logo is drawn from its tokens, and Settings says which it is
-  function dnChanged(){ try{ paintThemeLogo(); }catch(e){} try{ sgLight(true); }catch(e){} try{ if(typeof nnTime==='function') nnTime(); }catch(e){} dnShow(); }
+  function dnChanged(){ try{ paintThemeLogo(); }catch(e){} try{ sgLight(true); }catch(e){} try{ if(typeof nnTime==='function') nnTime(); }catch(e){} try{ pfxSync(); }catch(e){} dnShow(); }
   try{ DN_MQ.addEventListener('change', dnChanged); }catch(e){}
   // picked in another tab: this one follows (and its next save of the look keeps the pick)
   window.addEventListener('storage', (e)=>{
@@ -86,7 +86,7 @@
     // the set's own look (the Court Cards Chess Set's pips, laminate and gilt) is CSS keyed on data-pset
     const pieceStyleSaved = effectivePieceStyle(lookPrefs.skin), pieceStyleNow = PIECE_SETS[pieceStyleSaved] ? pieceStyleSaved : 'default';
     root.setAttribute('data-pset', pieceStyleNow);
-    const pieceSetNow = PIECE_SETS[pieceStyleNow];
+    const pieceSetNow = pfxSet(PIECE_SETS[pieceStyleNow], lookPrefs.skin, pieceStyleNow);
     if(pieceSetNow!==PIECE_SVG){
       PIECE_SVG = pieceSetNow;
       // every board on the page changes at once, not at its next redraw; so do the pieces drawn bare (a puzzle's turn
@@ -139,6 +139,7 @@
       root.style.removeProperty('--pw-stroke');
     }
     try{ paintThemeLogo(); }catch(e){}      // a canvas the browser won't read leaves the neon logo
+    try{ pfxSync(); }catch(e){}             // Outer Space: the pieces' glow as pictures (piece-effects.js)
     if(chReady) pdRestyle();                // home's option names take the new skin's face
   }
   applyLookPrefs();
