@@ -48,7 +48,7 @@
         const u = (x + .5) / N * 2 - 1, v = (y + .5) / N * 2 - 1, w = Math.sqrt(Math.max(0, 1 - u * u - v * v)), k = Math.max(0, u * sx + w * sz), l = Math.max(.19, .035 + 1.55 * Math.pow(k, .62)), e = Math.max(0, 1 - k * 5);      // (e: its dark side, lit by Earth alone, a shade bluer and never darker than the sky around it)
         q[i] = Math.min(255, q[i] * l * 1.02); q[i + 1] = Math.min(255, q[i + 1] * l * .99); q[i + 2] = Math.min(255, q[i + 2] * l * (.93 + .34 * e) + 3);
       }
-      c.putImageData(p, 0, 0); OS.moonAt = a;
+      c.putImageData(p, 0, 0); if(cv.isConnected) OS.moonAt = a;      // (not if the sky went while the photograph was on its way)
     }catch(e){} };
     if(im.complete && im.naturalWidth) paint(); else { im.onload = paint; if(!im.src) im.src = OS_ART.moon; }
   }
@@ -57,9 +57,10 @@
     if(OS.el || !document.body) return;
     const el = document.createElement('div'); el.id = 'os-sky'; el.setAttribute('aria-hidden', 'true');
     el.innerHTML = OS_STARS.map((s)=> "<i class='os-tw" + (s[5] ? ' os-gl' : '') + "' style='left:" + s[0] + '%;top:' + s[1] + '%;--z:' + s[2] + 'px;--t:' + s[3] + 's;--l:-' + (s[3] * s[4]).toFixed(1) + "s'></i>").join('')
-      + "<canvas class='os-moon'></canvas><i class='os-earth'></i><i class='os-fly'><img class='os-iss' alt='' decoding='async'><canvas class='os-iss os-dim'></canvas></i>";
+      + "<canvas class='os-moon'></canvas><i class='os-earth'></i><i class='os-fly'><img class='os-iss' alt='' decoding='async'><canvas class='os-small'></canvas><canvas class='os-iss os-dim'></canvas></i>";
     const im = el.querySelector('img'), dim = el.querySelector('.os-dim');      // (its own outline, filled dark: laid over it on the night side, so it darkens and stays solid)
-    im.onload = ()=>{ try{ const c = dim.getContext('2d'), w = dim.width = im.naturalWidth, h = dim.height = im.naturalHeight; c.drawImage(im, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#04070f'; c.fillRect(0, 0, w, h); }catch(e){} };
+    im.onload = ()=>{ try{ const sm = el.querySelector('.os-small'), g = (sm.width = 840, sm.height = 490, sm.getContext('2d')); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, 840, 490);      // (far back it is this one, drawn small: the large one's fine lines would flicker)
+      const c = dim.getContext('2d'), w = dim.width = im.naturalWidth / 2 | 0, h = dim.height = im.naturalHeight / 2 | 0; c.drawImage(im, 0, 0, w, h); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#04070f'; c.fillRect(0, 0, w, h); }catch(e){} };
     im.src = OS_ART.station; el.setAttribute('data-full', '');
     document.body.prepend(el); OS.el = el;
   }
@@ -86,16 +87,17 @@
   // scrolling can still move it up and down.
   function osTaken(W, H){
     const out = [], P = document.scrollingElement || document.documentElement, up = P.scrollTop, down = Math.max(0, P.scrollHeight - P.clientHeight - up), rg = document.createRange(), none = /^(transparent|rgba\(.*,\s*0(\.0\d*)?\)|.*\/\s*0(\.0\d*)?\))$/;
-    const add = (r, fix)=>{ if(r.width > 1 && r.height > 1 && r.right > 0 && r.left < W && r.bottom > 0 && r.top < H) out.push([r.left - 9, r.top - 9, r.right + 9, r.bottom + 9, fix ? 0 : down, fix ? 0 : up]); };
-    const walk = (el, fix)=>{
+    const solid = (c)=>{ const m = /[,/]\s*([\d.]+%?)\s*\)$/.exec(c); return !/^rgba|\//.test(c) || !m || parseFloat(m[1]) >= (/%$/.test(m[1]) ? 90 : .9); };
+    const add = (r, fix, glass)=>{ if(r.width > 1 && r.height > 1 && r.right > 0 && r.left < W && r.bottom > 0 && r.top < H) out.push([r.left - 9, r.top - 9, r.right + 9, r.bottom + 9, fix ? 0 : down, fix ? 0 : up, fix && r.height < 70 && r.width < W * .3 && (r.top < 70 || r.bottom > H - 70) ? 1 : 0, glass ? 1 : 0]); };      // (the last two: a small button that stands fixed in a corner; the sky shows through it: words, a board's glass)
+    const walk = (el, fix, dim)=>{
       for(let n = el.firstChild; n; n = n.nextSibling){
-        if(n.nodeType===3){ if(/\S/.test(n.data)){ rg.selectNodeContents(n); add(rg.getBoundingClientRect(), fix); } continue; }
+        if(n.nodeType===3){ if(/\S/.test(n.data)){ rg.selectNodeContents(n); add(rg.getBoundingClientRect(), fix, true); } continue; }
         if(n.nodeType!==1 || n===OS.el || n.tagName==='SCRIPT' || n.tagName==='STYLE') continue;
         const r = n.getBoundingClientRect(); if(r.width && r.height && (r.top >= H || r.bottom <= 0 || r.left >= W || r.right <= 0)) continue;
         const c = getComputedStyle(n); if(c.display==='none' || c.visibility==='hidden' || c.opacity==='0') continue;
-        const f = fix || c.position==='fixed', all = r.width > W * .96 && r.height > H * .96; if(all && f) continue;      // (Settings and the like lie over everything: what is under them stays as it was)
-        if(!all && (/^(svg|img|canvas|video|iframe|input|select|textarea)$/i.test(n.tagName) || !none.test(c.backgroundColor) || c.backgroundImage!=='none' || c.boxShadow!=='none' || parseFloat(c.borderTopWidth) + parseFloat(c.borderBottomWidth) > 0)) add(r, f);
-        else walk(n, f);
+        const f = fix || c.position==='fixed', d = dim || parseFloat(c.opacity) < .9, all = r.width > W * .96 && r.height > H * .96; if(all && f && (!none.test(c.backgroundColor) || c.backgroundImage!=='none')) continue;      // (Settings and the like lie over everything: what is under them stays as it was)
+        if(!all && (/^(svg|img|canvas|video|iframe|input|select|textarea)$/i.test(n.tagName) || !none.test(c.backgroundColor) || c.backgroundImage!=='none' || c.boxShadow!=='none' || parseFloat(c.borderTopWidth) > 0 && !none.test(c.borderTopColor) || parseFloat(c.borderBottomWidth) > 0 && !none.test(c.borderBottomColor))) add(r, f, d || none.test(c.backgroundColor) || !solid(c.backgroundColor));
+        else walk(n, f, d);
       }
     };
     walk(document.body, false); return out;
@@ -110,52 +112,109 @@
     }
     return best;
   }
-  function osSpan(W, H){ return W > H * 1.05 ? Math.min(420, Math.max(150, W * .196)) : Math.min(300, Math.max(128, W * .27)); }      // how wide the station is where there is room
-  // the station's room: as large as fits (a small one, 60 to 84 px, only against the dark sky; smaller, none), and from there outwards, until
-  // something stands in the way, the part of the screen its way may take
-  function osRoom(boxes, W, H, top, low){
-    const wide = W > H * 1.05, most = osSpan(W, H), px = W * (wide ? .88 : .8), py = H * (osBoard() ? (wide ? .78 : .92) : .42), x0 = 5, x1 = W - 5;
-    let w = most, y1 = low; const at = (w)=> osClear(boxes, w * 1.2, w * .82, px, py, x0, top, x1, y1); let p = at(w);
-    if(!p){
-      let a = w = 84, b = most; p = at(a); if(!p){ y1 = OS.edge || low; a = w = 60; b = 84; p = at(a); } if(!p) return null;
-      while(b - a > 4){ const c = (a + b) / 2, q = at(c); if(q){ a = w = c; p = q; } else b = c; }
-    }
-    const l = p[0], t = p[1], r = l + w * 1.2, u = t + w * .82; let L = Math.max(x0, l - w * .5), R = Math.min(x1, r + w * .5), T = Math.max(top, t - w * .62), B = Math.min(y1, u + w * .62);
-    boxes.forEach((b)=>{ if(b[1] < u - .01 && b[3] > t + .01){ if(b[2] <= l + .01) L = Math.max(L, b[2]); else R = Math.min(R, b[0]); } });
-    boxes.forEach((b)=>{ if(b[0] < R - .01 && b[2] > L + .01){ if(b[3] <= t + .01) T = Math.max(T, b[3]); else B = Math.min(B, b[1]); } });
-    return { w, box:[L, T, R, B], x:(L + R) / 2, y:(T + B) / 2, ax:(R - L - w * 1.1) / 2, ay:(B - T - w * .7) / 2 };
+  // ---- The station, close by (2026-12-29, the user: "It looks kind of small... We don't have to have the entire space station shown... it's just like
+  // how the cameras, when they're mounted on the space station, you only can see some of it, but you see the grandeur of the Earth, the
+  // moon, the stars... the space station could slowly be floating over... or maybe it can even be drifting back. So eventually the space station does
+  // get into full view.") ----
+  // It comes in from outside the screen, three to four times as large as the free place beside the page, and floats past that window from one
+  // end to the other, behind the page's cards; then it drifts back until all of it is in view, stays a while and comes close again,
+  // each time a little differently. It never passes behind a chessboard's glass or behind words that stand straight on the sky: beside
+  // those one end of it stays in the window. Its way is a plain sum of the time, so any moment of it can be worked out.
+  const OS_EYE = 1.35, OS_ROUND = 92;      // how far the eye is, in widths of the station; once past, back and close again, in seconds
+  const OS_HULL = [[4, 122], [99, 76], [744, 5], [875, 3], [957, 30], [893, 554], [777, 555], [79, 487], [48, 303]].map((p)=> [p[0] / 960 - .5, (p[1] - 280) / 960]);      // its outline in the picture, from the middle
+  function osMost(W){ return Math.round(Math.min(1300, Math.max(560, W * .95))); }      // its width close by where nothing asks for less
+  // how far it reaches from its middle, s wide, tilted and turned (degrees): left, up, right, down
+  function osReach(s, tilt, turn){
+    const D = Math.PI / 180, ct = Math.cos(tilt * D), st = Math.sin(tilt * D), cy = Math.cos(turn * D), sy = Math.sin(turn * D), o = [1e9, 1e9, -1e9, -1e9];
+    for(const [a, b] of OS_HULL){ const k = OS_EYE / (OS_EYE + a * sy) * s, x = (a * cy * ct - b * st) * k, y = (a * cy * st + b * ct) * k; o[0] = Math.min(o[0], x); o[1] = Math.min(o[1], y); o[2] = Math.max(o[2], x); o[3] = Math.max(o[3], y); }
+    return o;
   }
-  // its way there by the clock (s): across, up and down (-1 to 1), a turn (degrees), near and far; the lengths never line up, so it doesn't repeat
-  function osWay(t){ return [.62 * Math.sin(t / 55.3) + .38 * Math.sin(t / 33.7 + 1), .66 * Math.sin(t / 41.9 + 2) + .34 * Math.sin(t / 24.1), 4.4 * Math.sin(t / 67.3 + .5) - .5, .935 + .095 * Math.sin(t / 81.7)]; }
-  // every 10 s the next stretch of its way, one long composited movement; fresh = another screen, so look for the best place anew. It stays in
-  // its room as long as that is clear, else it flies over to another; where nothing is clear it isn't shown
+  // one place beside the page, and how the station goes there. side: 1 = the page is at its left, 2 = at its right, 0 = neither; lim: how far the station may go
+  // on each side (left, up, right, down) before it comes behind glass or words; see: how much of it shows there close by
+  function osSpot(boxes, W, H, most, L, T, R, B){
+    const w = R - L, h = B - T, side = (L > 1 ? 1 : 0) + (R < W - 1 ? 2 : 0), tall = h > H * .72; if(side===3 || w < (!side ? 240 : tall ? 75 : 125) || h < 90) return null;
+    const strip = h < 220, c = [L, T, R, B], lim = [-1e4, strip ? T : -1e4, 1e4, 1e4], fit = (a)=> Math.min((a[2] - a[0]) / 1.07, (a[3] - a[1]) / .69);      // (a low strip under the page: its upper half rises there from the screen's edge)
+    boxes.forEach((q)=>{
+      if(q[6]){ if(q[0] < c[2] && q[2] > c[0] && q[1] < c[3] && q[3] > c[1]) [[c[0], c[1], q[0], c[3]], [q[2], c[1], c[2], c[3]], [c[0], c[1], c[2], q[1]], [c[0], q[3], c[2], c[3]]].sort((a, b)=> fit(b) - fit(a))[0].forEach((v, i)=>{ c[i] = v; }); return; }      // (small buttons in the corners: it may pass behind them, but all of it in view stands clear of them)
+      if(!q[7]) return;      // (a solid card: it passes behind it)
+      if(q[2] <= L + 1) lim[0] = Math.max(lim[0], q[2]); else if(q[0] >= R - 1) lim[2] = Math.min(lim[2], q[0]); else if(q[3] <= T + 1) lim[1] = Math.max(lim[1], q[3]); else lim[3] = Math.min(lim[3], q[1]);
+    });
+    const near = Math.min(most, w / .25, h / (tall ? .5 : strip ? .34 : .42), lim[1] > -1e4 && lim[3] < 1e4 ? (lim[3] - lim[1]) / .7 : 1e4, strip && (c[0] > L || c[2] < R) ? Math.max(150, (c[2] - c[0]) / 1.07) : 1e4);
+    return { box:[L, T, R, B], clear:c, side, lim, W, H, near, far:Math.max(70, Math.min(fit(c), near * .7)), slide:side===1 ? lim[0]===-1e4 : side===2 ? lim[2]===1e4 : true,
+      py:tall ? H * .47 : (T + B) / 2, tall, strip, see:Math.min(w, near * .9) * Math.min(h, near * .56) * (side===1 ? 1 : side===2 ? .92 : .8) };
+  }
+  // the windows of this screen: every free place along its right, left or lower edge. The best one is where most of the station shows
+  function osWindow(boxes, W, H, top, low){
+    const hard = boxes.filter((b)=> !b[6]), most = osMost(W); let best = null;
+    const gaps = (iv, a, z)=>{ const g = []; let at = a; iv.sort((p, q)=> p[0] - q[0]).forEach(([p, q])=>{ if(p > at + 1) g.push([at, Math.min(p, z)]); at = Math.max(at, q); }); if(at < z) g.push([at, z]); return g; };
+    const look = (L, T, R, B)=>{ const p = osSpot(boxes, W, H, most, L, T, R, B); if(p && (!best || p.see > best.see)) best = p; };
+    new Set(hard.map((b)=> b[2]).concat(0)).forEach((x)=>{ if(x >= 0 && x < W - 74) gaps(hard.filter((b)=> b[2] > x + .01 && b[0] < W).map((b)=> [b[1], b[3]]), top, low).forEach((v)=> look(x, v[0], W, v[1])); });
+    new Set(hard.map((b)=> b[0])).forEach((x)=>{ if(x > 74 && x <= W) gaps(hard.filter((b)=> b[0] < x - .01 && b[2] > 0).map((b)=> [b[1], b[3]]), top, low).forEach((v)=> look(0, v[0], x, v[1])); });
+    new Set(hard.map((b)=> b[3])).forEach((y)=>{ if(y >= top && y < low - 90) gaps(hard.filter((b)=> b[3] > y + .01 && b[1] < low).map((b)=> [b[0], b[2]]), 0, W).forEach((v)=> look(v[0], y, v[1], low)); });
+    return best;
+  }
+  const osEase = (x)=> x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (6 * x - 15) + 10), osOut = (x)=> 1 - Math.pow(1 - x, 3), osDice = (n, k)=>{ const v = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+  // where it is at a moment (s): its middle, its width, tilt and turn. u: 0 = close by, 1 = all of it in view; v: how far it has gone past (0 its one end in the window, 1 its other)
+  function osPose(r, t, hold){
+    const n = Math.floor(t / OS_ROUND), c = t - n * OS_ROUND, m = c < 62 ? n : n + 1, u = hold ? hold[0] : c < 38 ? 0 : c < 56 ? osEase((c - 38) / 18) : c < 70 ? 1 : 1 - osEase((c - 70) / 22);
+    const e = Math.max(0, Math.min(1, (c - 2) / 38)), past = r.slide ? e * e * (3 - 2 * e) : 0, v0 = hold ? hold[1] : c < 62 ? past + (.5 - past) * osEase((c - 40) / 17) : .5 * (1 - osEase((c - 70) / 20)), v = r.side===2 ? 1 - v0 : v0;
+    const a = osDice(m, 1) - .5, b = osDice(m, 2) - .5, d = osDice(m, 3), wave = (s, k)=> Math.sin(t / s + (k || 0));
+    const s = r.near * Math.pow(r.far / r.near, u) * (1 - .07 * d * (1 - u)) * (1 + .02 * wave(9.7)), tilt = 4 + 6 * a * (1 - u) - u + 1.5 * wave(12.1, 1), turn = 54 * (v - .5) + (2.5 + 4.5 * u) * wave(13.7, 2);
+    const o = osReach(s, tilt, turn), air = 14 + 5 * wave(8.3), room = (k)=> air + (Math.min(air, Math.max(1, (r.clear[k + 2] - r.clear[k] - o[k + 2] + o[k]) / 2)) - air) * u, gx = room(0), gy = room(1);      // (the air it keeps around it: in a narrow place, less of it once all of it is in view)
+    const z = r.strip ? 1 : u, i = r.box[0] + (r.clear[0] - r.box[0]) * z + gx - o[0], j = r.box[2] + (r.clear[2] - r.box[2]) * z - gx - o[2], hi = Math.max(i, j), lo = Math.min(i, j);
+    const x = Math.min(r.lim[2] - gx - o[2], Math.max(r.lim[0] + gx - o[0], hi + (lo - hi) * v)), y0 = r.lim[1] + gy - o[1], y1 = r.lim[3] - gy - o[3];
+    const T = r.clear[1] + 8 - o[1], B = r.clear[3] - 8 - o[3], want = r.py + (r.tall ? r.H * .06 * b : 0) * (1 - u) + (r.tall ? 12 : 6) * wave(10.9, 3) - (o[1] + o[3]) / 2, in1 = T <= B ? Math.max(T, Math.min(B, want)) : (T + B) / 2, y = want + (in1 - want) * u;
+    return [x, y0 <= y1 ? Math.max(y0, Math.min(y1, y)) : (y0 + y1) / 2, s, tilt, turn];
+  }
+  function osCss(p, most){ return 'translate3d(' + (p[0] - most / 2).toFixed(1) + 'px,' + (p[1] - most * 7 / 24).toFixed(1) + 'px,0) scale(' + (p[2] / most).toFixed(4) + ') perspective(' + Math.round(OS_EYE * most) + 'px) rotate(' + p[3].toFixed(2) + 'deg) rotateY(' + p[4].toFixed(2) + 'deg)'; }
+  // over from one place to another: back a little on the way, and round
+  function osOver(p, q, e){ const h = Math.sin(Math.PI * e), g = (k)=> p[k] + (q[k] - p[k]) * e; return [g(0), g(1) - 26 * h, Math.exp(Math.log(p[2]) + Math.log(q[2] / p[2]) * e) * (1 - .3 * h * h), g(3) + (q[0] > p[0] ? 5 : -5) * h, g(4)]; }
+  // the moment of its way that is on the screen, in seconds, by the clock of the movement itself: what is seen and what is reckoned stay one, also after a sleep, out of sight or when the clock is put right
+  function osT(){ const a = OS.ways && OS.ways[0]; return OS.t0 + (a ? +a.currentTime || 0 : performance.now() - OS.wayAt) / 1000; }
+  function osHere(){ const o = OS.over, t = osT(); return o && t < o.at + o.s ? osOver(o.from, osPose(OS.room, o.at + o.s), (o.ease ? osOut : osEase)((t - o.at) / o.s)) : osPose(OS.room, t); }      // (where it is right now)
+  // the next minute of its way from t on, sampled every second; if it comes from another place, the flight over first. All of it is one composited movement: two on
+  // top of each other the browser would move itself, picture by picture. Where the flight crosses glass or bare words of this screen it isn't seen
+  function osGlide(f, t, from){
+    const most = OS.most, small = f.querySelector('.os-small'), old = OS.ways || [], A = [], B = [], ms = from ? from.ms : 0, go = (el, k, d, fill)=>{ try{ return el.animate(k, { duration:d, fill }); }catch(e){ return null; } };
+    const put = (at, p)=>{ A.push({ offset:at / 60000, transform:osCss(p, most) }); B.push({ offset:at / 60000, opacity:Math.max(0, Math.min(1, (520 - p[2]) / 120)).toFixed(3) }); };
+    OS.over = from ? { from:from.p, at:t, s:ms / 1000, ease:from.ease } : null; OS.t0 = t; OS.wayAt = performance.now(); let veil = null;
+    if(from){
+      const end = osPose(OS.room, t + ms / 1000), behind = [];
+      for(let i = 0; i <= 28; i++){ const p = osOver(from.p, end, (from.ease ? osOut : osEase)(i / 28)), o = osReach(p[2], p[3], p[4]); put(ms * i / 28, p); behind.push(i < 25 && (from.glass || []).some((q)=> q[0] + 9 < p[0] + o[2] && q[2] - 9 > p[0] + o[0] && q[1] + 9 < p[1] + o[3] && q[3] - 9 > p[1] + o[1])); }
+      const seen = 'seen' in from ? +from.seen : 1; if(seen < 1 || behind.some((x)=> x)) veil = behind.map((x, i)=> ({ opacity:Math.max(seen - i * .45, Math.min(seen + i * .34, 1 - Math.max(...behind.map((b, k)=> b ? [1, 1, .7, .3][Math.abs(k - i)] || 0 : 0)))).toFixed(3) }));
+    }
+    for(let i = from ? Math.floor(ms / 1000) + 1 : 0; i <= 60; i++) put(i * 1000, osPose(OS.room, t + i));
+    OS.ways = [go(f, A, 60000, 'forwards'), go(small, B, 60000, 'forwards'), veil && go(f, veil, ms)];
+    f.style.transform = A[A.length - 1].transform; old.forEach((x)=> x && x.cancel());      // (its own place: where the way ends, and where it stands in a browser that can't move it)
+  }
+  // looks after its way: every 10 s, is its window still clear? fresh = another screen, so look for the best one anew: it flies over and comes
+  // close there. Where nothing is free it isn't shown
   function osFly(fresh){
-    clearTimeout(OS.fly); const el = OS.el; if(!el || document.hidden || osShut()) return;      // (osSky starts it again)
+    clearTimeout(OS.fly); const el = OS.el; if(!el || document.hidden || osShut()){ OS.next = 0; return; }      // (osSky starts it again, at once when the page is shown)
     const W = document.documentElement.clientWidth, H = innerHeight; if(!W || !H) return;
-    const still = osStill(), at = performance.now(), cs = getComputedStyle(el), top = 5 + (parseFloat(cs.scrollPaddingTop) || 0), low = H - 5 - (parseFloat(cs.scrollPaddingBottom) || 0);
-    const now = osTaken(W, H), ever = now.map((b)=> [b[0], b[1] - b[4], b[2], b[3] + b[5]]);      // (ever: wherever the page is scrolled to)
+    const still = osStill(), cs = getComputedStyle(el), top = 5 + (parseFloat(cs.scrollPaddingTop) || 0), low = H - 5 - (parseFloat(cs.scrollPaddingBottom) || 0);
+    const now = osTaken(W, H), ever = now.map((b)=> [b[0], b[1] - b[4], b[2], b[3] + b[5], 0, 0, b[6], b[7]]);      // (ever: wherever the page is scrolled to)
     const m = el.querySelector('.os-moon'), s = m.offsetWidth, mx = m.offsetLeft, my = m.offsetTop, sky = OS.edge || H * .5; let c = null, k = 1;
     for(const z of [[ever, 1], [ever, .8], [now, 1], [now, .8], [now, .62]]) if((c = osClear(z[0], s * z[1], s * z[1], mx + s / 2, my + s / 2, 4, top, W - 4, sky))){ k = z[1]; break; }
     el.toggleAttribute('data-nomoon', !c);
     if(c){ m.style.translate = (c[0] + s * k / 2 - mx - s / 2).toFixed(1) + 'px ' + (c[1] + s * k / 2 - my - s / 2).toFixed(1) + 'px'; m.style.scale = k; [now, ever].forEach((a)=> a.push([c[0] - 14, c[1] - 14, c[0] + s * k + 14, c[1] + s * k + 14])); }
-    const f = el.querySelector('.os-fly'), most = osSpan(W, H), had = OS.room; let r = had;
-    if(fresh || !r || r.W!==W || Math.abs(r.H - H) > 120 || now.some((b)=> b[0] < r.box[2] && b[2] > r.box[0] && b[1] < r.box[3] && b[3] > r.box[1])){
-      const a = osRoom(ever, W, H, top, low), b = a && a.w > most * .6 ? null : osRoom(now, W, H, top, low); r = a && (!b || a.w > b.w * .6) ? a : b;
-    }
-    el.toggleAttribute('data-full', !r); OS.room = r; if(!r){ osNext(10000); return; }
-    if(r!==had) Object.assign(r, { W, H });
-    const put = (sec, ease)=>{
-      const p = osWay(still ? 0 : osNow() / 1000 + sec); f.style.width = most.toFixed(1) + 'px'; f.style.transition = 'opacity 1.2s ease' + (sec ? ', transform ' + sec + 's ' + ease : '');
-      f.style.transform = 'translate3d(' + (r.x + r.ax * p[0] - most / 2).toFixed(1) + 'px,' + (r.y + r.ay * p[1] - most * 7 / 24).toFixed(1) + 'px,0) rotate(' + p[2].toFixed(2) + 'deg) scale(' + (r.w / most * p[3]).toFixed(4) + ')';
-    };
-    if(still){ put(0); osNext(20000); return; }
-    const same = had && Math.abs(had.x - r.x) + Math.abs(had.y - r.y) + Math.abs(had.w - r.w) < 3; let next = 10000;
-    if(!had || had.W!==W){ put(0); void f.offsetWidth; put(11, 'linear'); }
-    else if(!same){ put(2.4, 'cubic-bezier(.45,0,.25,1)'); OS.there = at + 2400; next = 2400; }
-    else if(at < OS.there - 30) next = OS.there - at;      // (on its way over)
-    else put(11, 'linear');
-    osNext(next);
+    const f = el.querySelector('.os-fly'), most = osMost(W), had = OS.room, was = had && OS.ways ? osHere() : null, t = was ? osT() : 0, busy = !!was && !!OS.over && t < OS.over.at + OS.over.s, hits = (a)=> a.some((b)=> !b[6] && b[0] < r.box[2] - 1 && b[2] > r.box[0] + 1 && b[1] < r.box[3] - 1 && b[3] > r.box[1] + 1); let r = had;
+    if(fresh || !r || r.W!==W || Math.abs(r.H - H) > 120 || r.box[3] > H || hits(now)){
+      const a = osWindow(ever, W, H, top, low), b = a && a.see > W * H * .05 ? null : osWindow(now, W, H, top, low); r = a && (!b || a.see > b.see * .6) ? a : b;
+      if(r && r===b) r.now = 1;
+    }else{ if(!r.now && hits(ever)) r.now = 1; const q = osSpot(r.now ? now : ever, W, H, most, ...r.box); if(q && (q.lim[0] > r.lim[0] + 3 || q.lim[1] > r.lim[1] + 3 || q.lim[2] < r.lim[2] - 3 || q.lim[3] < r.lim[3] - 3)){ q.now = r.now; r = q; } }      // (glass or words have come in its way)
+    el.toggleAttribute('data-full', !r); if(!r){ const v = (OS.ways || [])[2]; if(v && v.playState==='running'){ OS.ways[2] = f.animate([{ opacity:getComputedStyle(f).opacity }, { opacity:0 }], 1300); v.cancel(); } OS.room = r; osNext(10000); return; }
+    if(OS.most!==most || !f.style.width){ OS.most = most; f.style.width = most + 'px'; f.querySelector('.os-small').style.transform = 'scale(' + (most / 420).toFixed(4) + ')'; }
+    const near = (a, b)=> a.every((v, i)=> Math.abs(v - b[i]) < 3), same = had && had.W===W && near(had.box, r.box) && near(had.lim, r.lim); if(same) r = had; OS.room = r;
+    if(still){ (OS.ways || []).forEach((x)=> x && x.cancel()); OS.ways = null; const p = osPose(r, 0, [.3, .3]); f.style.transform = osCss(p, most); f.querySelector('.os-small').style.opacity = 0; osNext(20000); return; }
+    if(!was || !same || fresh && osFar(t)){      // another place, or another screen while it was far back: it comes close (there at the start of a round)
+      const ms = was ? 2800 : 5200, n = OS.n = (OS.n || 0) + 1, t1 = n * OS_ROUND - ms / 1000;
+      if(was) osGlide(f, t1, { p:was, ms, ease:busy, seen:getComputedStyle(f).opacity, glass:now.filter((b)=> b[7] && !b[6]) });      // (busy: it is still on its way to the last place, so it goes on without a stop)
+      else{ const p = osPose(r, n * OS_ROUND), o = osReach(p[2], p[3], p[4]), q = p.slice(); if(r.side===2) q[0] -= p[0] + o[2] + 40; else q[0] += W - p[0] - o[0] + 40; osGlide(f, t1, { p:q, ms, ease:1 }); }
+    }else if(OS.t0 + 60 - t < 22) osGlide(f, t);
+    osNext(10000);
   }
+  function osFar(t){ const c = t % OS_ROUND; return c > 34 && c < 84; }
   function osNext(ms){ OS.fly = setTimeout(osFly, ms); OS.next = performance.now() + ms; }
   function osLook(){ clearTimeout(OS.look); OS.look = setTimeout(()=>{ osFly(true); OS.look = setTimeout(osFly, 1600); }, 300); }      // another screen: once its cards stand, and again when the late ones are in
 
@@ -231,16 +290,16 @@
     const R = document.documentElement, on = osOn();
     if(!on){
       if(R.hasAttribute('data-os')) R.removeAttribute('data-os');
-      if(OS.el){ osEnd(); OS.el.remove(); OS.el = null; OS.moonAt = null; OS.room = null; OS.size = ''; clearTimeout(OS.fly); clearTimeout(OS.look); }
+      if(OS.el){ osEnd(); OS.el.remove(); OS.el = null; OS.moonAt = null; OS.room = OS.ways = OS.over = null; OS.most = OS.held = 0; OS.size = ''; clearTimeout(OS.fly); clearTimeout(OS.look); }
       osUi(); return;
     }
     const still = osStill(), mode = still ? 'still' : 'live';
     if(R.getAttribute('data-os')!==mode) R.setAttribute('data-os', mode);
     osMake(); if(!OS.el) return;
-    osHold(); osMoon(); if(!OS.room) osLook(); else if(OS.still!==still || performance.now() > OS.next + 400) osFly();
     OS.held = still ? OS.held || osNow() : 0;      // (held still: the light stays as it was too)
     const ms = OS.held || osNow(), s = osOrbitAt(osOrbit(), ms), u = osSunAt(ms), up = s.p[0] * u[0] + s.p[1] * u[1] + s.p[2] * u[2] > -.34;      // the station is in the sun until well after sunset below
-    if(OS.el.hasAttribute('data-shade')===up) OS.el.toggleAttribute('data-shade', !up);
+    if(OS.el.hasAttribute('data-shade')===up) OS.el.toggleAttribute('data-shade', !up);      // (before anything is measured: a sky made anew at night starts out dark)
+    osHold(); osMoon(); if(!OS.room) osLook(); else if(OS.still!==still || performance.now() > OS.next + 400) osFly();
     const p = document.hidden || osShut() ? null : osPlace();
     if(!p) osRun(false);      // out of sight: another tab, or a frame nobody sees
     if(!document.hidden){
@@ -249,7 +308,7 @@
       if(OS.wk && OS.still && !still && OS.live){ OS.live = false; OS.el.removeAttribute('data-live'); osWait(); }      // (live again: Earth fades in anew, where the station is by now)
       if(OS.wk && k && (k!==OS.size || OS.still!==still)){ OS.size = k; OS.wk.postMessage(Object.assign({ still, fps:(OS.fps = osFps()) }, p)); }
       OS.still = still;
-      OS.timer = setTimeout(osSky, 20000);
+      OS.timer = setTimeout(osSky, p ? 20000 : 4000);      // (a frame put away says nothing when it is taken out again: looked after more often)
     }
     osUi();
   }

@@ -27,6 +27,7 @@
     if(on===was) return;
     olViewEl.classList.toggle('ol-full', on);
     document.body.classList.toggle('ol-full-on', on);
+    try{ if(typeof osView==='function') osView(); }catch(e){}           // Outer Space: another picture of the page, so the station looks for its place anew
     if(!on) spotifyReserveWidgetSpace();
     if(currentView!=='play-online') return;
     window.scrollTo(0, 0);
