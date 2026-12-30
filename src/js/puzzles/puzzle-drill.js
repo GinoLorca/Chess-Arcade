@@ -257,7 +257,7 @@
   // A theme whose check and checkmate are full recordings (CHECK_ALONE_SKINS) plays that sound ALONE on a checking or
   // mating move, the way chess.com does: after a recorded move or capture, 110 ms later, it was lost in the first sound
   // (Court Cards, the user, 2026-11-15: "I'm not hearing the sound for check").
-  const CHECK_ALONE_SKINS = { cards:true, glass:true, neon:true, dino:true };
+  const CHECK_ALONE_SKINS = { cards:true, glass:true, neon:true, dino:true, outerspace:true };
   function pzMoveSoundKeys(state, move, wasCapture){
     const keys = [];
     if(move && move.isCastle) keys.push('castle');

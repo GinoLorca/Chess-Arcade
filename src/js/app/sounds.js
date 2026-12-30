@@ -127,7 +127,8 @@
     // Grand Theft: the user's own sound effects (2026-12-07; move, capture, check and lose 2026-12-11): move, capture, castle, check and
     // checkmate (each played alone on a checking or mating move), promotion, match start, and an arcade round, drill or
     // puzzle run lost; a won game and a solved puzzle play the checkmate's, a puzzle's start the match's
-    // (test-kits/chess-arcade/neon/snd/user_neon.py: trimmed, levelled to the same sounds in the other themes).
+    // (test-kits/chess-arcade/neon/snd/user_neon.py: trimmed, levelled to the same sounds in the other themes; all eight 2 dB
+    // louder since 2026-12-30, to be heard over music).
     neon: {
       move: 'data:audio/mpeg;base64,@@b64:data/sounds/neon-move.mp3@@',
       capture: 'data:audio/mpeg;base64,@@b64:data/sounds/neon-capture.mp3@@',
@@ -153,6 +154,19 @@
       solved: 'data:audio/mpeg;base64,@@b64:data/sounds/dino-solved.mp3@@',
       matchStart: 'data:audio/mpeg;base64,@@b64:data/sounds/dino-matchStart.mp3@@',
       puzzleStart: 'data:audio/mpeg;base64,@@b64:data/sounds/dino-puzzleStart.mp3@@',
+    },
+    // Outer Space: the user's own sound effects (2026-12-30): move, capture, castle, check and checkmate (each played alone on
+    // a checking or mating move), promotion, and the start of a game, which opens a puzzle session too. A won game, a lost run
+    // and a solved puzzle have none of their own and play the plain ones (test-kits/chess-arcade/outerspace/snd/user_space.py:
+    // levelled to Grand Theft's by loudness as the ear weighs it, since these are high beeps and those low thumps).
+    outerspace: {
+      move: 'data:audio/mpeg;base64,@@b64:data/sounds/outerspace-move.mp3@@',
+      capture: 'data:audio/mpeg;base64,@@b64:data/sounds/outerspace-capture.mp3@@',
+      castle: 'data:audio/mpeg;base64,@@b64:data/sounds/outerspace-castle.mp3@@',
+      check: 'data:audio/mpeg;base64,@@b64:data/sounds/outerspace-check.mp3@@',
+      checkmate: 'data:audio/mpeg;base64,@@b64:data/sounds/outerspace-checkmate.mp3@@',
+      promote: 'data:audio/mpeg;base64,@@b64:data/sounds/outerspace-promote.mp3@@',
+      matchStart: 'data:audio/mpeg;base64,@@b64:data/sounds/outerspace-matchStart.mp3@@',
     },
     // Uptown Express: a rail-joint clack, a steel-pan busker for a won game
     // and the last train pulling out for a lost one (all synthesized), plus
@@ -185,6 +199,7 @@
   SKIN_SOUND_DEFAULTS.uptown.solved = SKIN_SOUND_DEFAULTS.uptown.check;
   SKIN_SOUND_DEFAULTS.uptown.puzzleStart = SKIN_SOUND_DEFAULTS.uptown.matchStart;
   SKIN_SOUND_DEFAULTS.neon.puzzleStart = SKIN_SOUND_DEFAULTS.neon.matchStart;       // Grand Theft: the match's sound opens a puzzle too
+  SKIN_SOUND_DEFAULTS.outerspace.puzzleStart = SKIN_SOUND_DEFAULTS.outerspace.matchStart;       // Outer Space: the same
   SKIN_SOUND_DEFAULTS.neon.win = SKIN_SOUND_DEFAULTS.neon.solved = SKIN_SOUND_DEFAULTS.neon.checkmate;     // its checkmate is a won game's and a solved puzzle's too
   const SOUND_PREFS_KEY = 'wavyChessPrepSoundPrefs';
   // Sounds are per-theme now -- each skin keeps its own uploaded overrides
@@ -315,10 +330,11 @@
   // A puzzle or drill round solved, or an arcade record: not a won game.
   function playSolvedSound(){ setTimeout(()=>{ if(!sndMateEcho('solved')) playSound('solved'); }, 180); }
   // A theme whose won game or solved puzzle plays its checkmate recording (Grand Theft, 2026-12-07): right after your mating
-  // move it is already playing, so it is not started again on top of itself (it would echo).
+  // move it is already playing, so it is not started again on top of itself (it would echo). Outer Space has a checkmate of its
+  // own but no sound for a won game: there the plain one is not laid over the mate either.
   function sndMateEcho(key){
-    try{ const skin = (lookPrefs && lookPrefs.skin) || 'felt', src = soundPick(skin, key).src;
-      return !!src && src===soundPick(skin, 'checkmate').src && (soundPool.get(src) || []).some((a)=> !a.paused && !a.ended && a.currentTime < 2.5); }catch(e){ return false; }
+    try{ const skin = (lookPrefs && lookPrefs.skin) || 'felt', src = soundPick(skin, key).src, mate = soundPick(skin, 'checkmate').src;
+      return !!src && (src===mate || (skin==='outerspace' && key==='win' && src===SOUND_DATA.win)) && (soundPool.get(mate) || []).some((a)=> !a.paused && !a.ended && a.currentTime < 2.5); }catch(e){ return false; }
   }
   function playLoseSound(){ setTimeout(()=>playSound('lose'), 180); }
 

@@ -416,8 +416,8 @@
     });
     // Over the board, not the page (measured once the game view is laid out).
     requestAnimationFrame(()=>{ overlay.classList.add('active'); trackBoard(overlay); });
-    // Always the built-in "Round one, fight", whatever the theme.
-    playSoundSrc(SOUND_DATA.matchStart);
+    // The built-in "Round one, fight", whatever the theme; Outer Space plays its own sound for the start of a game (2026-12-30).
+    if(lookPrefs && lookPrefs.skin==='outerspace') playSound('matchStart'); else playSoundSrc(SOUND_DATA.matchStart);
     vsIntroTimer = setTimeout(()=>{
       overlay.classList.add('leaving');
       vsIntroTimer = setTimeout(()=>{

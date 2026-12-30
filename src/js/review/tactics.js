@@ -301,7 +301,8 @@
     cards:{ move:375, capture:435, castle:450, check:215, checkmate:385, promote:185 },
     glass:{ move:450, capture:450, castle:450, check:450, checkmate:450, promote:450 },
     neon:{ move:175, capture:450, castle:450, check:210, checkmate:450, promote:450 },
-    dino:{ move:120, capture:120, castle:255, check:445, checkmate:450, promote:450 } };
+    dino:{ move:120, capture:120, castle:255, check:445, checkmate:450, promote:450 },
+    outerspace:{ move:125, capture:280, castle:120, check:450, checkmate:450, promote:450 } };
   const TAC_CUE_TRIM = { uptown:-7.4 }, TAC_CUE_SOFT = ['move', 'castle'];
   var hvTacCueT = 0, hvTacCueN = null, hvTacHeld = null;          // hvTacHeld: { node, keys, at } of a held key's step
   function hvTacCueMs(keys){
