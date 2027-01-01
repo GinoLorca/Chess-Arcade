@@ -127,8 +127,8 @@
     // Grand Theft: the user's own sound effects (2026-12-07; move, capture, check and lose 2026-12-11): move, capture, castle, check and
     // checkmate (each played alone on a checking or mating move), promotion, match start, and an arcade round, drill or
     // puzzle run lost; a won game and a solved puzzle play the checkmate's, a puzzle's start the match's
-    // (test-kits/chess-arcade/neon/snd/user_neon.py: trimmed, levelled to the same sounds in the other themes; all eight 2 dB
-    // louder since 2026-12-30, to be heard over music).
+    // (test-kits/chess-arcade/neon/snd/user_neon.py: trimmed, levelled to the same sounds in the other themes, then
+    // made louder to be heard over music: all eight by 2 dB on 2026-12-30 and by 3 dB more on 2026-12-31, the start by 5).
     neon: {
       move: 'data:audio/mpeg;base64,@@b64:data/sounds/neon-move.mp3@@',
       capture: 'data:audio/mpeg;base64,@@b64:data/sounds/neon-capture.mp3@@',
@@ -158,7 +158,7 @@
     // Outer Space: the user's own sound effects (2026-12-30): move, capture, castle, check and checkmate (each played alone on
     // a checking or mating move), promotion, and the start of a game, which opens a puzzle session too. A won game, a lost run
     // and a solved puzzle have none of their own and play the plain ones (test-kits/chess-arcade/outerspace/snd/user_space.py:
-    // levelled to Grand Theft's by loudness as the ear weighs it, since these are high beeps and those low thumps).
+    // levelled to Grand Theft's of 2026-12-30 by loudness as the ear weighs it, since these are high beeps and those low thumps).
     outerspace: {
       move: 'data:audio/mpeg;base64,@@b64:data/sounds/outerspace-move.mp3@@',
       capture: 'data:audio/mpeg;base64,@@b64:data/sounds/outerspace-capture.mp3@@',
